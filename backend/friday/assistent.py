@@ -127,7 +127,7 @@ class Assistent(Begleiter):
                 await asyncio.to_thread(self.d.erkenner.lade)
         except Exception as f:
             self.d.db.protokolliere("fehler:modelle", 1, str(f))
-            await self.sende({"type": "hinweis", "text": "Ein Sprachmodell lässt sich nicht laden. Im Zahnrad unter Stimme kannst du es neu laden."})
+            await self.sende({"type": "hinweis", "text": "Ein Sprachmodell lässt sich nicht laden. Im Zahnrad unter Sprache und Ton kannst du es neu laden."})
 
     async def status(self) -> dict:
         return {"type": "status", "version": __version__, "system": self.d.system.name,
@@ -542,7 +542,7 @@ class Assistent(Begleiter):
     async def mikrofon(self, modus: str) -> None:
         """'wach' = Aktivierungswort, 'einmal' = ein Befehl, 'aus' = nichts hören."""
         if modus != "aus" and not self.d.erkenner.bereit:
-            return await self.sende({"type": "mikrofon", "modus": "aus", "grund": "Die Spracherkennung ist noch nicht installiert. Im Zahnrad unter Mikrofon und Zuhören kannst du sie laden."})
+            return await self.sende({"type": "mikrofon", "modus": "aus", "grund": "Die Spracherkennung ist noch nicht installiert. Im Zahnrad unter Sprache und Ton kannst du sie laden."})
         if self.vad:
             self.vad.leere()
         if modus == "wach":

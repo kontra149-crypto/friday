@@ -68,7 +68,7 @@ def finde(kennung: str) -> str | None:
 
 def pruefe_ordner(pfad: str) -> Path:
     if not pfad:
-        raise AgentFehler("Wähle zuerst im Zahnrad unter Verbindungen einen Projektordner.")
+        raise AgentFehler("Wähle zuerst im Zahnrad unter Konten und Geräte einen Projektordner.")
     p = Path(pfad).resolve()
     if not p.is_dir():
         raise AgentFehler("Den Projektordner gibt es nicht mehr.")

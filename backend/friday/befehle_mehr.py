@@ -108,7 +108,7 @@ class AlleBefehle(Befehle):
     async def wissen_suche(self, m):
         ordner = self.e.wissen_ordner
         if not ordner:
-            return Antwort("Trag zuerst im Zahnrad unter Gedächtnis und Wissen einen Ordner ein.", "fehler")
+            return Antwort("Trag zuerst im Zahnrad unter Wissen einen Ordner ein.", "fehler")
         await asyncio.to_thread(self.gedaechtnis.lies_ordner, ordner)
         t = self.gedaechtnis.finde(m["x"], 5)
         if not t:
@@ -234,7 +234,7 @@ class AlleBefehle(Befehle):
             raise Nichts("Der Offline-Modus ist an. Dafür brauche ich das Internet.")
         pw = await asyncio.to_thread(schluessel.lies, "mail")
         if not (e.mail_server and e.mail_name and pw):
-            raise Nichts("Dein Postfach ist noch nicht eingerichtet. Das geht im Zahnrad unter Verbindungen.")
+            raise Nichts("Dein Postfach ist noch nicht eingerichtet. Das geht im Zahnrad unter Konten und Geräte.")
         return await asyncio.to_thread(lies_mails, e.mail_server, e.mail_name, pw)
 
     @befehl(r"(?:habe ich|gibt es) (?:neue |ungelesene )?(?:e-?mails?|mails?|post)", r"(?:lies|zeig(?:e)?) (?:mir )?(?:meine |die )?(?:neuen |ungelesenen )?(?:e-?mails?|mails?)(?: vor)?", vorrang=True)
@@ -327,7 +327,7 @@ class AlleBefehle(Befehle):
     async def kosten(self, m):
         u = self.gehirn.claude.kosten.uebersicht() if self.gehirn.claude else {"monat": 0, "heute": 0}
         zahl_ = f"{u['monat']:.2f}".replace(".", ",")
-        return Antwort(f"Diesen Monat {zahl_} Dollar von {self.e.budget_usd:g} Dollar für die Cloud-KI. Was ElevenLabs verbraucht hat, steht im Zahnrad unter Stimme.")
+        return Antwort(f"Diesen Monat {zahl_} Dollar von {self.e.budget_usd:g} Dollar für die Cloud-KI. Was ElevenLabs verbraucht hat, steht im Zahnrad unter Sprache und Ton.")
 
     @befehl(r"(?:erstelle?|mach(?:e)?) (?:eine )?(?:sicherung|datensicherung|backup)", r"(?:sicherung|backup)(?: erstellen)?", vorrang=True)
     async def sicherung(self, m):

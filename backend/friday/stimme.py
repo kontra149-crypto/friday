@@ -65,7 +65,7 @@ class Stimme:
         if e.stimme == "windows":
             return self._windows(text), "windows"
         if not self.lokal_bereit:
-            raise StimmFehler("Die lokale Stimme ist noch nicht installiert. Im Zahnrad unter Stimme kannst du sie laden.")
+            raise StimmFehler("Die lokale Stimme ist noch nicht installiert. Im Zahnrad unter Sprache und Ton kannst du sie laden.")
         return self._lokal(text, e), "lokal"
 
     def _lokal(self, text: str, e: Einstellungen) -> bytes:

@@ -60,6 +60,7 @@ function empfange(n){
  case 'recherche':recherche(n);break
  case 'kontakte':kontakte(n.liste);break
  case 'telefon_code':telefonCode(n);break
+ case 'mail':F.mailText=n.text;zeichneEinstellungen();break
  case 'google_skript':googleSkript(n.text);break
  case 'mcp':F.mcpStand[n.name]=n;if($('#mcpliste')&&$('#panel').open)mcpPanel();if(n.fehler)notify(n.fehler);break
  }
@@ -67,7 +68,7 @@ function empfange(n){
 
 // Ein neues Fenster darf nicht vom ausklingenden Schließen des alten gleich wieder zugehen
 const panelAlt=panel
-panel=function(t,b){$('#panel').getAnimations().forEach(a=>{if(a.onfinish){a.onfinish=null;a.cancel()}});panelAlt(t,b)}
+panel=function(t,b){$('#panel').getAnimations().forEach(a=>{if(a.onfinish){a.onfinish=null;a.cancel()}});const war=$('#panel').open&&($('#einst')||F.zurueck);panelAlt(t,b);if(war&&t!=='Darstellung'&&!$('#zurueck')){F.zurueck=true;$('#title').insertAdjacentHTML('beforebegin','<button type=button id=zurueck onclick="settings()">← Einstellungen</button>')}}
 
 // ------------------------------------------------------------ Fenster verschieben
 // Überall ziehen, wo kein Knopf, Feld oder Fenster liegt: Kopfleiste, Hintergrund, Figur und Mini-Modus.
@@ -273,9 +274,9 @@ function willkommen(){
  cfg.willkommen=true;save();const s=F.status.schluessel
  const eleven=!!voiceInfo?.saved,ki=s.anthropic||s.openai||s.google
  panel('Friday einrichten','<p>'+(F.status.fehlend.length?'Damit ich hören und sprechen kann, fehlt noch ein Download. Alles Weitere ist freiwillig.':'Ich laufe schon komplett kostenlos auf deinem Computer. Diese Dinge machen mich besser, alle sind freiwillig.')+'</p>'+(F.status.fehlend.length?'<br><b>Hören und lokale Stimme</b><p class=dim>Einmaliger Download, rund 590 MB. Danach bleibt alles auf diesem Computer.</p><button id=w0>Jetzt laden</button> <span class="dim ladestand"></span><br>':'')+'<br><b>Lina als Stimme</b><p class=dim>Braucht deinen ElevenLabs-Schlüssel und verbraucht deine Credits, mit Monatslimit.</p><button id=w1>'+(eleven?'Eingerichtet':'Lina einrichten')+'</button><br><br><b>Kluges Gehirn und Websuche</b><p class=dim>Claude, GPT oder Gemini mit eigenem API-Schlüssel, höchstens '+F.status.einstellungen.budget_usd+' $ im Monat. Kostenlos geht es mit Ollama.</p><button id=w2>'+(ki?'Eingerichtet':'Gehirn einrichten')+'</button><br><br><button class=cta id=w3>Loslegen</button><p class=dim>Alles findest du später im Zahnrad.</p>')
- const auf=i=>()=>{settings();setTimeout(()=>{const d=$('#live')?.querySelectorAll('details')[i];if(d){d.open=true;d.scrollIntoView({block:'start'})}},350)}
+ const auf=k=>()=>settings(k)
  if($('#w0'))$('#w0').onclick=()=>sende({type:'modelle'})
- $('#w1').onclick=()=>desk?.voice?voicePanel():auf(0)();$('#w2').onclick=auf(2);$('#w3').onclick=()=>$('#panel').close()
+ $('#w1').onclick=()=>desk?.voice?voicePanel():auf('sprache')();$('#w2').onclick=auf('ki');$('#w3').onclick=()=>$('#panel').close()
 }
 
 // Termine aus verbundenen Kalendern stehen in der Karte, bleiben aber im Original
@@ -479,15 +480,78 @@ notify=function(x){notifyAlt(x);if(F.verbunden&&cfg.events.some(o=>o.txt===x&&o.
 examples.splice(0,examples.length,'Hey Friday','Guten Morgen','Starte den Gaming-Modus','Routinen bearbeiten','Öffne Discord','Öffne Spotify','Mach den Computer etwas leiser','Lautstärke auf 30','Wie hoch ist meine CPU-Auslastung?','Wie wird das Wetter?','Was steht heute noch an?','Erinnere mich morgen um 15 Uhr an meinen Termin','Stelle einen Timer auf 20 Minuten','Wie lange noch?','Notizen erstellen','Notizen vorlesen','Setze Milch auf die Einkaufsliste','Wikipedia-Suche nach Python','Google nach 3D-Drucker','Wie viele Tage sind es noch bis Weihnachten?','Musik abspielen','Schiebe Discord auf meinen zweiten Monitor','Mit Messenger meine ich immer WhatsApp','Merke dir, dass ich Kaffee ohne Zucker trinke','Was weißt du über mich?','Recherchiere, was ein guter 3D-Drucker bis 700 Euro ist','Was läuft gerade?','Spiele Bohemian Rhapsody von Queen','Frag Gemini: Was ist ein Quasar?','Wechsle zu GPT','Codex, erkläre mir dieses Projekt','Lass das Team ein Konzept für eine Rezepte-App erstellen','Lies die Nachrichten','Habe ich neue Mails?','Schreibe eine WhatsApp-Nachricht an Lisa: ich komme später','Erinnere mich jeden Tag um 9 Uhr an die Tabletten','Stelle den Ton auf Kopfhörer','Mach einen Screenshot','Trage einen Termin morgen um 15 Uhr Zahnarzt ein','Verschiebe den Termin Zahnarzt auf Freitag','Gibt es Unwetterwarnungen?','Wie warm ist mein PC?','Was habe ich zuletzt heruntergeladen?','Ruf Lisa an','Zeig meine Kontakte','Schick mir die Einkaufsliste aufs Handy','Copilot, erkläre mir dieses Projekt','Welche MCP-Server sind verbunden?','Erstelle eine Sicherung','Erzähl mir einen Witz','Fahre meinen Computer in 30 Minuten herunter','Brich das Herunterfahren ab','Orbit','Kino','Zentrale','Gute Nacht','Pearl Infinity')
 on('#help',()=>panel('Befehle','<p class=dim>Anklicken, tippen oder sprechen. Beim Sprechen genügt „Hey Friday“ davor, wenn das Aktivierungswort eingeschaltet ist.</p><br>'+examples.map((x,i)=>'<button class=glass style="margin:.25em" data-b='+i+'>'+esc(x)+'</button>').join('')+'<p class=dim>Unterbrechen: „Stopp“, Escape oder Strg+Umschalt+F12 für den Not-Aus. Sprechen ohne Aktivierungswort: Strg+Umschalt+Leertaste.</p>')||all('#content [data-b]').forEach(b=>b.onclick=()=>{$('#panel').close();command(examples[+b.dataset.b])}))
 
-// ------------------------------------------------------------ Einstellungen im vorhandenen Fenster
-settings=function(){alt.settings();$('#resolution').insertAdjacentHTML('afterend','<div id=live></div>');zeichneEinstellungen();if(F.verbunden)sende({type:'status'})}
+// ------------------------------------------------------------ Einstellungen: links die Bereiche, rechts der Inhalt
+const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Aussehen','blend']]
+document.head.insertAdjacentHTML('beforeend',`<style>
+#panel{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#panel[open]:has(#einst){display:flex;flex-direction:column;width:min(900px,95vw);height:min(700px,90dvh);max-height:none;padding:0;overflow:hidden}
+#panel:has(#einst)>.spread{padding:1.1em 1.4em .9em;margin:0;border-bottom:1px solid #ffffff1c}
+#panel:has(#einst)>#content{flex:1;min-height:0}
+#einst{display:grid;grid-template-columns:215px minmax(0,1fr);height:100%}
+#einst nav{all:unset;display:flex;flex-direction:column;gap:.2em;padding:1em .8em;border-right:1px solid #ffffff1c;overflow:auto;box-sizing:border-box}
+#einst nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:.75em;padding:.68em .85em;border-radius:10px;cursor:pointer;color:#c9d5e8;white-space:nowrap}
+#einst nav button:hover{background:#ffffff12}#einst nav button[aria-current=true]{background:color-mix(in srgb,var(--a) 22%,transparent);color:#fff;font-weight:600}
+#einst nav button:focus-visible{outline:2px solid var(--a);outline-offset:-2px}#einst nav svg{width:18px;height:18px;flex:none}
+#seiten{overflow:auto;padding:.4em 1.6em 2em;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#seiten section{display:none}${SEITEN.map(([k])=>'#einst[data-seite='+k+'] section[data-seite='+k+']').join(',')}{display:block}
+#seiten h3{font-size:1.04em;margin:1.5em 0 .2em;color:#fff}
+#seiten label,#seiten .reihe{display:flex;align-items:center;justify-content:space-between;gap:1em;margin:0;padding:.68em 0;border-top:1px solid #ffffff14}
+#seiten h3+label,#seiten h3+.reihe,#seiten summary+label,#seiten summary+.reihe{border-top:0}
+#seiten label small,#seiten .reihe small{display:block;color:#b4c2d8;font-size:.86em;line-height:1.4;margin-top:.15em}
+#seiten .reihe label{padding:0;border:0;flex:1}
+#seiten select,#seiten input:not([type=checkbox]):not([type=range]):not([type=number]){width:min(290px,54%);flex:none;box-sizing:border-box}
+#seiten .reihe input:not([type=checkbox]){width:min(210px,40%)}
+#seiten input[type=range]{width:min(230px,44%);flex:none}#seiten output{margin-left:auto}
+#seiten p.dim{margin:.3em 0 .7em;line-height:1.45}
+#seiten .tasten{display:flex;flex-wrap:wrap;gap:.5em;padding:.6em 0}
+#seiten button.cta:not([title]){background:var(--a);color:#132535;font-weight:600}#seiten button.cta:not([title]):hover{background:#fff}#seiten button:not([title]){padding:.6em .95em}#ausA>label:first-child{border-top:0}
+#seiten button:not([title]):not(.cta){border:1px solid #ffffff2b;background:#ffffff12}#seiten button:not([title]):not(.cta):hover{background:#ffffff24}
+#seiten input[type=checkbox]{appearance:none;flex:none;width:42px;height:24px;border-radius:12px;border:0;padding:0;margin:0;background:#ffffff30;position:relative;cursor:pointer;transition:background .18s}
+#seiten input[type=checkbox]:after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s}
+#seiten input[type=checkbox]:checked{background:var(--a)}#seiten input[type=checkbox]:checked:after{transform:translateX(18px);background:#132535}
+#seiten input[type=checkbox]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#seiten details{border:1px solid #ffffff1f;border-radius:12px;padding:0 1em;margin:.7em 0;background:#ffffff08}
+#seiten summary{display:flex;align-items:center;gap:.7em;padding:.85em 0;color:#fff;font-weight:550;list-style:none;cursor:pointer}
+#seiten summary:before{content:'';width:.42em;height:.42em;border:solid #b4c2d8;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s;flex:none}
+#seiten details[open]>summary:before{transform:rotate(45deg)}#seiten details[open]{padding-bottom:.8em}
+#seiten .stand{margin-left:auto;font-weight:400;font-size:.88em;color:#b4c2d8;text-align:right;overflow-wrap:anywhere}#seiten .stand.gut{color:#8fe3b4}
+#seiten textarea{box-sizing:border-box;width:100%;background:#162135;border:1px solid #ffffff30;border-radius:10px;padding:.65em;color:inherit;font:inherit;min-height:5em}
+#seiten .urteil{margin:.4em 0;line-height:1.45}#seiten .urteil:empty{display:none}
+#zurueck{margin-right:auto;border:1px solid #ffffff2b;background:#ffffff12;font-size:.9em}#panel>.spread:has(#zurueck) h2{order:1;margin-right:auto}#panel>.spread:has(#zurueck) button[title]{order:2}#panel>.spread:has(#zurueck) #zurueck{margin:0 .6em 0 0}
+@media(max-width:680px){#einst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#einst nav{flex-flow:row wrap;justify-content:space-between;gap:0;border-right:0;border-bottom:1px solid #ffffff1c;padding:.5em}#einst nav button{padding:.6em .7em}#seiten{padding:.2em 1em 1.5em}#einst nav button{padding:.6em .55em}}
+</style>`)
+const zurueckWeg=()=>{F.zurueck=false;$('#zurueck')?.remove()}
+$('#panel').addEventListener('close',zurueckWeg)
+F.seite=k=>{F.seiteJetzt=k;const e=$('#einst');if(!e)return;e.dataset.seite=k;e.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.seite===k));$('#seiten').scrollTop=0}
+settings=function(seite,konto){
+ alt.settings();zurueckWeg();$('#title').textContent='Einstellungen'
+ const c=$('#content'),alles=[...c.childNodes],e=document.createElement('div');e.id='einst'
+ e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Darstellung</h3><div id=ausA></div><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
+ c.append(e)
+ // Die vorhandenen Regler des Dashboards ziehen um, ihre Funktion bleibt unverändert
+ const [A,Fe,Le]=['#ausA','#ausF','#ausL'].map(x=>$(x)),vorn=/^(Hintergrund|Avatargröße|Animation pausieren)/,leist=/^(FPS-Ziel|Gemessen)/
+ for(const x of alles){
+  const t=x.textContent.trim()
+  if(x.nodeName==='LABEL')(vorn.test(t)?A:leist.test(t)?Le:Fe).append(x)
+  else if(x.nodeName==='DETAILS'&&/^Animation/.test(t)){x.querySelector('summary').remove();Le.prepend(...x.childNodes);x.remove()}
+  else if(x.id==='resolution'||x.nodeName==='P')Le.append(x)
+  else if(x.id==='mon'||x.className==='states'||x.nodeName==='BUTTON'&&!/ElevenLabs/.test(t))A.append(x)
+  else if(F.verbunden)x.remove()                  // Stimme und Aktivierung stehen jetzt unter „Sprache und Ton“
+  else A.append(x)
+ }
+ const d=[...A.querySelectorAll('label')].find(l=>/^Hintergrund/.test(l.textContent.trim()));if(d){d.firstElementChild.textContent='Design';A.prepend(d)}
+ const k=[...A.querySelectorAll(':scope>button')],r=document.createElement('div');r.className='tasten';r.append(...k,...[...A.querySelectorAll('.states')].flatMap(s=>{const b=[...s.children];s.remove();return b}));A.append(r)
+ F.kontoAuf=konto||null
+ F.seite(SEITEN.some(x=>x[0]===seite)?seite:F.verbunden?F.seiteJetzt||'allgemein':'aussehen')
+ zeichneEinstellungen();if(F.verbunden)sende({type:'status'})
+}
 function setze(k,v){sende({type:'einstellung',werte:{[k]:v}})}
 F.setze=setze;F.sende=sende;F.empfange=empfange;F.willkommen=()=>{cfg.willkommen=false;willkommen()}
 F.anhoeren=()=>{$('#panel').close();sende({type:'sag',text:'So klinge ich. Na, wie findest du mich?'})}
 F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.testStart=performance.now();if(F.test)try{await mikroAn()}catch{F.test=false}else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
 F.wach=an=>{if(an!==(F.modus==='wach'))an?wakeToggle():wakeStop()}
 F.mikrowahl=async(id,name)=>{cfg.mikro=id;cfg.mikroName=id?name:'';save();const m=F.modus,t=F.test;mikroAus();F.modus=m;if(m!=='aus'||t)await mikroAn().catch(()=>{});showWake(m==='wach')}
-F.schluessel=(dienst,id)=>{const f=$(id),w=f.value.trim();sende({type:'schluessel',dienst,wert:w});f.value='';}
+F.schluessel=(dienst,id)=>{const f=$(id),w=f.value.trim();if(!w)return notify('Füge zuerst etwas ein.');sende({type:'schluessel',dienst,wert:w});f.value='';}
 F.ordner=async(k='wissen_ordner')=>{const o=await desk?.ordner?.();if(o)setze(k,o)}
 F.stimme=()=>desk?.voice?voicePanel():notify('ElevenLabs gibt es nur in der Desktop-App.')
 F.update=async(op,w)=>{const r=await desk?.update?.(op,w);if(r?.error)notify(r.error);if(r)F.updateStand=r;zeichneEinstellungen()}
@@ -496,60 +560,111 @@ F.hintergrund=an=>{cfg.hintergrund=an;save();desk?.infobereich?.(an)}
 F.verknuepfung=async()=>notify(await desk?.verknuepfung?.()?'Das Symbol liegt auf deinem Desktop.':'Das geht nur unter Windows.')
 F.zeigeTeam=()=>agenten({...(F.team||{auftrag:'',schritte:[],aktiv:false}),zeigen:true})
 $('#panel').addEventListener('close',()=>{if(F.test){F.test=false;if(F.modus==='aus')mikroAus()}})
-function updates(){
- const u=F.updateStand;if(!u)return ''
- if(!u.installiert)return '<br><br><b>Updates</b><p class=dim>Version '+esc(u.version)+', gestartet aus dem Projektordner. Automatische Updates gibt es in der installierten Fassung.</p>'
- return '<br><br><b>Updates</b><p class=dim>Version '+esc(u.version)+(u.text?' · '+esc(u.text):'')+'</p>'+(u.eingebaut?'':'<label>Update-Quelle auf GitHub<input maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>Automatisch suchen und laden<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+(u.zustand==='fertig'?'<button class=cta onclick="fridayLive.update(\'installiere\')">Neu starten und aktualisieren</button>':'<button onclick="fridayLive.update(\'suche\')">Jetzt suchen</button>')
+// Postfächer: Anbieter, Server, Adressen, Hinweis zur Anmeldung
+const POST=[
+ ['gmx','GMX','imap.gmx.net',/@gmx\.(?:de|net|at|ch)$/i,'Einmal bei GMX im Browser erlauben: E-Mail → Einstellungen → POP3/IMAP Abruf → „POP3 und IMAP Zugriff erlauben“. Danach gilt dein normales GMX-Passwort. Nur mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort von GMX.'],
+ ['web','WEB.DE','imap.web.de',/@web\.de$/i,'Einmal bei WEB.DE im Browser erlauben: E-Mail → Einstellungen → POP3/IMAP Abruf. Mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort.'],
+ ['gmail','Gmail','imap.gmail.com',/@(?:gmail|googlemail)\.com$/i,'Google verlangt ein App-Passwort: Google-Konto → Sicherheit → Bestätigung in zwei Schritten → App-Passwörter.'],
+ ['icloud','iCloud','imap.mail.me.com',/@(?:icloud|me|mac)\.com$/i,'Apple verlangt ein app-spezifisches Passwort von account.apple.com.'],
+ ['tonline','T-Online','secureimap.t-online.de',/@(?:t-online|magenta)\.de$/i,'Hier gilt das eigene „Passwort für E-Mail-Programme“ aus dem Telekom-Kundencenter.'],
+ ['anderer','Anderer Anbieter','',null,'Den IMAP-Server nennt dir dein Anbieter. Outlook.com und Microsoft 365 lassen diese Anmeldung nicht mehr zu.']]
+F.mailArt=k=>{F.mailAnbieter=k;zeichneEinstellungen()}
+F.mailAdresse=w=>{const p=POST.find(p=>p[3]?.test(w.trim()));if(p&&p[0]!==(F.mailAnbieter||'gmx'))F.mailArt(p[0])}
+F.mailVerbinden=()=>{
+ const p=POST.find(p=>p[0]===(F.mailAnbieter||'gmx')),name=$('#m_name').value.trim(),wert=$('#m_pw').value,server=p[2]||$('#m_server').value.trim()
+ F.mailText=!/^\S+@\S+\.\S+$/.test(name)?'Trag deine ganze Mail-Adresse ein.':!wert?'Trag das Passwort ein.':!server?'Trag den IMAP-Server ein.':''
+ if(!F.mailText){F.mailText='Ich melde mich an …';sende({type:'mail',op:'verbinden',name,server,wert});$('#m_pw').value=''}
+ zeichneEinstellungen()
 }
+F.trenne=dienst=>sende({type:'schluessel',dienst,wert:''})
 async function zeichneEinstellungen(){
  const ziel=$('#live');if(!ziel)return
- if(!F.verbunden){ziel.innerHTML='<p class=dim>'+esc(F.fehler||'Das Backend ist nicht verbunden. Es laufen nur die ursprünglichen Dashboard-Funktionen.')+'</p>';return}
- const offen=[...ziel.querySelectorAll('details')].map(d=>d.open)
- const s=F.status,e=s.einstellungen
+ const seite=(k,h)=>'<section data-seite='+k+'>'+h+'</section>'
+ if(!F.verbunden){const t='<p class=dim>'+esc(F.fehler||'Das Backend ist nicht verbunden. Es laufen nur die ursprünglichen Dashboard-Funktionen.')+'</p>';ziel.innerHTML=SEITEN.filter(x=>x[0]!=='aussehen').map(x=>seite(x[0],t)).join('');return}
+ const s=F.status,e=s.einstellungen,sch=s.schluessel
  const alleGeraete=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>!['default','communications'].includes(d.deviceId)),geraete=alleGeraete.filter(d=>d.kind==='audioinput'),ausgaben=alleGeraete.filter(d=>d.kind==='audiooutput')
  const start=await desk?.autostart?.();F.updateStand||=await desk?.update?.('status')
- const wahl=(k,liste)=>'<select onchange="fridayLive.setze(\''+k+'\',this.value)">'+liste.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(e[k])===String(v)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
- const haken=(k,n)=>'<label>'+n+'<input type=checkbox '+(e[k]?'checked':'')+' onchange="fridayLive.setze(\''+k+'\',this.checked)"></label>'
- const regler=(k,n,a,b,st)=>'<label>'+n+' <output>'+e[k]+'</output><input type=range min='+a+' max='+b+' step='+st+' value='+e[k]+' oninput="this.previousElementSibling.value=this.value" onchange="fridayLive.setze(\''+k+'\',+this.value)"></label>'
- if(!$('#live'))return
- const geheim=(dienst,name,mehr)=>'<label>'+name+(mehr?'':'<input id=k_'+dienst+' type=password autocomplete=off placeholder="'+(s.schluessel[dienst]?'gespeichert':'nicht hinterlegt')+'">')+'</label>'+(mehr?'<textarea id=k_'+dienst+' placeholder="'+esc(s.schluessel[dienst]?'gespeichert, neu eingeben zum Ersetzen':mehr)+'"></textarea>':'')+'<button onclick="fridayLive.schluessel(\''+dienst+'\',\'#k_'+dienst+'\')">Sicher speichern</button>'
- const zahl=(k,n,max,st)=>'<label>'+n+'<input type=number min=0 max='+max+' step='+st+' value='+e[k]+' style="width:7.5em" onchange="fridayLive.setze(\''+k+'\',+this.value)"></label>'
- const feld=(k,n,p)=>'<label>'+n+'<input maxlength=120 placeholder="'+p+'" value="'+esc(e[k])+'" onchange="fridayLive.setze(\''+k+'\',this.value.trim())"></label>'
- const geld=x=>x.toFixed(2).replace('.',',')+' $'
- const fehlt=s.fehlend.length?'<p class=dim>Noch nicht installiert: '+esc(s.fehlend.join(', '))+'. Einmaliger Download, rund 590 MB.</p><button onclick="fridayLive.sende({type:\'modelle\'})">'+(s.laedt?'Lädt …':'Jetzt laden')+'</button> <span class="dim ladestand">'+esc(F.laden||'')+'</span>':''
- const da=voiceInfo?.saved
- ziel.innerHTML='<details><summary>Stimme und Tonausgabe</summary><label>Ton kommt aus<select onchange="fridayLive.ausgabe(this.value,this.selectedOptions[0].text)"><option value="">Windows-Standard</option>'+ausgaben.map((d,i)=>'<option value="'+esc(d.deviceId)+'" '+(cfg.ausgabe===d.deviceId?'selected':'')+'>'+esc(d.label||'Ausgabe '+(i+1))+'</option>').join('')+'</select></label><button onclick="fridayLive.tonprobe()">Testton</button><p class=dim>Gilt für Fridays Stimme und die Musik in Friday. Andere Programme bleiben, wie sie sind.</p><label>Friday spricht mit'+wahl('stimme',[['elevenlabs','Lina (ElevenLabs), kostet Credits'],['lokal','Lokaler Stimme, kostenlos'],['windows','Windows-Stimme'],['aus','Keiner Stimme, nur Text']])+'</label>'
- +(e.stimme==='elevenlabs'&&!da?'<p class=dim>Es ist noch kein ElevenLabs-Schlüssel gespeichert.</p>':'')+'<button onclick="fridayLive.stimme()">ElevenLabs einstellen</button> <button onclick="fridayLive.anhoeren()">Anhören</button><p class=dim>Fällt die gewählte Stimme aus, bleibt Friday stumm und sagt dir warum. Eine andere Stimme springt nie von selbst ein.</p>'
- +(e.stimme==='lokal'?fehlt+'<label>Lokale Sprecherin'+wahl('sprecherin',[[0,'Lina am ähnlichsten'],[4,'Sanft'],[2,'Klar'],[3,'Bestimmt'],[1,'Lebhaft']])+'</label>'+regler('tempo','Sprechtempo lokal',.8,1.3,.01):'')+(['lokal','windows'].includes(e.stimme)?regler('lautstaerke','Lautstärke',0,1,.05):'')+'</details>'
- +'<details><summary>Mikrofon und Zuhören</summary>'+(s.hoeren?'':fehlt)
- +'<label>Auf „Hey Friday“ hören<input type=checkbox '+(F.modus==='wach'||cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label><p class=dim>Aus heißt: Sie hört nur, wenn du auf das Mikrofon klickst oder Strg+Umschalt+Leertaste drückst.</p>'
- +'<label>Mikrofon<select onchange="fridayLive.mikrowahl(this.value,this.selectedOptions[0].text)"><option value="">Windows-Standard</option>'+geraete.map((d,i)=>'<option value="'+esc(d.deviceId)+'" '+(cfg.mikro===d.deviceId?'selected':'')+'>'+esc(d.label||'Mikrofon '+(i+1))+'</option>').join('')+'</select></label>'
- +'<label>Pegel<span class=meter style="width:48%"><i id=pegel style="width:0"></i></span></label><button onclick="fridayLive.mikrotest()">'+(F.test?'Test beenden':'Mikrofon testen')+'</button><p class=dim id=mikrourteil>'+(F.test?'Sprich jetzt …':'')+'</p>'
- +regler('empfindlichkeit','Schwelle gegen Geräusche',.2,.9,.05)+regler('folgefenster','Folgefragen, Sekunden',0,30,1)
- +'<label>Aktivierungswörter<input value="'+esc(e.wake_woerter.join(', '))+'" onchange="fridayLive.setze(\'wake_woerter\',this.value.split(\',\'))"></label><p class=dim>Alles wird auf diesem Computer erkannt. Aufnahmen werden nicht gespeichert.</p></details>'
- +'<details><summary>Gehirn und Kosten</summary><label>Betriebsart'+wahl('ki_modus',[['hybrid','Hybrid'],['offline','Offline'],['cloud','Cloud']])+'</label>'+'<label>Cloud-KI'+wahl('ki_anbieter',[['claude','Claude'],['gpt','GPT (OpenAI)'],['gemini','Gemini (Google)']])+'</label>'
- +(e.ki_anbieter==='claude'?geheim('anthropic','Claude-API-Schlüssel')+'<label>Modell'+wahl('claude_modell',[['claude-haiku-5-5','Haiku 5.5, sehr günstig'],['claude-sonnet-5-6','Sonnet 5.6, 20-mal teurer'],['claude-opus-5-6','Opus 5.6, 40-mal teurer']])+'</label>'
- :e.ki_anbieter==='gpt'?geheim('openai','OpenAI-API-Schlüssel')+'<label>Modell'+wahl('gpt_modell',[['gpt-6-luna','GPT-6 Luna, sehr günstig'],['gpt-6.1-terra','GPT-6.1 Terra, 10-mal teurer'],['gpt-6.2-sol','GPT-6.2 Sol, 20-mal teurer']])+'</label><p class=dim>Ein ChatGPT-Abo zählt hier nicht, die API hat eigenes Guthaben.</p>'
- :geheim('google','Gemini-API-Schlüssel')+'<label>Modell'+wahl('gemini_modell',[['gemini-3.5-flash-lite','3.5 Flash-Lite, günstig'],['gemini-3.8-flash','3.8 Flash'],['gemini-4-hydrogen','4 Hydrogen']])+'</label><p class=dim>Im kostenlosen Google-Kontingent darf Google deine Eingaben zur Verbesserung nutzen. Friday rechnet immer mit dem bezahlten Preis.</p>')
- +zahl('budget_usd','Höchstens $ im Monat',500,.5)+zahl('auftrag_usd','Höchstens $ je Team-Auftrag',20,.1)
- +'<p class=dim>Heute '+geld(s.kosten.heute)+' · Monat '+geld(s.kosten.monat)+' · '+s.kosten.anfragen+' Anfragen · '+s.kosten.suchen+' Websuchen</p>'
- +haken('ollama','Lokales Modell mit Ollama')+(s.gehirn.length?'<label>Lokales Modell'+wahl('ollama_modell',s.gehirn.map(m=>[m,m]))+'</label>':'<p class=dim>Ollama wurde nicht gefunden. Die Einrichtung steht in README.md.</p>')+'<button onclick="fridayLive.zeigeTeam()">Agenten-Team</button></details>'
- +'<details><summary>Gedächtnis und Wissen</summary><button onclick="fridayLive.sende({type:\'erinnerungen\'})">Was Friday über dich weiß</button> <button onclick="fridayLive.sende({type:\'notizen\'})">Notizen</button><label>Dokumente<span class=dim style="overflow-wrap:anywhere;max-width:60%">'+esc(e.wissen_ordner||'kein Ordner')+'</span></label><button onclick="fridayLive.ordner()">Ordner wählen</button>'+(e.wissen_ordner?' <button onclick="fridayLive.setze(\'wissen_ordner\',\'\')">Entfernen</button>':'')+'<p class=dim>Markdown, Text und PDF. Fragst du danach, gehen nur die passenden Auszüge an die gewählte Cloud-KI.</p>'
- +(Object.keys(s.programmnamen).length?'<b>Gemerkte Namen</b>'+Object.entries(s.programmnamen).map(([a,z])=>'<div class=line><span>'+esc(a)+' = '+esc(z)+'</span><button title=Vergessen data-a="'+esc(a)+'">'+I('x')+'</button></div>').join(''):'')+'</details>'
- +'<details><summary>Verbindungen</summary>'+geheim('kalender','Kalender, nur lesen','Geheime iCal-Adresse aus Google oder Outlook, eine je Zeile')+'<br><br><b>Spotify</b>'+(s.schluessel.spotify?'<p class=dim>Verbunden. Sag zum Beispiel „Spiele Bohemian Rhapsody von Queen“.</p><button onclick="fridayLive.schluessel(\'spotify\',\'#k_spotify\')">Trennen</button><input id=k_spotify hidden>':feld('spotify_client','Client-ID','32 Zeichen von developer.spotify.com')+'<p class=dim>Titel und Cover zeige ich auch ohne Anmeldung. Zum gezielten Abspielen brauchst du Premium und eine eigene Client-ID. Redirect-URI dort: http://127.0.0.1:43879/callback</p><button onclick="fridayLive.sende({type:\'spotify\'})">Mit Spotify verbinden</button>')+haken('medien_anzeige','Laufende Musik mit Cover zeigen')+'<br><br><b>Codex, Claude Code und Copilot</b><p class=dim>'+Object.entries({codex:'Codex',claude:'Claude Code',copilot:'Copilot'}).map(([k,n])=>n+': '+(s.agenten_da[k]?'gefunden':'nicht installiert')).join(' · ')+'</p><label>Projektordner<span class=dim style="overflow-wrap:anywhere;max-width:60%">'+esc(e.agent_ordner||'keiner')+'</span></label><button onclick="fridayLive.ordner(\'agent_ordner\')">Ordner wählen</button>'+haken('agent_schreiben','Darf Dateien im Projektordner ändern')+'<p class=dim>Ich frage vor jedem Auftrag nach. Vor Änderungen sichere ich den Ordner.</p><br>'+feld('mail_server','Mail-Server (IMAP)','imap.gmail.com')+feld('mail_name','Mail-Adresse','du@beispiel.de')+geheim('mail','App-Passwort')+'<p class=dim>Mails werden nur gelesen, nie verändert oder gesendet.</p><label>Nachrichten-Feeds<input value="'+esc(e.feeds.join(', '))+'" onchange="fridayLive.setze(\'feeds\',this.value.split(\',\'))"></label></details>'
- +'<details><summary>Kalender</summary><label>Neue Termine eintragen in'+wahl('kalender_ziel',[['friday','Nur Friday'],...(s.schluessel.google_kalender?[['google','Google Kalender, automatisch']]:[]),...(s.schluessel.outlook?[['outlook','Outlook, automatisch']]:[]),['google_link','Google, Formular öffnen'],['outlook_link','Outlook, Formular öffnen']])+'</label><p class=dim>Mit „Formular öffnen“ brauchst du keine Einrichtung und klickst im Browser nur noch auf Speichern. Automatisch geht nach einmaligem Verbinden.</p>'
- +'<b>Google Kalender</b><br>'+(s.schluessel.google_kalender?'<p class=dim>Verbunden.</p><button onclick="fridayLive.sende({type:\'kalenderziel\',op:\'google_trennen\'})">Trennen</button>':'<button onclick="fridayLive.sende({type:\'kalenderziel\',op:\'google_skript\'})">Google Kalender verbinden</button>')
- +'<br><br><b>Outlook</b><br>'+(s.schluessel.outlook?'<p class=dim>Verbunden.</p><button onclick="fridayLive.sende({type:\'kalenderziel\',op:\'outlook_trennen\'})">Trennen</button>':feld('outlook_client','Anwendungs-ID','aus entra.microsoft.com')+'<p class=dim>Die Schritte stehen in README.md. Umleitungs-URI dort: http://localhost</p><button onclick="fridayLive.sende({type:\'kalenderziel\',op:\'outlook\'})">Mit Outlook verbinden</button>')+'</details>'
- +'<details><summary>Smartphone und Anrufe</summary>'+(e.telefon_chat?'<p>Verbunden mit '+esc(e.telefon_name)+'.</p><label>Hinweise aufs Handy'+wahl('telefon_hinweise',[['abwesend','Wenn ich nicht am PC bin'],['immer','Immer'],['aus','Nie']])+'</label><button onclick="fridayLive.sende({type:\'telefon\',op:\'test\'})">Testnachricht</button> <button onclick="fridayLive.sende({type:\'telefon\',op:\'trennen\'})">Trennen</button>'
-  :'<p class=dim>Kostenlos über Telegram: 1. In Telegram <b>@BotFather</b> öffnen und <b>/newbot</b> schicken. 2. Einen Namen wählen, der Benutzername muss auf „bot“ enden. 3. Den Schlüssel hier einfügen.</p>'+geheim('telegram','Bot-Schlüssel')+(s.schluessel.telegram?' <button class=cta onclick="fridayLive.sende({type:\'telefon\',op:\'koppeln\'})">Code anzeigen</button>':''))
- +'<p class=dim>Telegram kann Chats mit Bots lesen. Schick dort keine Passwörter.</p><button onclick="fridayLive.sende({type:\'kontakte\'})">Kontakte'+(s.kontakte?' ('+s.kontakte+')':'')+'</button><p class=dim>Anrufe laufen über die Telefon-App von Windows, meist „Smartphone-Link“. Auf den Hörer klickst du selbst.</p></details>'
- +'<details><summary>MCP-Server</summary><p class=dim>'+(e.mcp_server.length?e.mcp_server.map(x=>esc(x.name)+(x.an?'':' (aus)')).join(' · '):'Keiner eingetragen.')+'</p><button onclick="fridayLive.mcp()">Verwalten</button><p class=dim>Neue Werkzeuge für Claude, GPT und Gemini. Vor jedem Aufruf frage ich, außer du erlaubst ein Werkzeug ausdrücklich.</p></details>'
- +'<details><summary>Routinen und Hinweise</summary><button onclick="fridayLive.sende({type:\'routinen\'})">Routinen bearbeiten</button>'+haken('begruessung','Begrüßung beim Start')+haken('hinweis_speicher','Warnung bei wenig Speicherplatz')+'<label>Wetterwarnungen ansagen'+wahl('warnung_ab',[['minor','Alle, ab Stufe 1'],['moderate','Ab markantem Wetter, Stufe 2'],['severe','Nur Unwetter, ab Stufe 3'],['aus','Aus']])+'</label>'+haken('hinweis_download','Fertige Downloads melden')+zahl('hinweis_pause','Pause vorschlagen nach Minuten, 0 = aus',240,5)+zahl('kalender_vorlauf','Termine ansagen, Minuten vorher',120,5)+haken('ruhe_bei_vollbild','Im Spiel und bei Vollbild still bleiben')+'</details>'
- +'<details><summary>Allgemein</summary><label>Anrede<input maxlength=30 value="'+esc(e.anrede)+'" onchange="fridayLive.setze(\'anrede\',this.value)"></label>'
- +(start==null?'':'<label>Mit Windows starten<input type=checkbox '+(start?'checked':'')+' onchange="desk.autostart(this.checked)"></label>')+'<label>Beim Schließen im Infobereich weiterlaufen<input type=checkbox '+(cfg.hintergrund?'checked':'')+' onchange="fridayLive.hintergrund(this.checked)"></label><button onclick="fridayLive.verknuepfung()">Symbol auf den Desktop</button>'+updates()+'</details>'
- +'<details><summary>Sicherheit</summary><p class=dim>Herunterfahren, Neustart, Löschen und Wiederherstellen führt Friday nur nach deinem Ja aus.</p><div class=states><button onclick="fridayLive.sende({type:\'protokoll\'})">Protokoll</button><button onclick="command(\'Erstelle eine Sicherung\')">Sicherung erstellen</button><button onclick="command(\'Letzte Sicherung wiederherstellen\')">Wiederherstellen</button><button onclick="fridayLive.sende({type:\'notaus\'})">Not-Aus</button></div></details>'
+ if($('#live')!==ziel)return
+ // Offene Klappen, halb Getipptes und die Schreibmarke überstehen das Neuzeichnen
+ const offen=new Set([...ziel.querySelectorAll('details[open]')].map(d=>d.dataset.d)),getippt=[...ziel.querySelectorAll('[data-halt]')].map(x=>[x.id,x.value]),fokus=ziel.contains(document.activeElement)?document.activeElement:null
+ const marke=fokus&&(fokus.id||fokus.dataset.k),strich=fokus?.type==='text'||fokus?.nodeName==='TEXTAREA'?[fokus.selectionStart,fokus.selectionEnd]:null,rolle=$('#seiten').scrollTop
+ const n_=(n,mehr)=>'<span>'+n+(mehr?'<small>'+mehr+'</small>':'')+'</span>'
+ const wahlRoh=(k,liste)=>'<select data-k='+k+' onchange="fridayLive.setze(\''+k+'\',this.value)">'+liste.map(([v,n])=>'<option value="'+esc(v)+'" '+(String(e[k])===String(v)?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select>'
+ const wahl=(k,n,liste,mehr)=>'<label>'+n_(n,mehr)+wahlRoh(k,liste)+'</label>'
+ const haken=(k,n,mehr)=>'<label>'+n_(n,mehr)+'<input type=checkbox data-k='+k+' '+(e[k]?'checked':'')+' onchange="fridayLive.setze(\''+k+'\',this.checked)"></label>'
+ const regler=(k,n,a,b,st,mehr)=>'<label>'+n_(n,mehr)+' <output>'+String(e[k]).replace('.',',')+'</output><input type=range data-k='+k+' min='+a+' max='+b+' step='+st+' value='+e[k]+' oninput="this.previousElementSibling.value=this.value.replace(\'.\',\',\')" onchange="fridayLive.setze(\''+k+'\',+this.value)"></label>'
+ const zahl=(k,n,max,st,mehr)=>'<label>'+n_(n,mehr)+'<input type=number data-k='+k+' min=0 max='+max+' step='+st+' value='+e[k]+' style="width:7em" onchange="fridayLive.setze(\''+k+'\',+this.value)"></label>'
+ const feld=(k,n,p)=>'<label>'+n_(n)+'<input type=text data-k='+k+' maxlength=120 placeholder="'+p+'" value="'+esc(e[k])+'" onchange="fridayLive.setze(\''+k+'\',this.value.trim())"></label>'
+ const geheim=(dienst,name)=>'<div class=reihe><label for=k_'+dienst+'>'+n_(name,sch[dienst]?'Gespeichert. Zum Ersetzen neu eingeben.':'Noch nicht hinterlegt.')+'</label><input id=k_'+dienst+' data-halt type=password autocomplete=off placeholder="'+(sch[dienst]?'••••••••':'Einfügen')+'"><button onclick="fridayLive.schluessel(\''+dienst+'\',\'#k_'+dienst+'\')">Speichern</button>'+(sch[dienst]?'<button onclick="if(confirm(\'Diesen Schlüssel löschen?\'))fridayLive.trenne(\''+dienst+'\')">Löschen</button>':'')+'</div>'
+ const knopf=(t,was,art='')=>'<button '+(art?'class='+art+' ':'')+'onclick="'+was+'">'+t+'</button>',tasten=(...k)=>'<div class=tasten>'+k.filter(Boolean).join('')+'</div>'
+ const klappe=(id,titel,inhalt,stand,gut)=>'<details data-d='+id+'><summary>'+titel+(stand?'<span class="stand'+(gut?' gut':'')+'">'+esc(stand)+'</span>':'')+'</summary>'+inhalt+'</details>'
+ const dim=t=>'<p class=dim>'+t+'</p>',geld=x=>x.toFixed(2).replace('.',',')+' $',S=x=>'fridayLive.sende('+JSON.stringify(x).replace(/"/g,"'")+')'
+ const fehlt=s.fehlend.length?dim('Noch nicht installiert: '+esc(s.fehlend.join(', '))+'. Einmaliger Download, rund 590 MB.')+tasten(knopf(s.laedt?'Lädt …':'Jetzt laden',S({type:'modelle'})),'<span class="dim ladestand">'+esc(F.laden||'')+'</span>'):''
+ const geraet=(liste,jetzt,ersatz)=>'<option value="">Windows-Standard</option>'+liste.map((d,i)=>'<option value="'+esc(d.deviceId)+'" '+(jetzt===d.deviceId?'selected':'')+'>'+esc(d.label||ersatz+(i+1))+'</option>').join('')
+ const u=F.updateStand
+
+ const allgemein='<h3>Start</h3><label>'+n_('So spricht sie dich an')+'<input type=text data-k=anrede maxlength=30 value="'+esc(e.anrede)+'" onchange="fridayLive.setze(\'anrede\',this.value)"></label>'
+  +(start==null?'':'<label>'+n_('Mit Windows starten')+'<input type=checkbox '+(start?'checked':'')+' onchange="desk.autostart(this.checked)"></label>')
+  +haken('begruessung','Beim Start begrüßen')+'<label>'+n_('Im Hintergrund weiterlaufen','Beim Schließen bleibt Friday im Infobereich neben der Uhr.')+'<input type=checkbox '+(cfg.hintergrund?'checked':'')+' onchange="fridayLive.hintergrund(this.checked)"></label>'+tasten(knopf('Symbol auf den Desktop','fridayLive.verknuepfung()'))
+  +(u?'<h3>Updates</h3>'+dim('Version '+esc(u.version)+(u.installiert?u.text?' · '+esc(u.text):'':', gestartet aus dem Projektordner. Automatische Updates gibt es in der installierten Fassung.'))
+   +(u.installiert?(u.eingebaut?'':'<label>'+n_('Update-Quelle auf GitHub')+'<input type=text data-k=quelle maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>'+n_('Automatisch suchen und laden')+'<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+tasten(u.zustand==='fertig'?knopf('Neu starten und aktualisieren','fridayLive.update(\'installiere\')','cta'):knopf('Jetzt suchen','fridayLive.update(\'suche\')')):''):'')
+  +'<h3>Sicherheit</h3>'+dim('Herunterfahren, Neustart, Löschen und Wiederherstellen führt Friday nur nach deinem Ja aus.')+tasten(knopf('Protokoll',S({type:'protokoll'})),knopf('Sicherung erstellen','command(\'Erstelle eine Sicherung\')'),knopf('Wiederherstellen','command(\'Letzte Sicherung wiederherstellen\')'),knopf('Not-Aus',S({type:'notaus'})))
+
+ const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(F.modus==='wach'||cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label>'
+  +'<label>'+n_('Mikrofon')+'<select onchange="fridayLive.mikrowahl(this.value,this.selectedOptions[0].text)">'+geraet(geraete,cfg.mikro,'Mikrofon ')+'</select></label>'
+  +'<div class=reihe><span>Pegel</span><span class=meter style="flex:1"><i id=pegel style="width:0"></i></span>'+knopf(F.test?'Test beenden':'Mikrofon testen','fridayLive.mikrotest()')+'</div><p class=urteil id=mikrourteil>'+(F.test?'Sprich jetzt …':'')+'</p>'
+  +'<h3>Stimme</h3><label>'+n_('Ton kommt aus','Gilt für Fridays Stimme und die Musik in Friday.')+'<select onchange="fridayLive.ausgabe(this.value,this.selectedOptions[0].text)">'+geraet(ausgaben,cfg.ausgabe,'Ausgabe ')+'</select></label>'
+  +wahl('stimme','Friday spricht mit',[['elevenlabs','Lina (ElevenLabs), kostet Credits'],['lokal','Lokaler Stimme, kostenlos'],['windows','Windows-Stimme'],['aus','Keiner Stimme, nur Text']],'Fällt sie aus, bleibt Friday stumm. Eine andere springt nie von selbst ein.')
+  +(e.stimme==='elevenlabs'&&!voiceInfo?.saved?dim('Es ist noch kein ElevenLabs-Schlüssel gespeichert.'):'')
+  +(e.stimme==='lokal'?(s.hoeren?fehlt:'')+wahl('sprecherin','Lokale Sprecherin',[[0,'Lina am ähnlichsten'],[4,'Sanft'],[2,'Klar'],[3,'Bestimmt'],[1,'Lebhaft']])+regler('tempo','Sprechtempo',.8,1.3,.01):'')+(['lokal','windows'].includes(e.stimme)?regler('lautstaerke','Lautstärke',0,1,.05):'')
+  +tasten(knopf('Testton','fridayLive.tonprobe()'),knopf('Stimme anhören','fridayLive.anhoeren()'),knopf('Lina einstellen (ElevenLabs)','fridayLive.stimme()'))
+  +klappe('hoerfein','Feineinstellung',regler('empfindlichkeit','Schwelle gegen Geräusche',.2,.9,.05,'Höher hilft bei lauter Umgebung.')+regler('folgefenster','Zeit für Folgefragen, Sekunden',0,30,1)+'<label>'+n_('Aktivierungswörter','Mit Komma trennen.')+'<input type=text data-k=wake value="'+esc(e.wake_woerter.join(', '))+'" onchange="fridayLive.setze(\'wake_woerter\',this.value.split(\',\'))"></label>'+dim('Alles wird auf diesem Computer erkannt. Aufnahmen werden nicht gespeichert.'))
+
+ const ki='<h3>Cloud-KI</h3>'+wahl('ki_anbieter','Anbieter',[['claude','Claude'],['gpt','GPT (OpenAI)'],['gemini','Gemini (Google)']])
+  +(e.ki_anbieter==='claude'?geheim('anthropic','Claude-API-Schlüssel')+wahl('claude_modell','Modell',[['claude-haiku-5-5','Haiku 5.5, sehr günstig'],['claude-sonnet-5-6','Sonnet 5.6, 20-mal teurer'],['claude-opus-5-6','Opus 5.6, 40-mal teurer']])
+  :e.ki_anbieter==='gpt'?geheim('openai','OpenAI-API-Schlüssel')+wahl('gpt_modell','Modell',[['gpt-6-luna','GPT-6 Luna, sehr günstig'],['gpt-6.1-terra','GPT-6.1 Terra, 10-mal teurer'],['gpt-6.2-sol','GPT-6.2 Sol, 20-mal teurer']],'Ein ChatGPT-Abo zählt hier nicht, die API hat eigenes Guthaben.')
+  :geheim('google','Gemini-API-Schlüssel')+wahl('gemini_modell','Modell',[['gemini-3.5-flash-lite','3.5 Flash-Lite, günstig'],['gemini-3.8-flash','3.8 Flash'],['gemini-4-hydrogen','4 Hydrogen']],'Im kostenlosen Kontingent darf Google deine Eingaben zur Verbesserung nutzen. Friday rechnet immer mit dem bezahlten Preis.'))
+  +wahl('ki_modus','Betriebsart',[['hybrid','Hybrid'],['offline','Offline'],['cloud','Cloud']])
+  +'<h3>Kosten</h3>'+dim('Heute '+geld(s.kosten.heute)+' · Monat '+geld(s.kosten.monat)+' · '+s.kosten.anfragen+' Anfragen · '+s.kosten.suchen+' Websuchen')+zahl('budget_usd','Höchstens $ im Monat',500,.5)+zahl('auftrag_usd','Höchstens $ je Team-Auftrag',20,.1)
+  +'<h3>Kostenlos auf diesem Computer</h3>'+haken('ollama','Lokales Modell mit Ollama nutzen')+(s.gehirn.length?wahl('ollama_modell','Lokales Modell',s.gehirn.map(m=>[m,m])):dim('Ollama wurde nicht gefunden. Die Einrichtung steht in README.md.'))
+  +'<h3>Agenten-Team</h3>'+tasten(knopf('Team ansehen','fridayLive.zeigeTeam()'))
+
+ const pa=POST.find(p=>p[0]===(F.mailAnbieter||'gmx')),mailDa=!!(e.mail_server&&e.mail_name&&sch.mail),mailVon=POST.find(p=>p[2]&&p[2]===e.mail_server)?.[1]
+ const mail=mailDa?dim(esc(e.mail_name)+' über '+esc(mailVon||e.mail_server)+'. Mails werden nur gelesen, nie verändert oder gesendet.')+'<p class=urteil role=status>'+esc(F.mailText||'')+'</p>'+tasten(knopf('Neue Mails ansehen','command(\'Habe ich neue Mails?\')'),knopf('Trennen',S({type:'mail',op:'trennen'})))
+  :'<label>'+n_('Anbieter')+'<select id=m_art onchange="fridayLive.mailArt(this.value)">'+POST.map(p=>'<option value='+p[0]+' '+(p===pa?'selected':'')+'>'+p[1]+'</option>').join('')+'</select></label><label>'+n_('Mail-Adresse')+'<input type=text id=m_name data-halt maxlength=120 autocomplete=off spellcheck=false placeholder="'+(pa[0]==='gmx'?'name@gmx.de':'name@beispiel.de')+'" value="'+esc(e.mail_name)+'" oninput="fridayLive.mailAdresse(this.value)"></label>'
+  +(pa[2]?'':'<label>'+n_('IMAP-Server')+'<input type=text id=m_server data-halt maxlength=120 spellcheck=false placeholder="imap.beispiel.de" value="'+esc(e.mail_server)+'"></label>')
+  +'<label>'+n_('Passwort','Liegt nur im Windows-Anmeldeinformationsmanager.')+'<input type=password id=m_pw data-halt autocomplete=off></label>'+dim(pa[4])+'<p class=urteil role=status>'+esc(F.mailText||'')+'</p>'+tasten(knopf('Verbinden','fridayLive.mailVerbinden()','cta'))
+ const kalStand=[sch.google_kalender&&'Google',sch.outlook&&'Outlook',sch.kalender&&'Abo'].filter(Boolean).join(', ')
+ const kal=wahl('kalender_ziel','Neue Termine eintragen in',[['friday','Nur Friday'],...(sch.google_kalender?[['google','Google Kalender, automatisch']]:[]),...(sch.outlook?[['outlook','Outlook, automatisch']]:[]),['google_link','Google, Formular öffnen'],['outlook_link','Outlook, Formular öffnen']],'„Formular öffnen“ geht ohne Einrichtung, du klickst im Browser nur auf Speichern.')
+  +'<div class=reihe>'+n_('Google Kalender',sch.google_kalender?'Verbunden.':'Einmalig verbinden, dann trägt Friday selbst ein.')+(sch.google_kalender?knopf('Trennen',S({type:'kalenderziel',op:'google_trennen'})):knopf('Verbinden',S({type:'kalenderziel',op:'google_skript'})))+'</div>'
+  +(sch.outlook?'<div class=reihe>'+n_('Outlook','Verbunden.')+knopf('Trennen',S({type:'kalenderziel',op:'outlook_trennen'}))+'</div>':feld('outlook_client','Outlook: Anwendungs-ID','aus entra.microsoft.com')+dim('Die Schritte stehen in README.md. Umleitungs-URI dort: http://localhost')+tasten(knopf('Mit Outlook verbinden',S({type:'kalenderziel',op:'outlook'}))))
+  +'<label for=k_kalender>'+n_('Vorhandene Termine anzeigen','Geheime iCal-Adresse aus Google oder Outlook, eine je Zeile.')+'</label><textarea id=k_kalender data-halt placeholder="'+(sch.kalender?'Gespeichert. Zum Ersetzen neu eingeben.':'https://…')+'"></textarea>'+tasten(knopf('Speichern','fridayLive.schluessel(\'kalender\',\'#k_kalender\')'),sch.kalender?knopf('Löschen','if(confirm(\'Die Kalender-Adressen löschen?\'))fridayLive.trenne(\'kalender\')'):'')
+ const handy=e.telefon_chat?wahl('telefon_hinweise','Hinweise aufs Handy',[['abwesend','Wenn ich nicht am PC bin'],['immer','Immer'],['aus','Nie']])+tasten(knopf('Testnachricht',S({type:'telefon',op:'test'})),knopf('Trennen',S({type:'telefon',op:'trennen'})))
+  :dim('Kostenlos über Telegram: 1. In Telegram <b>@BotFather</b> öffnen und <b>/newbot</b> schicken. 2. Einen Namen wählen, der Benutzername muss auf „bot“ enden. 3. Den Schlüssel hier einfügen.')+geheim('telegram','Bot-Schlüssel')+(sch.telegram?tasten(knopf('Code anzeigen',S({type:'telefon',op:'koppeln'}),'cta')):'')
+ const spot=sch.spotify?dim('Sag zum Beispiel „Spiele Bohemian Rhapsody von Queen“.')+tasten(knopf('Trennen','fridayLive.trenne(\'spotify\')')):dim('Titel und Cover zeige ich auch ohne Anmeldung. Zum gezielten Abspielen brauchst du Premium und eine eigene Client-ID. Redirect-URI dort: http://127.0.0.1:43879/callback')+feld('spotify_client','Client-ID','32 Zeichen von developer.spotify.com')+tasten(knopf('Mit Spotify verbinden',S({type:'spotify'})))
+ const ag=Object.entries({codex:'Codex',claude:'Claude Code',copilot:'Copilot'}),agDa=ag.filter(([k])=>s.agenten_da[k]).map(x=>x[1]),mcpAn=e.mcp_server.filter(x=>x.an).length
+ const konten='<h3>Konten</h3>'+klappe('mail','E-Mail',mail,mailDa?e.mail_name:'Nicht verbunden',mailDa)+klappe('kalender','Kalender',kal,kalStand||'Nicht verbunden',!!kalStand)
+  +klappe('spotify','Spotify und Musik',haken('medien_anzeige','Laufende Musik mit Cover zeigen')+spot,sch.spotify?'Verbunden':'Nicht verbunden',!!sch.spotify)
+  +'<h3>Handy</h3>'+klappe('handy','Smartphone',handy+dim('Telegram kann Chats mit Bots lesen. Schick dort keine Passwörter.'),e.telefon_chat?'Verbunden mit '+e.telefon_name:'Nicht verbunden',!!e.telefon_chat)
+  +klappe('anrufe','Kontakte und Anrufe',dim('Anrufe laufen über die Telefon-App von Windows, meist „Smartphone-Link“. Auf den Hörer klickst du selbst.')+tasten(knopf('Kontakte öffnen',S({type:'kontakte'}))),s.kontakte?s.kontakte+(s.kontakte===1?' Kontakt':' Kontakte'):'Keine Kontakte',!!s.kontakte)
+  +'<h3>Werkzeuge für Fortgeschrittene</h3>'+klappe('agenten','Codex, Claude Code und Copilot',dim(ag.map(([k,n])=>n+': '+(s.agenten_da[k]?'gefunden':'nicht installiert')).join(' · '))+'<div class=reihe>'+n_('Projektordner',esc(e.agent_ordner||'Noch keiner gewählt'))+knopf('Ordner wählen','fridayLive.ordner(\'agent_ordner\')')+'</div>'+haken('agent_schreiben','Darf Dateien im Projektordner ändern','Ich frage vor jedem Auftrag nach und sichere den Ordner vor Änderungen.'),agDa.join(', ')||'Nicht installiert',!!agDa.length)
+  +klappe('mcp','MCP-Server',dim((e.mcp_server.length?e.mcp_server.map(x=>esc(x.name)+(x.an?'':' (aus)')).join(' · ')+'. ':'')+'Neue Werkzeuge für Claude, GPT und Gemini. Vor jedem Aufruf frage ich, außer du erlaubst ein Werkzeug ausdrücklich.')+tasten(knopf('Verwalten','fridayLive.mcp()')),mcpAn?mcpAn+' aktiv':'Keiner aktiv',!!mcpAn)
+
+ const wissen='<h3>Gedächtnis</h3>'+tasten(knopf('Was Friday über dich weiß',S({type:'erinnerungen'})),knopf('Notizen',S({type:'notizen'})))
+  +'<h3>Eigene Dokumente</h3><div class=reihe>'+n_('Ordner',esc(e.wissen_ordner||'Noch keiner gewählt'))+knopf('Ordner wählen','fridayLive.ordner()')+(e.wissen_ordner?knopf('Entfernen','fridayLive.setze(\'wissen_ordner\',\'\')'):'')+'</div>'+dim('Markdown, Text und PDF. Fragst du danach, gehen nur die passenden Auszüge an die gewählte Cloud-KI.')
+  +'<h3>Nachrichten</h3><label>'+n_('Quellen (RSS-Feeds)','Mit Komma trennen.')+'<input type=text data-k=feeds value="'+esc(e.feeds.join(', '))+'" onchange="fridayLive.setze(\'feeds\',this.value.split(\',\'))"></label>'
+  +(Object.keys(s.programmnamen).length?'<h3>Gemerkte Programmnamen</h3>'+Object.entries(s.programmnamen).map(([a,z])=>'<div class=line><span>'+esc(a)+' = '+esc(z)+'</span><button title=Vergessen data-a="'+esc(a)+'">'+I('x')+'</button></div>').join(''):'')
+
+ const hinweise='<h3>Friday meldet sich von selbst</h3>'+haken('ruhe_bei_vollbild','Im Spiel und bei Vollbild still bleiben')+zahl('kalender_vorlauf','Termine ansagen, Minuten vorher',120,5)+wahl('warnung_ab','Wetterwarnungen ansagen',[['minor','Alle, ab Stufe 1'],['moderate','Ab markantem Wetter, Stufe 2'],['severe','Nur Unwetter, ab Stufe 3'],['aus','Aus']])+haken('hinweis_download','Fertige Downloads melden')+haken('hinweis_speicher','Bei wenig Speicherplatz warnen')+zahl('hinweis_pause','Pause vorschlagen nach Minuten',240,5,'0 schaltet es aus.')
+  +'<h3>Routinen</h3>'+dim('Mehrere Befehle auf einmal, per Stimme oder zu festen Zeiten.')+tasten(knopf('Routinen bearbeiten',S({type:'routinen'})))
+
+ ziel.innerHTML=seite('allgemein',allgemein)+seite('sprache',sprache)+seite('ki',ki)+seite('konten',konten)+seite('wissen',wissen)+seite('hinweise',hinweise)
  all('#live [data-a]').forEach(b=>b.onclick=()=>sende({type:'name_loeschen',name:b.dataset.a}))
- ziel.querySelectorAll('details').forEach((d,i)=>d.open=!!offen[i])
+ if(F.kontoAuf){offen.add(F.kontoAuf);F.kontoAuf=null}
+ ziel.querySelectorAll('details').forEach(d=>d.open=offen.has(d.dataset.d))
+ for(const [id,w] of getippt){const x=document.getElementById(id);if(x&&w)x.value=w}
+ $('#seiten').scrollTop=rolle
+ if(marke){const x=document.getElementById(marke)||ziel.querySelector('[data-k="'+marke+'"]');x?.focus({preventScroll:true});if(strich)try{x?.setSelectionRange(...strich)}catch{}}
 }
 // Der ursprüngliche Text beschreibt die alte Windows-Erkennung
 const controlsAlt=controls

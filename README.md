@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.1
+# F.R.I.D.A.Y. 0.4.2
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.1.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.2.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -15,7 +15,7 @@ ElevenLabs-Schlüssel bleiben erhalten.
 
 ## Stimme
 
-Zahnrad → **ElevenLabs · Stimme**. Dort stehen Stimmen-ID, Modell, alle Regler, Seed, Lautstärke, Testtext, Verbindungstest und Zurücksetzen.
+Zahnrad → **Sprache und Ton** → *Lina einstellen (ElevenLabs)*. Dort stehen Stimmen-ID, Modell, alle Regler, Seed, Lautstärke, Testtext, Verbindungstest und Zurücksetzen.
 
 - Es spricht genau die gewählte Stimme oder keine. Fällt sie aus, siehst du den Grund als Text.
 - **Sprach-Cache:** Häufige, unpersönliche Sätze werden gespeichert und klingen dadurch exakt gleich, ohne neue Credits.
@@ -40,11 +40,11 @@ Zu einem anderen Bezahlanbieter wechselt Friday nie von selbst.
 - **Titel, Interpret und Cover** erscheinen in der Musikkarte ohne Anmeldung, egal aus welchem Programm die Musik kommt.
 - **„Spiele … von …“, „Spiele die Playlist …“** braucht Spotify Premium und eine eigene Client-ID:
   developer.spotify.com → Dashboard → *Create app* → Redirect-URI `http://127.0.0.1:43879/callback`, *Web API* ankreuzen. Client-ID im Zahnrad
-  unter *Verbindungen* eintragen und verbinden. Ohne Anmeldung öffnet Friday die Suche in Spotify.
+  unter *Konten und Geräte* → *Spotify und Musik* eintragen und verbinden. Ohne Anmeldung öffnet Friday die Suche in Spotify.
 
 ## Codex und Claude Code
 
-Zahnrad → Verbindungen → Projektordner wählen. Dann: „Codex, erkläre mir dieses Projekt“ oder „Lass Claude Code die Tests reparieren“.
+Zahnrad → Konten und Geräte → *Codex, Claude Code und Copilot* → Projektordner wählen. Dann: „Codex, erkläre mir dieses Projekt“ oder „Lass Claude Code die Tests reparieren“.
 
 - Nötig ist das jeweilige Kommandozeilenprogramm, einmal angemeldet: `npm install -g @openai/codex` oder `npm install -g @anthropic-ai/claude-code`.
 - Friday fragt vor jedem Auftrag nach. Erlaubt ist nur Lesen, bis du *Darf Dateien ändern* einschaltest. Dann sichert sie den Ordner vorher.
@@ -54,7 +54,7 @@ Copilot: `npm install -g @github/copilot`, dann `copilot` starten und mit `/logi
 
 ## Termine in Google und Outlook
 
-Zahnrad → **Kalender**. „Trage einen Termin morgen von 15 bis 16 Uhr Zahnarzt ein“ landet dann auch dort.
+Zahnrad → **Konten und Geräte** → *Kalender*. „Trage einen Termin morgen von 15 bis 16 Uhr Zahnarzt ein“ landet dann auch dort.
 
 - **Ohne Einrichtung:** *Formular öffnen* wählen. Im Browser klickst du nur noch auf Speichern.
 - **Google, automatisch:** *Google Kalender verbinden* führt dich durch fünf Schritte. Ein kleines Skript läuft danach in deinem Google-Konto.
@@ -65,7 +65,7 @@ Zahnrad → **Kalender**. „Trage einen Termin morgen von 15 bis 16 Uhr Zahnarz
 ## Smartphone
 
 1. In Telegram **@BotFather** öffnen, `/newbot` schicken, Namen wählen.
-2. Den Schlüssel in Friday eintragen: Zahnrad → **Smartphone und Anrufe** → *Sicher speichern* → *Code anzeigen*.
+2. Den Schlüssel in Friday eintragen: Zahnrad → **Konten und Geräte** → *Smartphone* → *Speichern* → *Code anzeigen*.
 3. Deinem Bot in Telegram den Code schicken.
 
 Danach kannst du schreiben oder Sprachnachrichten schicken. Der Computer muss an sein und Friday geöffnet, auch im Infobereich.
@@ -83,7 +83,7 @@ starten und unter *Options* den *Remote Web Server* auf Port 8085 einschalten. F
 
 ## MCP-Server
 
-Zahnrad → **MCP-Server** → *Verwalten*. Beispiel für einen Ordner: `npx -y @modelcontextprotocol/server-filesystem "C:\Users\du\Documents"` (braucht Node.js).
+Zahnrad → **Konten und Geräte** → *MCP-Server* → *Verwalten*. Beispiel für einen Ordner: `npx -y @modelcontextprotocol/server-filesystem "C:\Users\du\Documents"` (braucht Node.js).
 Adressen mit https gehen auch, den Zugang trägst du als `Authorization=Bearer …` ein. Friday fragt vor jedem Aufruf, außer du setzt beim Werkzeug den Haken.
 
 ## Automatische Updates
@@ -117,18 +117,20 @@ Alles zum Anklicken steht unten rechts bei **Befehle**.
 
 ## Kalender und Mail
 
-- **Google-Kalender:** Einstellungen des Kalenders → *Privatadresse im iCal-Format* → Zahnrad → *Verbindungen*. Outlook: *Kalender veröffentlichen* → ICS-Link.
-- **Mail:** IMAP-Server, Adresse und ein **App-Passwort** deines Anbieters. Friday liest nur.
+- **Google-Kalender:** Einstellungen des Kalenders → *Privatadresse im iCal-Format* → Zahnrad → *Konten und Geräte* → *Kalender*. Outlook: *Kalender veröffentlichen* → ICS-Link.
+- **Mail:** Zahnrad → *Konten und Geräte* → *E-Mail*. Anbieter wählen, Adresse und Passwort eintragen, *Verbinden*. Friday liest nur.
+  - **GMX und WEB.DE:** vorher im Browser unter E-Mail → Einstellungen → *POP3/IMAP Abruf* den Zugriff erlauben. Mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort.
+  - **Gmail, iCloud:** nur mit App-Passwort. **Outlook.com** lässt diese Anmeldung nicht mehr zu.
 
 ## Wenn etwas nicht geht
 
 | Problem | Lösung |
 |---|---|
 | Dateien fehlen beim Start | ZIP vollständig entpacken, dann `Start.cmd` im entpackten Ordner starten |
-| Sie spricht nicht | Zahnrad → Stimme: Welche Stimme ist gewählt? Dann *Verbindung prüfen* |
-| Sie hört nichts | Windows → Datenschutz → Mikrofon → Desktop-Apps erlauben, dann Zahnrad → *Mikrofon testen* |
-| Kein Cover in der Musikkarte | Zahnrad → Verbindungen → *Laufende Musik mit Cover zeigen*. Aus dem Projektordner ist dafür Python ab 3.11 nötig |
+| Sie spricht nicht | Zahnrad → Sprache und Ton: Welche Stimme ist gewählt? Dann *Verbindung prüfen* |
+| Sie hört nichts | Windows → Datenschutz → Mikrofon → Desktop-Apps erlauben, dann Zahnrad → Sprache und Ton → *Mikrofon testen* |
+| Kein Cover in der Musikkarte | Zahnrad → Konten und Geräte → *Laufende Musik mit Cover zeigen*. Aus dem Projektordner ist dafür Python ab 3.11 nötig |
 | Backend nicht verbunden | Details in `%APPDATA%\friday-pearl-studio\backend.log` |
-| Ruckelt | Zahnrad → *Animation und Leistung* oder FPS-Ziel senken |
+| Ruckelt | Zahnrad → Aussehen → *Animation und Leistung*, dort auch das FPS-Ziel senken |
 
 Entfernen: Windows → Installierte Apps → FRIDAY. Deine Daten bleiben in `%LOCALAPPDATA%\FRIDAY` und `%APPDATA%\friday-pearl-studio`, bis du die Ordner löschst.

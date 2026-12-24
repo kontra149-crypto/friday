@@ -81,6 +81,17 @@ def lies_ics(daten: bytes, tage: int, jetzt: datetime | None = None) -> list[dic
 
 
 # Postfach ----------------------------------------------------------------
+GMX_HILFE = ("{0} lehnt die Anmeldung ab. Meistens ist dort der Zugriff über POP3 und IMAP noch aus. Das änderst du bei {0} in den E-Mail-Einstellungen "
+             "unter POP3/IMAP Abruf. Mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort.")
+
+
+def abgelehnt(host: str) -> str:
+    for endung, name in ((".gmx.net", "GMX"), (".gmx.com", "GMX"), (".web.de", "WEB.DE")):
+        if host.lower().endswith(endung):
+            return GMX_HILFE.format(name)
+    return "Das Postfach lehnt die Anmeldung ab. Meistens braucht es ein App-Passwort."
+
+
 def lies_mails(host: str, benutzer: str, passwort: str, anzahl: int = 10) -> tuple[int, list[dict]]:
     """Ungelesene Mails. BODY.PEEK und readonly: nichts wird als gelesen markiert."""
     try:
@@ -90,13 +101,17 @@ def lies_mails(host: str, benutzer: str, passwort: str, anzahl: int = 10) -> tup
             _, d = m.search(None, "UNSEEN")
             nummern = d[0].split()
             mails = []
-            for n in reversed(nummern[-anzahl:]):
+            for n in reversed(nummern[-anzahl:] if anzahl else []):
                 _, teil = m.fetch(n, "(BODY.PEEK[]<0.60000>)")
                 roh = next((x[1] for x in teil if isinstance(x, tuple)), b"")
                 mails.append(lies_mail(roh))
             return len(nummern), mails
+    except imaplib.IMAP4.abort as f:
+        raise Nichts("Das Postfach hat die Verbindung abgebrochen. Versuch es gleich noch einmal.") from f
     except imaplib.IMAP4.error as f:
-        raise Nichts("Das Postfach lehnt die Anmeldung ab. Meistens braucht es ein App-Passwort.") from f
+        raise Nichts(abgelehnt(host)) from f
+    except UnicodeError as f:
+        raise Nichts("Das Postfach nimmt auf diesem Weg kein Passwort mit Umlauten oder Sonderzeichen wie ß an.") from f
     except OSError as f:
         raise Nichts("Das Postfach ist nicht erreichbar.") from f
 

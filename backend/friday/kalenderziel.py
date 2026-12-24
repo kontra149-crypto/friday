@@ -163,7 +163,7 @@ class KalenderZiel:
         if zugang is None:
             roh = await asyncio.to_thread(schluessel.lies, "google_kalender")
             if not roh:
-                raise KalenderFehler("Google Kalender ist noch nicht verbunden. Das geht im Zahnrad unter Kalender.")
+                raise KalenderFehler("Google Kalender ist noch nicht verbunden. Das geht im Zahnrad unter Konten und Geräte.")
             zugang = json.loads(roh)
         try:
             r = await self._http.post(zugang["url"], content=json.dumps({**koerper, "schluessel": zugang["schluessel"]}), headers={"Content-Type": "application/json"})
@@ -257,7 +257,7 @@ class KalenderZiel:
     async def _graph(self, art: str, pfad: str, koerper: dict | None = None) -> dict:
         roh = await asyncio.to_thread(schluessel.lies, "outlook")
         if not roh:
-            raise KalenderFehler("Outlook ist noch nicht verbunden. Das geht im Zahnrad unter Kalender.")
+            raise KalenderFehler("Outlook ist noch nicht verbunden. Das geht im Zahnrad unter Konten und Geräte.")
         async with self._lock:
             if time.time() > self._bis:
                 z = json.loads(roh)

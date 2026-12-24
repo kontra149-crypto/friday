@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.2 – 24.12.2026
+
+- Einstellungen neu geordnet: links sieben Bereiche, rechts der Inhalt. Konten zeigen auf einen Blick, was verbunden ist. Seltene Regler stecken unter „Feineinstellung“
+- Postfach mit Auswahl: GMX, WEB.DE, Gmail, iCloud, T-Online oder ein anderer Anbieter. Friday prüft die Anmeldung sofort und sagt, was fehlt
+- Aus jedem Unterfenster führt ein Knopf zurück zu den Einstellungen
+- Halb Getipptes verschwindet nicht mehr, wenn sich das Fenster aktualisiert. Ein leeres Feld löscht keinen gespeicherten Schlüssel mehr
+
 ## 0.4.1 – 24.12.2026
 
 - Galaxy-Design mit eigenem, berechnetem Sternenhimmel statt des Stockfotos. Friday startet dadurch auch etwas schlanker

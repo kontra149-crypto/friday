@@ -1,5 +1,6 @@
 """Version 0.4.0: Kalenderziele, Smartphone, Warnungen, Downloads, Temperaturen, Anrufe, Live-Recherche, MCP, Copilot. Alles simuliert."""
 import asyncio
+import imaplib
 import io
 import json
 import sys
@@ -20,6 +21,7 @@ from friday.befehle import Kontext
 from friday.cloud import Claude, CloudFehler
 from friday.cloud_mehr import Gemini, Gpt
 from friday.config import McpServer
+from friday.extern import lies_mails
 from friday.fremdagenten import AGENTEN, lies_ereignis
 from friday.gehirn import Gehirn
 from friday.kalenderziel import KalenderFehler, KalenderZiel, formular
@@ -659,3 +661,47 @@ def test_hole_ohne_netz():
     w = Wissen(http(lambda r: httpx.Response(500)))
     with pytest.raises(RuntimeError):
         asyncio.run(hole(w, 50, 7))
+
+
+# --- Postfach ---------------------------------------------------------
+class Imap:
+    """Ein Postfach mit drei neuen Mails. Das richtige Passwort ist „geheim“."""
+    anmeldungen: list = []
+
+    def __init__(self, host, timeout=0): self.host = host
+    def __enter__(self): return self
+    def __exit__(self, *_): return False
+    def select(self, _, readonly): assert readonly
+    def search(self, *_): return "OK", [b"1 2 3"]
+    def fetch(self, n, was): assert "PEEK" in was; return "OK", [(b"", b"From: A <a@x.de>\r\nSubject: Nr " + n + b"\r\n\r\nHallo")]
+
+    def login(self, name, pw):
+        pw.encode("ascii")
+        self.anmeldungen.append((self.host, name, pw))
+        if pw != "geheim":
+            raise imaplib.IMAP4.error("authentication failed")
+
+
+def test_postfach_wird_erst_geprueft_dann_gespeichert(assistent, tresor, monkeypatch):
+    a, _, raus = assistent
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", Imap)
+    gmx = {"type": "mail", "op": "verbinden", "name": "ich@gmx.de", "server": "imap.gmx.net"}
+
+    async def antwort(**k):
+        await a.nachricht({**gmx, **k})
+        return next(x["text"] for x in reversed(raus) if x["type"] == "mail")
+
+    async def los():
+        text = await antwort(wert="falsch")
+        assert text.startswith("GMX lehnt") and "POP3/IMAP Abruf" in text and "mail" not in tresor and not a.e.mail_name
+        assert "Umlauten" in await antwort(wert="fälsch") and "mail" not in tresor
+        assert "fehlt" in await antwort(wert="geheim", name="ich") and "fehlt" in await antwort(wert="geheim", server="a b")
+        assert await antwort(wert="geheim") == "Verbunden. 3 neue Mails."
+        assert tresor["mail"] == "geheim" and (a.e.mail_server, a.e.mail_name) == ("imap.gmx.net", "ich@gmx.de")
+        assert not any("geheim" in str(x) for x in raus)
+        assert [m["betreff"] for m in lies_mails("imap.gmx.net", "ich@gmx.de", "geheim", 2)[1]] == ["Nr 3", "Nr 2"]
+        assert "App-Passwort" in await antwort(server="imap.gmail.com", wert="ab cd") and Imap.anmeldungen[-1][2] == "abcd"
+        assert tresor["mail"] == "geheim"           # ein Fehlversuch löscht nichts
+        await a.nachricht({"type": "mail", "op": "trennen"})
+        assert "mail" not in tresor and not a.e.mail_name
+    asyncio.run(los())

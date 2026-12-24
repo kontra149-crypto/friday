@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from . import schluessel
 from .befehle import Antwort
 from .cloud import CloudFehler, Werkzeug
+from .extern import lies_mails
 from .gehirn import KeinGehirn
 from .hoeren import STOPP, glatt
 from .kalenderziel import KalenderFehler
@@ -55,6 +56,8 @@ class Begleiter:
             await self._kontakte(n)
         elif art == "kalenderziel":
             await self._kalenderziel(str(n.get("op")), str(n.get("url", ""))[:400])
+        elif art == "mail":
+            await self._postfach(str(n.get("op")), n)
         elif art == "mcp":
             await self._mcp(str(n.get("op")), n)
         else:
@@ -280,6 +283,31 @@ class Begleiter:
         except KalenderFehler as f:
             await self.sende({"type": "hinweis", "text": str(f)})
         await self.sende(await self.status())
+
+    # --- Postfach -----------------------------------------------------
+    async def _postfach(self, op: str, n: dict) -> None:
+        """Meldet sich erst probeweise an. Gespeichert wird nur, was funktioniert, das Passwort nur im sicheren Speicher."""
+        text = ""
+        if op == "trennen":
+            await asyncio.to_thread(schluessel.setze, "mail", "")
+            await self._einstellung({"mail_server": "", "mail_name": ""})
+        elif op == "verbinden":
+            name, server, wert = str(n.get("name", "")).strip()[:120], str(n.get("server", "")).strip()[:120], str(n.get("wert", "")).strip()[:200]
+            if server == "imap.gmail.com":
+                wert = wert.replace(" ", "")        # Google zeigt App-Passwörter in Viererblöcken
+            try:
+                if self.e.ki_modus == "offline":
+                    raise Nichts("Der Offline-Modus ist an. Dafür brauche ich das Internet.")
+                if not (re.fullmatch(r"\S+@\S+\.\S+", name) and re.fullmatch(r"[A-Za-z0-9.-]+", server) and wert):
+                    raise Nichts("Es fehlt noch die Mail-Adresse, der Server oder das Passwort.")
+                neu, _ = await asyncio.to_thread(lies_mails, server, name, wert, 0)
+                if not await asyncio.to_thread(schluessel.setze, "mail", wert):
+                    raise Nichts("Der sichere Speicher ist nicht verfügbar.")
+                await self._einstellung({"mail_server": server, "mail_name": name})
+                text = "Verbunden. " + ("Keine neuen Mails." if not neu else "Eine neue Mail." if neu == 1 else f"{neu} neue Mails.")
+            except Nichts as f:
+                text = str(f)
+        await self.sende({"type": "mail", "text": text})
 
     # --- MCP ----------------------------------------------------------
     async def _mcp(self, op: str, n: dict) -> None:

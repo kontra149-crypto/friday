@@ -112,7 +112,7 @@ class Spotify:
     async def _ruf(self, art: str, pfad: str, **k) -> dict:
         roh = await asyncio.to_thread(schluessel.lies, "spotify")
         if not roh:
-            raise SpotifyFehler("Spotify ist noch nicht verbunden. Das geht im Zahnrad unter Verbindungen.")
+            raise SpotifyFehler("Spotify ist noch nicht verbunden. Das geht im Zahnrad unter Konten und Geräte.")
         async with self._lock:
             if time.time() > self._bis:
                 z = json.loads(roh)

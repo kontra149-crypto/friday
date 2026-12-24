@@ -276,7 +276,7 @@ class NeueBefehle(DienstBefehle):
     @befehl(r"(?:(?:schicke?|sende)(?: mir)?|schreibe? mir) (?:das |die |meine[n]? |eine nachricht )?(?P<x>.*?)\s*(?:auf|an|aufs|zum) (?:das |mein |meinem )?(?:handy|smartphone|telefon)(?::)?(?P<y> .+)?", vorrang=True)
     async def aufs_handy(self, m):
         if not self.telefon.chat:
-            return Antwort("Dein Smartphone ist noch nicht verbunden. Das geht im Zahnrad unter Smartphone und Anrufe.", "fehler")
+            return Antwort("Dein Smartphone ist noch nicht verbunden. Das geht im Zahnrad unter Konten und Geräte.", "fehler")
         x, y = (m["x"] or "").strip(" :,"), (m["y"] or "").strip(" :,")
         klein = x.lower()
         if "einkauf" in klein or "aufgaben" in klein or "to do" in klein or "todo" in klein:
@@ -308,7 +308,7 @@ class NeueBefehle(DienstBefehle):
     async def mcp_liste(self, m):
         server = [s for s in self.e.mcp_server if s.an]
         if not server:
-            return Antwort("Es ist noch kein MCP-Server eingetragen. Das geht im Zahnrad unter MCP-Server.")
+            return Antwort("Es ist noch kein MCP-Server eingetragen. Das geht im Zahnrad unter Konten und Geräte.")
         w = await self.mcp.werkzeuge(server, neu=True)
         teile = [f"{s.name} mit {n} {'Werkzeug' if n == 1 else 'Werkzeugen'}" for s in server if s.name not in self.mcp.fehler for n in [sum(x.server == s.name for x in w)]]
         kaputt = [f"{n} geht nicht: {f}" for n, f in self.mcp.fehler.items() if any(s.name == n for s in server)]

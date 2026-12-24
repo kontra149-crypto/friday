@@ -30,7 +30,7 @@ class DienstBefehle(AlleBefehle):
         name = ANBIETER[m["ki"].lower()]
         e = self.db.speichere_einstellungen({"ki_anbieter": name.lower()})
         if not await self.gehirn.ki(e).bereit():
-            return Antwort(f"Umgestellt auf {name}. Es fehlt noch der Schlüssel, den trägst du im Zahnrad unter Gehirn und Kosten ein.", "fehler", ui=[{"aktion": "neu_laden"}])
+            return Antwort(f"Umgestellt auf {name}. Es fehlt noch der Schlüssel, den trägst du im Zahnrad unter KI ein.", "fehler", ui=[{"aktion": "neu_laden"}])
         return Antwort(f"Ab jetzt denke ich mit {name}.", ui=[{"aktion": "neu_laden"}])
 
     @befehl(r"frage? (?:mal )?" + _KI + r"(?:,|:)?(?: mal)?(?: nach)? (?P<x>.+)", vorrang=True)
@@ -40,7 +40,7 @@ class DienstBefehle(AlleBefehle):
         if e.ki_modus == "offline":
             raise Nichts("Der Offline-Modus ist an. Dafür brauche ich das Internet.")
         if not await self.gehirn.ki(e).bereit():
-            raise Nichts(f"Für {name} fehlt noch der Schlüssel. Den trägst du im Zahnrad unter Gehirn und Kosten ein.")
+            raise Nichts(f"Für {name} fehlt noch der Schlüssel. Den trägst du im Zahnrad unter KI ein.")
         try:
             r = await self.gehirn.mit_cloud(self.wortlaut(m["x"]), e, "", [])      # Einzelfrage: ohne Zugriff auf den Computer
         except (CloudFehler, LimitErreicht) as f:
