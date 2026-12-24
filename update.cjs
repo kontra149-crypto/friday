@@ -8,16 +8,17 @@ module.exports=(getWindow,vorEnde)=>{
  const eingebaut=()=>app.isPackaged&&fs.existsSync(path.join(process.resourcesPath,'app-update.yml'))
  let lage={zustand:'bereit',text:''},u=null
  const stand=()=>({version:app.getVersion(),installiert:app.isPackaged,eingebaut:eingebaut(),...lies(),...lage})
- const melde=(zustand,text,mehr={})=>{lage={zustand,text,...mehr};const w=getWindow();if(w&&!w.isDestroyed())w.webContents.send('update-neu',stand())}
+ const melde=(zustand,text,mehr={})=>{lage={zustand,text,...mehr};const w=getWindow();if(w&&!w.isDestroyed()){w.webContents.send('update-neu',stand());w.setProgressBar(zustand==='laedt'?Math.max(.01,(mehr.prozent||0)/100):-1)}} // Balken auch am Symbol in der Taskleiste
  function lade(){
   const {quelle}=lies();if(!app.isPackaged||!quelle&&!eingebaut())return null
   if(!u){
    u=require('electron-updater').autoUpdater
    u.autoDownload=true;u.autoInstallOnAppQuit=true;u.allowDowngrade=false;u.allowPrerelease=false;u.logger=null
+   let neu='',zuletzt=0
    u.on('checking-for-update',()=>melde('sucht','Sucht nach Updates …'))
    u.on('update-not-available',()=>melde('aktuell','Friday ist aktuell.'))
-   u.on('update-available',i=>melde('laedt','Version '+i.version+' wird geladen …',{neu:i.version}))
-   u.on('download-progress',p=>melde('laedt','Update wird geladen: '+Math.round(p.percent)+' %',{prozent:p.percent}))
+   u.on('update-available',i=>{neu=i.version;melde('laedt','Version '+neu+' wird geladen …',{neu,prozent:0})})
+   u.on('download-progress',p=>{const t=Date.now();if(t-zuletzt<200&&p.percent<100)return;zuletzt=t;melde('laedt','Version '+neu+' wird geladen: '+Math.round(p.percent)+' %',{neu,prozent:p.percent,geladen:p.transferred,gesamt:p.total,tempo:p.bytesPerSecond})})
    u.on('update-downloaded',i=>melde('fertig','Version '+i.version+' ist bereit.',{neu:i.version}))
    u.on('error',e=>melde('fehler',/ENOTFOUND|ECONN|ETIMEDOUT|ERR_INTERNET|net::/i.test(String(e?.message))?'Keine Verbindung zur Update-Quelle.':/404|latest\.yml|No published/i.test(String(e?.message))?'Dort gibt es noch kein Release mit Installer.':/sha512|checksum/i.test(String(e?.message))?'Das Update war beschädigt und wurde verworfen.':'Das Update hat nicht geklappt.'))
   }

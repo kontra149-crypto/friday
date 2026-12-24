@@ -555,7 +555,30 @@ F.schluessel=(dienst,id)=>{const f=$(id),w=f.value.trim();if(!w)return notify('F
 F.ordner=async(k='wissen_ordner')=>{const o=await desk?.ordner?.();if(o)setze(k,o)}
 F.stimme=()=>desk?.voice?voicePanel():notify('ElevenLabs gibt es nur in der Desktop-App.')
 F.update=async(op,w)=>{const r=await desk?.update?.(op,w);if(r?.error)notify(r.error);if(r)F.updateStand=r;zeichneEinstellungen()}
-desk?.updateNeu?.(x=>{F.updateStand=x;if(x.zustand==='fertig')notify(x.text+' Installiert wird beim Beenden oder im Zahnrad.');zeichneEinstellungen()})
+// Fortschritt beim Laden: Leiste im Dashboard und in den Einstellungen, ohne das Fenster neu aufzubauen
+document.head.insertAdjacentHTML('beforeend',`<style>.ladebalken{display:block;height:8px;border-radius:8px;background:#ffffff24;overflow:hidden;margin:.55em 0 .35em}.ladebalken i{display:block;height:100%;width:0;border-radius:8px;background:var(--a);transition:width .25s linear}
+#updleiste{position:fixed;right:max(24px,3.3vw);top:88px;z-index:40;width:min(330px,calc(100vw - 48px));box-sizing:border-box;padding:.85em 1em;border-radius:14px;background:#101b30f2;border:1px solid #e8f4ff31;box-shadow:0 12px 40px #04081870;color:#fff;font-size:.92em}
+body.mini #updleiste{display:none}#updleiste .kopfz{display:flex;justify-content:space-between;gap:1em;align-items:center}#updleiste .proz{margin-left:auto}#updleiste .kopfz button{padding:.2em;margin:-.3em -.3em -.3em 0}#updleiste small{color:#b4c2d8}#updleiste .tasten{display:flex;gap:.5em;margin-top:.7em}#updleiste .tasten button:not(.cta){border:1px solid #ffffff2b;background:#ffffff12}</style>`)
+const mb=b=>(b/1048576).toFixed(b<104857600?1:0).replace('.',',')
+const ladeText=u=>{if(!(u.gesamt>0))return 'Download startet …';const r=u.tempo>1e4?Math.ceil((u.gesamt-u.geladen)/u.tempo):0;return mb(u.geladen)+' von '+mb(u.gesamt)+' MB'+(r>90?' · noch rund '+Math.round(r/60)+' Minuten':r>1?' · noch rund '+r+' Sekunden':'')}
+const balken=u=>{const p=Math.round(u.prozent||0);return '<span class=ladebalken role=progressbar aria-label="Update wird geladen" aria-valuemin=0 aria-valuemax=100 aria-valuenow='+p+'><i style="width:'+p+'%"></i></span>'}
+function updateLeiste(u){
+ let e=$('#updleiste')
+ if(!['laedt','fertig'].includes(u?.zustand)||F.leisteZu===u.zustand){e?.remove();return}
+ if(!e||e.dataset.z!==u.zustand){e?.remove();e=document.createElement('div');e.id='updleiste';e.dataset.z=u.zustand;e.setAttribute('role','status')
+  e.innerHTML=u.zustand==='laedt'?'<div class=kopfz><b></b><span class=proz></span><button title="Ausblenden, lädt weiter" aria-label="Ausblenden, lädt weiter">'+I('x')+'</button></div>'+balken(u)+'<small></small>':'<div class=kopfz><b></b></div><small>Friday startet dafür kurz neu. Sonst wird es beim Beenden installiert.</small><div class=tasten><button class=cta>Jetzt neu starten</button><button>Später</button></div>'
+  const zu=()=>{F.leisteZu=u.zustand;e.remove()}
+  if(u.zustand==='laedt')e.querySelector('.kopfz button').onclick=zu;else{const [ja,nein]=e.querySelectorAll('.tasten button');ja.onclick=()=>F.update('installiere');nein.onclick=zu}
+  st.append(e)}
+ e.querySelector('b').textContent=u.zustand==='laedt'?'Update '+(u.neu||''):'Version '+(u.neu||'')+' ist bereit'
+ if(u.zustand==='laedt')fuelle(e,u)
+}
+function fuelle(e,u){const p=Math.round(u.prozent||0),b=e.querySelector('.ladebalken');b.firstChild.style.width=p+'%';b.setAttribute('aria-valuenow',p);e.querySelector('small').textContent=ladeText(u);e.querySelector('.proz').textContent=p+' %'}
+F.updateNeu=x=>{
+ const vorher=F.updateStand?.zustand;F.updateStand=x;if(!['laedt','fertig'].includes(x.zustand))F.leisteZu=null;updateLeiste(x)
+ const k=$('#updkasten');if(x.zustand==='laedt'&&k)fuelle(k,x);else if(x.zustand!==vorher||!k)zeichneEinstellungen()
+}
+desk?.updateNeu?.(F.updateNeu)
 F.hintergrund=an=>{cfg.hintergrund=an;save();desk?.infobereich?.(an)}
 F.verknuepfung=async()=>notify(await desk?.verknuepfung?.()?'Das Symbol liegt auf deinem Desktop.':'Das geht nur unter Windows.')
 F.zeigeTeam=()=>agenten({...(F.team||{auftrag:'',schritte:[],aktiv:false}),zeigen:true})
@@ -606,8 +629,8 @@ async function zeichneEinstellungen(){
  const allgemein='<h3>Start</h3><label>'+n_('So spricht sie dich an')+'<input type=text data-k=anrede maxlength=30 value="'+esc(e.anrede)+'" onchange="fridayLive.setze(\'anrede\',this.value)"></label>'
   +(start==null?'':'<label>'+n_('Mit Windows starten')+'<input type=checkbox '+(start?'checked':'')+' onchange="desk.autostart(this.checked)"></label>')
   +haken('begruessung','Beim Start begrüßen')+'<label>'+n_('Im Hintergrund weiterlaufen','Beim Schließen bleibt Friday im Infobereich neben der Uhr.')+'<input type=checkbox '+(cfg.hintergrund?'checked':'')+' onchange="fridayLive.hintergrund(this.checked)"></label>'+tasten(knopf('Symbol auf den Desktop','fridayLive.verknuepfung()'))
-  +(u?'<h3>Updates</h3>'+dim('Version '+esc(u.version)+(u.installiert?u.text?' · '+esc(u.text):'':', gestartet aus dem Projektordner. Automatische Updates gibt es in der installierten Fassung.'))
-   +(u.installiert?(u.eingebaut?'':'<label>'+n_('Update-Quelle auf GitHub')+'<input type=text data-k=quelle maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>'+n_('Automatisch suchen und laden')+'<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+tasten(u.zustand==='fertig'?knopf('Neu starten und aktualisieren','fridayLive.update(\'installiere\')','cta'):knopf('Jetzt suchen','fridayLive.update(\'suche\')')):''):'')
+  +(u?'<h3>Updates</h3>'+dim('Version '+esc(u.version)+(u.installiert?u.text&&u.zustand!=='laedt'?' · '+esc(u.text):'':', gestartet aus dem Projektordner. Automatische Updates gibt es in der installierten Fassung.'))
+   +(u.installiert?(u.eingebaut?'':'<label>'+n_('Update-Quelle auf GitHub')+'<input type=text data-k=quelle maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>'+n_('Automatisch suchen und laden')+'<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+(u.zustand==='laedt'?'<div id=updkasten><div class=reihe style="padding-bottom:0"><span>Update '+esc(u.neu||'')+'</span><b class=proz>'+Math.round(u.prozent||0)+' %</b></div>'+balken(u)+'<small class=dim>'+ladeText(u)+'</small></div>':'')+tasten(u.zustand==='laedt'?'':u.zustand==='fertig'?knopf('Neu starten und aktualisieren','fridayLive.update(\'installiere\')','cta'):knopf('Jetzt suchen','fridayLive.update(\'suche\')')):''):'')
   +'<h3>Sicherheit</h3>'+dim('Herunterfahren, Neustart, Löschen und Wiederherstellen führt Friday nur nach deinem Ja aus.')+tasten(knopf('Protokoll',S({type:'protokoll'})),knopf('Sicherung erstellen','command(\'Erstelle eine Sicherung\')'),knopf('Wiederherstellen','command(\'Letzte Sicherung wiederherstellen\')'),knopf('Not-Aus',S({type:'notaus'})))
 
  const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(F.modus==='wach'||cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label>'

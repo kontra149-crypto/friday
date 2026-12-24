@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.3 – 24.12.2026
+
+- Beim Laden eines Updates zeigt eine Leiste oben rechts Prozent, Megabyte und Restzeit, dazu das Symbol in der Taskleiste und Zahnrad → Allgemein. Danach genügt ein Klick auf „Jetzt neu starten“
+
 ## 0.4.2 – 24.12.2026
 
 - Einstellungen neu geordnet: links sieben Bereiche, rechts der Inhalt. Konten zeigen auf einen Blick, was verbunden ist. Seltene Regler stecken unter „Feineinstellung“
