@@ -1,0 +1,93 @@
+# Änderungen
+
+## 0.4.1 – 24.12.2026
+
+- Galaxy-Design mit eigenem, berechnetem Sternenhimmel statt des Stockfotos. Friday startet dadurch auch etwas schlanker
+- Updates kommen automatisch von GitHub
+- Tonausgabe wählbar, mit Testton
+- Schalter „Auf ‚Hey Friday‘ hören“ direkt beim Mikrofon. Der Mikrofontest sagt, ob nichts, wenig oder genug ankommt, und erkennt ein stummes QuadCast
+- Das Mikrofon verbindet sich nach Standby, Umstecken oder Aussetzern selbst neu
+
+## 0.4.0 – 24.12.2026
+
+Behoben
+- Das Fenster lässt sich jetzt überall ziehen, wo kein Knopf und kein Feld liegt, auch im Mini-Modus und aus der vollen Größe. Doppelklick auf die Kopfleiste maximiert. Größe und Platz bleiben nach dem Neustart erhalten. „Fenster zurückholen“ im Infobereich
+- Ein neues Fenster schließt sich nicht mehr sofort, wenn kurz davor ein anderes zuging
+
+Neu
+- Termine in Google Kalender und Outlook eintragen, verschieben und löschen, mit Dauer und ganztägig. Ohne Einrichtung öffnet sich ein ausgefülltes Formular
+- Smartphone über einen eigenen Telegram-Bot: schreiben, Sprachnachrichten, Rückfragen per Knopf, Hinweise, Bildschirmfoto, „Schick … aufs Handy“
+- Anrufe vorbereiten über Smartphone-Link oder WhatsApp, Kontakte mit Import aus dem Handy
+- Amtliche Wetterwarnungen des Deutschen Wetterdienstes, Hinweis bei fertigen Downloads
+- Temperaturen per Stimme
+- Recherche zeigt live, wonach gesucht und was gelesen wird
+- MCP-Server als Werkzeuge für Claude, GPT und Gemini, mit Rückfrage vor jedem Aufruf
+- GitHub Copilot neben Codex und Claude Code
+
+## 0.3.2 – 24.12.2026
+
+- Designwechsel neu: Eine Lichtwelle läuft vom Bruststern über die Figur, die Augen bleiben an ihrem Platz, Hintergrund, Farben und Sterne blenden mit. Kein Ruckeln durch Nachladen, schnelles Durchklicken springt nicht
+- Ansichtswechsel (Zentrale, Orbit, Avatar, Mini, Kino): Figur und Text gleiten an ihren neuen Platz
+- Mund neu: Kiefer, formbare Lippen, Zahnreihen und Zunge, an die Lippenlinie jedes Designs angepasst. Runde Lippen bei o und u, breite bei i und e, Lippenschluss bei m, b und p
+- Laute gehen ineinander über, Lippen bereiten den nächsten Laut vor, in Pausen schließt der Mund weich
+
+## 0.3.1 – 24.12.2026
+
+- Das 3D-Gesicht ist vollständig entfernt. Es gibt nur noch deinen ursprünglichen Charakter in den sieben Designs.
+
+## 0.3.0 – 24.12.2026
+
+Neu
+- Stimmfenster: Stimmen-ID, Modell, Stabilität, Ähnlichkeit, Stil, Tempo, Speaker Boost, Seed, Lautstärke, Testtext, kostenloser Verbindungstest, Zurücksetzen
+- Sprach-Cache für häufige, unpersönliche Sätze, Stimmpaket mit Fortschritt
+- Lippen folgen den Buchstaben-Zeitpunkten von ElevenLabs; Pausen, Nicken, Blinzeln und Blickwechsel beim Sprechen
+- Echtes 3D-Gesicht zum Umschalten, zusätzlich zu den sieben Designs
+- GPT und Gemini neben Claude, „Wechsle zu …“, „Frag …“
+- Spotify: Titel und Cover ohne Anmeldung, gezieltes Abspielen mit Client-ID
+- Codex und Claude Code steuern, mit Rückfrage, Sicherung und Abbruch
+- Installer ohne Node.js und Python, automatische Updates über GitHub
+- Sprachmodelle direkt aus der App laden
+
+Geändert
+- ElevenLabs läuft komplett im Electron-Teil, dein gespeicherter Schlüssel wird weiterverwendet
+- Feste Ausgangswerte: `eleven_multilingual_v2`, Seed 42, Stabilität 0,80, Ähnlichkeit 0,95, Stil 0, Tempo 1,0, Speaker Boost an
+- `language_code` wird bei Multilingual v2 nicht mehr gesendet, weil das Modell ihn nicht unterstützt
+- Keine Stimme springt mehr für eine andere ein. Die drei eingebauten Clips sind entfernt, weil sie anders klangen
+- „Sag: …“ behält Satzzeichen
+- Datenbankfelder der alten ElevenLabs-Einstellungen werden ignoriert
+
+## 0.2.0 – 24.12.2026
+
+Neu
+- Stimme „Lina verspielt“ (`8bkXKIU114gu1wYZeU5W`): Clips aus deiner Aufnahme, Stimmpaket, Auswahl deiner ElevenLabs-Stimmen
+- Claude mit Websuche und Werkzeugen, hartes Monatslimit, Kostenanzeige, Betriebsarten Offline, Hybrid, Cloud
+- Recherche in drei Tiefen mit Quellen und gespeicherten Berichten, Nachrichten
+- Agenten-Team mit Plan, parallelen Schritten, Qualitätsprüfung und Fortschrittsanzeige
+- Langzeitgedächtnis, Wissensordner, Export
+- Routinen-Editor mit Zeitplan, wiederkehrende Erinnerungen, Hinweise, Ruhe im Vollbild
+- Kalender-Abos, Postfach lesen, Entwürfe für Mail und WhatsApp
+- Audiogerät, Helligkeit, Energiesparen, Bildschirmfoto, Infobereich, Desktop-Symbol, Sicherung
+- `Start.cmd` erkennt ein nicht entpacktes ZIP
+
+Geändert
+- Die alten Lina-Clips („Guten Morgen, Boss“) sind entfernt, weil sie von einer anderen Stimme stammen
+- „Recherchiere“ sucht mit Claude im Web, ohne Schlüssel in Wikipedia
+
+## 0.1.0 – 24.12.2026
+
+Neu
+- Python-Backend mit SQLite, Anmeldung, Neustart nach Absturz und Protokoll
+- Lokale Spracherkennung, Aktivierungswort, Folgefragen, Unterbrechen, Echo-Unterdrückung
+- Lokale deutsche Stimme, Original-Clips aus `audio.mp3`, ElevenLabs optional mit hartem Limit
+- Lippen und Licht folgen dem echten Ton
+- Programme, Fenster, Monitore, Lautstärke, Energie mit Rückfrage
+- Timer, Erinnerungen, Aufgaben, Notizen, Wetter, Wikipedia, Musikordner, Gespräch über Ollama
+- Einstellungen für Stimme, Mikrofon, lokale KI und Sicherheit im vorhandenen Zahnrad-Fenster
+- Kurztasten, Not-Aus, Autostart
+
+Unverändert
+- `app/index.html` ist identisch mit deiner gelieferten Datei (SHA-256 2cf1a5fa…1bc3f5a)
+
+Geändert
+- `main.cjs`, `preload.cjs`, `Start.cmd` erweitert. Die ersten beiden liegen im Original unter `docs/`.
+- Die Karten zeigen keinen waagerechten Rollbalken mehr (kommt aus `friday-bridge.js`).

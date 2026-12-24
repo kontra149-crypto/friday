@@ -1,0 +1,45 @@
+# Projektstand 24.12.2026, Version 0.4.1
+
+## Nachweislich funktionsfähig
+
+- **228 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
+- **Fenster verschieben** mit echter Mausbewegung: Kopfleiste, Hintergrund, Figur, Mini-Modus, aus der vollen Größe, Position nach Neustart.
+- **In der echten Electron-App** (Linux, simuliertes Mikrofon, simulierter ElevenLabs-Server mit echtem Ton): Schlüssel speichern, kostenloser Verbindungstest,
+  Sprechen, Abbruch, Cache, Fehlermeldungen ohne Ersatzstimme, Musikkarte mit Cover, Sprachgespräch, Agenten-Team, Einstellungen.
+- **Gepackte Fassung** (Linux-Nachbau): Pfade, Datenordner, Update-Einstellungen.
+- **Windows-Installer** gebaut, Inhalt geprüft.
+
+## Nicht getestet
+
+- Alles auf echtem Windows, auch der Installer, das Update selbst und das Lesen deines vorhandenen Schlüssels
+- Echte Antworten von ElevenLabs, Claude, Google, Spotify, Codex und Copilot, echtes Telegram, Google Kalender, Outlook und der Warndienst. GPT läuft laut Benutzer. Es gab keine kostenpflichtigen Aufrufe.
+- Bildrate mit Grafikkarte, echtes Mikrofon
+
+## Bekannte Punkte
+
+- Anrufe: Friday übergibt die Nummer an die Telefon-App, gewählt wird dort von Hand. Windows bietet dafür keine offene Schnittstelle.
+- Prozessor-Temperatur gibt Windows ohne Administratorrechte nicht her, dafür braucht es LibreHardwareMonitor.
+- Telegram-Chats mit Bots sind nicht Ende-zu-Ende verschlüsselt.
+- Smartphone und Hinweise funktionieren nur, solange der Computer an und Friday geöffnet ist.
+- Das Projekt ist öffentlich. F.R.I.D.A.Y. ist ein Name aus dem Marvel-Universum. Vor einer Veröffentlichung umbenennen.
+- Der Installer ist nicht signiert, Windows warnt deshalb.
+- Deine Hörprobe entstand mit Eleven v4. Multilingual v2 klingt gleichmäßiger, aber etwas anders. Beides steht zur Wahl.
+- ElevenLabs garantiert auch mit festem Seed keine identische Ausgabe. Exakt gleich sind nur Sätze aus dem Cache.
+- Friday nutzt den ElevenLabs-Endpunkt mit Buchstaben-Zeitpunkten. Die Doku nennt dafür keinen Aufpreis, bestätigt aber auch nicht ausdrücklich denselben Preis. Vergleiche nach dem ersten Test deinen Verbrauch.
+- Zeitpläne und Erinnerungen laufen nur, solange Friday geöffnet ist (auch im Infobereich).
+
+
+## Bestandsaufnahme des ursprünglichen Dashboards
+
+| Stand | Funktionen |
+|---|---|
+| Vollständig | 7 Designs, 5 Ansichten, Augen, Kopf, Blinzeln, Licht, Orbit, Fenster, Farben, Layouts, Monitorwahl, Mini-Modus, Sensoren, Aufgaben, Termine, Musik, Wetter |
+| Teilweise | Spracheingabe, Favoriten, Erinnerungen |
+| Simuliert | Mundbewegung, „Denkt nach“, Sensorwerte im Browser |
+| Fehlte | Stimme, KI, PC-Steuerung, Recherche, Notizen, Gedächtnis, Agenten, Sicherheit |
+
+`app/index.html`: SHA-256 8a54d81a…f1851b (vor 0.4.1: 34f4e0d1…211537).
+
+## Nächster Schritt
+
+Checkliste in `TESTING.md` auf dem Windows-PC.

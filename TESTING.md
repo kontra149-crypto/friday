@@ -1,0 +1,43 @@
+# Tests
+
+```
+cd backend
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+cd ..
+npm test
+```
+
+228 automatische Tests (203 Backend, 25 Stimme und Mund), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
+
+## Von Hand auf deinem PC prüfen
+
+Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchgehen:
+
+- [ ] `Start.cmd` läuft ohne Fehlermeldung durch, Friday begrüßt dich mit Ton
+- [ ] Mikrofon anklicken: „Wie spät ist es?“
+- [ ] Aktivierung einschalten: „Hey Friday, öffne Discord“
+- [ ] „Schiebe Discord auf meinen zweiten Monitor“
+- [ ] „Mach den Computer etwas leiser“
+- [ ] „Fahre meinen Computer in 30 Minuten herunter“, dann „Nein“
+- [ ] Während sie spricht: „Stopp“
+- [ ] „Öffne WhatsApp“, „Öffne Spotify“, „Schließe Spotify“
+- [ ] Mini-Modus, dann „Hey Friday, wie spät ist es?“
+- [ ] „Stelle den Ton auf …“, „Mach einen Screenshot“, „Starte den Arbeitsmodus“
+- [ ] Installer ausführen, Friday starten, Sprachmodelle laden
+- [ ] Zahnrad → ElevenLabs: steht dort „Schlüssel ist gespeichert“? *Verbindung prüfen* (kostenlos)
+- [ ] *Stimme testen* (kostet rund 55 Credits), zweimal hintereinander: der zweite Versuch kommt aus dem Speicher
+- [ ] Fenster an Kopfleiste, Hintergrund und im Mini-Modus ziehen, auch auf den zweiten Monitor und aus der vollen Größe
+- [ ] „Trage einen Termin morgen um 15 Uhr Test in Google Kalender ein“
+- [ ] Smartphone verbinden, vom Handy „Was steht heute an?“ schreiben und eine Sprachnachricht schicken
+- [ ] „Ruf … an“: Öffnet sich Smartphone-Link mit der Nummer?
+- [ ] „Gibt es Unwetterwarnungen?“, „Wie warm ist meine Grafikkarte?“, einen Download abwarten
+- [ ] „Recherchiere …“: Laufen Suchen und Seiten live mit?
+- [ ] Alle sieben Designs durchklicken, langsam und schnell
+- [ ] Länger sprechen lassen, Lippen beobachten, dann „Stopp“ sagen
+- [ ] Musik in Spotify starten: Titel und Cover in der Musikkarte, Pause und Weiter
+- [ ] „Codex, erkläre mir dieses Projekt“
+- [ ] Claude-Schlüssel eintragen: „Was ist heute in Berlin los?“, danach Kosten im Zahnrad ansehen
+- [ ] „Lass das Team einen Wochenplan für Sport erstellen“
+- [ ] Fenster schließen: Im Task-Manager bleibt kein `python.exe` von FRIDAY übrig

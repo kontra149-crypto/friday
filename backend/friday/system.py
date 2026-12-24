@@ -1,0 +1,468 @@
+"""Betriebssystem-Schicht.
+
+`System` beschreibt, was F.R.I.D.A.Y. am Rechner tun kann. `WindowsSystem` setzt es für Windows um.
+Auf anderen Systemen meldet `System` ehrlich, dass eine Funktion fehlt. macOS bekommt später eine
+eigene Unterklasse, ohne dass Fähigkeiten oder Dashboard geändert werden müssen.
+
+Es gibt hier bewusst keinen Weg, frei formulierte Shell-Befehle auszuführen.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+import webbrowser
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import quote
+
+
+class NichtVerfuegbar(RuntimeError):
+    """Funktion gibt es auf diesem System nicht."""
+
+
+@dataclass(frozen=True)
+class Programm:
+    name: str
+    start: str          # AppID, Pfad oder URI
+    art: str = "app"    # app | pfad | uri
+
+
+@dataclass(frozen=True)
+class Fenster:
+    hwnd: int
+    titel: str
+    prozess: str
+
+
+class System:
+    name = "unbekannt"
+
+    def _fehlt(self):
+        raise NichtVerfuegbar("Das geht nur unter Windows.")
+
+    def programme(self) -> list[Programm]: return []
+    def starte(self, p: Programm) -> None: self._fehlt()
+    def fenster(self) -> list[Fenster]: return []
+    def nach_vorn(self, f: Fenster) -> bool: self._fehlt()
+    def minimiere(self, f: Fenster) -> bool: self._fehlt()
+    def maximiere(self, f: Fenster) -> bool: self._fehlt()
+    def schliesse(self, f: Fenster) -> None: self._fehlt()
+    def monitore(self) -> list[tuple[int, int, int, int]]: return []
+    def verschiebe(self, f: Fenster, monitor: int) -> bool: self._fehlt()
+    def lautstaerke(self, prozent: int | None = None) -> int: self._fehlt()
+    def stumm(self, an: bool) -> bool: self._fehlt()
+    def medientaste(self, taste: str) -> None: self._fehlt()
+    async def medien_aktuell(self) -> dict | None: return None   # was gerade läuft, egal in welchem Programm
+    def sperren(self) -> bool: self._fehlt()
+    def herunterfahren(self, sekunden: int, neustart: bool = False) -> bool: self._fehlt()
+    def herunterfahren_abbrechen(self) -> bool: self._fehlt()
+
+    def energiesparen(self) -> bool: self._fehlt()
+    def helligkeit(self, prozent: int | None = None) -> int: self._fehlt()
+    def audiogeraete(self) -> list[tuple[str, str]]: return []
+    def waehle_audiogeraet(self, kennung: str) -> bool: self._fehlt()
+    def beschaeftigt(self) -> bool: return False      # Spiel, Präsentation oder Vollbild
+    def untaetig(self) -> float: return 0.0           # Sekunden ohne Eingabe
+
+    def temperaturen(self) -> list[tuple[str, float]]:
+        """(Bauteil, °C). Quellen ohne Administratorrechte: LibreHardwareMonitor, falls es läuft, und die Grafikkarte."""
+        aus = aus_lhm(_hole_lhm())
+        if not any(n == "Grafikkarte" for n, _ in aus):
+            aus += [("Grafikkarte", t) for t in self._nvidia()]
+        return aus
+
+    @staticmethod
+    def _nvidia() -> list[float]:
+        exe = shutil.which("nvidia-smi")
+        if not exe:
+            return []
+        try:
+            r = subprocess.run([exe, "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"], capture_output=True, timeout=8,
+                               creationflags=0x08000000 if sys.platform == "win32" else 0)
+            return [float(z) for z in r.stdout.decode().split() if z.replace(".", "", 1).isdigit()][:4]
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return []
+
+    def oeffne_ordner(self, ordner: Path) -> None:
+        if not ordner.is_dir():
+            raise NichtVerfuegbar("Diesen Ordner gibt es nicht.")
+        self._oeffne_uri(str(ordner))
+
+    def oeffne_anruf(self, nummer: str) -> None:
+        """Übergibt die Nummer an die Telefon-App. Gewählt wird erst dort, vom Benutzer selbst."""
+        if not re.fullmatch(r"\+?\d{3,15}", nummer):
+            raise ValueError("Keine gültige Telefonnummer.")
+        self._oeffne_uri("tel:" + nummer)
+
+    def oeffne_whatsapp(self, nummer: str) -> None:
+        if not re.fullmatch(r"\+\d{6,15}", nummer):
+            raise ValueError("Keine gültige Telefonnummer.")
+        self._oeffne_uri("whatsapp://send?phone=" + nummer[1:])
+
+    def oeffne_entwurf(self, uri: str) -> None:
+        """Öffnet einen Entwurf in Mail oder WhatsApp. Gesendet wird er nur vom Benutzer selbst."""
+        if not uri.startswith(("mailto:", "whatsapp://send?text=", "whatsapp://send?phone=")):
+            raise ValueError("Nur Entwürfe sind erlaubt.")
+        self._oeffne_uri(uri)
+
+    def oeffne_spotify(self, suche: str) -> None:
+        self._oeffne_uri("spotify:search:" + quote(suche[:150], safe=""))
+
+    def _oeffne_uri(self, uri: str) -> None: self._fehlt()
+
+    def oeffne_url(self, url: str) -> bool:
+        if not url.startswith(("https://", "http://")):
+            raise ValueError("Nur Webadressen sind erlaubt.")
+        return webbrowser.open(url)
+
+    def musikordner(self) -> Path:
+        return Path.home() / "Music"
+
+
+def _hole_lhm() -> dict:
+    """Messwerte des kostenlosen LibreHardwareMonitor, wenn dort „Remote Web Server“ eingeschaltet ist."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8085/data.json", timeout=1.5) as r:
+            return json.loads(r.read(4_000_000))
+    except (OSError, ValueError):
+        return {}
+
+
+def aus_lhm(d: dict) -> list[tuple[str, float]]:
+    """Je Bauteil der aussagekräftigste Wert."""
+    funde: dict[str, tuple[int, float]] = {}
+
+    def gehe(k: dict, art: str) -> None:
+        bild = str(k.get("ImageURL", ""))
+        art = "Prozessor" if "cpu" in bild else "Grafikkarte" if any(x in bild for x in ("nvidia", "amd.png", "ati", "gpu", "intel_gpu")) else \
+            "Festplatte" if any(x in bild for x in ("hdd", "ssd", "nvme", "drive")) else "Mainboard" if "mainboard" in bild else art
+        wert = str(k.get("Value", ""))
+        if art and "°C" in wert:
+            name = str(k.get("Text", "")).lower()
+            rang = 0 if any(x in name for x in ("package", "tctl", "gpu core")) else 1 if name in ("temperature", "composite temperature", "core average") else 2
+            try:
+                t = float(wert.replace("°C", "").replace(",", ".").strip())
+            except ValueError:
+                t = 0
+            if 5 < t < 130 and (art not in funde or rang < funde[art][0]):
+                funde[art] = (rang, t)
+        for x in k.get("Children") or []:
+            if isinstance(x, dict):
+                gehe(x, art)
+    if isinstance(d, dict):
+        gehe(d, "")
+    return [(a, funde[a][1]) for a in ("Prozessor", "Grafikkarte", "Mainboard", "Festplatte") if a in funde]
+
+
+class WindowsSystem(System):
+    name = "Windows"
+    OHNE_FENSTER = 0x08000000  # CREATE_NO_WINDOW
+
+    def __init__(self):
+        import ctypes
+        from ctypes import wintypes as w
+
+        self.ct, self.w = ctypes, w
+        self.u = u = ctypes.WinDLL("user32", use_last_error=True)
+        self.dwm = ctypes.WinDLL("dwmapi")
+        self.ENUM = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+        self.MONENUM = ctypes.WINFUNCTYPE(w.BOOL, w.HMONITOR, w.HDC, ctypes.POINTER(w.RECT), w.LPARAM)
+        for fn, args, res in [
+            ("EnumWindows", [self.ENUM, w.LPARAM], w.BOOL),
+            ("IsWindowVisible", [w.HWND], w.BOOL),
+            ("IsIconic", [w.HWND], w.BOOL),
+            ("IsZoomed", [w.HWND], w.BOOL),
+            ("GetWindowTextLengthW", [w.HWND], ctypes.c_int),
+            ("GetWindowTextW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
+            ("GetWindowThreadProcessId", [w.HWND, ctypes.POINTER(w.DWORD)], w.DWORD),
+            ("GetWindowLongW", [w.HWND, ctypes.c_int], w.LONG),
+            ("ShowWindow", [w.HWND, ctypes.c_int], w.BOOL),
+            ("SetForegroundWindow", [w.HWND], w.BOOL),
+            ("GetForegroundWindow", [], w.HWND),
+            ("PostMessageW", [w.HWND, w.UINT, w.WPARAM, w.LPARAM], w.BOOL),
+            ("GetWindowRect", [w.HWND, ctypes.POINTER(w.RECT)], w.BOOL),
+            ("SetWindowPos", [w.HWND, w.HWND] + [ctypes.c_int] * 4 + [w.UINT], w.BOOL),
+            ("EnumDisplayMonitors", [w.HDC, ctypes.POINTER(w.RECT), self.MONENUM, w.LPARAM], w.BOOL),
+            ("GetMonitorInfoW", [w.HMONITOR, ctypes.c_void_p], w.BOOL),
+            ("LockWorkStation", [], w.BOOL),
+            ("keybd_event", [w.BYTE, w.BYTE, w.DWORD, ctypes.c_size_t], None),
+            ("SetProcessDpiAwarenessContext", [ctypes.c_void_p], w.BOOL),
+        ]:
+            f = getattr(u, fn)
+            f.argtypes, f.restype = args, res
+        u.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))  # echte Pixel auf gemischten Monitoren
+
+    # Programme ---------------------------------------------------------
+    def programme(self) -> list[Programm]:
+        gefunden: dict[str, Programm] = {}
+        for ordner in {Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "Desktop", Path.home() / "Desktop",
+                       Path(os.environ.get("OneDrive", str(Path.home()))) / "Desktop"}:
+            if ordner.is_dir():
+                for p in ordner.iterdir():
+                    if p.suffix.lower() in (".lnk", ".url"):
+                        gefunden[p.stem.lower()] = Programm(p.stem, str(p), "pfad")
+        for name, pfad in self._registry_pfade():
+            gefunden.setdefault(name.lower(), Programm(name, pfad, "pfad"))
+        # Startmenü und Microsoft Store: deckt fast alles ab und hat Vorrang.
+        befehl = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-StartApps | Select-Object Name,AppID | ConvertTo-Json"
+        try:
+            roh = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", befehl],
+                                 capture_output=True, timeout=30, creationflags=self.OHNE_FENSTER).stdout
+            daten = json.loads(roh.decode("utf-8", "replace") or "[]")
+        except (OSError, subprocess.SubprocessError, ValueError):
+            daten = []
+        for d in daten if isinstance(daten, list) else [daten]:
+            if d.get("Name") and d.get("AppID"):
+                gefunden[d["Name"].lower()] = Programm(d["Name"], d["AppID"], "app")
+        return [p for k, p in gefunden.items() if not any(x in k for x in ("uninstall", "deinstall"))]
+
+    @staticmethod
+    def _registry_pfade():
+        import winreg
+
+        for wurzel in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                with winreg.OpenKey(wurzel, r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths") as k:
+                    for i in range(winreg.QueryInfoKey(k)[0]):
+                        name = winreg.EnumKey(k, i)
+                        try:
+                            pfad = os.path.expandvars(winreg.QueryValue(k, name)).strip('"')
+                        except OSError:
+                            continue
+                        if pfad and Path(pfad).is_file():
+                            yield Path(name).stem, pfad
+            except OSError:
+                continue
+
+    def starte(self, p: Programm) -> None:
+        if p.art == "app":
+            subprocess.Popen(["explorer.exe", "shell:AppsFolder\\" + p.start])
+        else:
+            os.startfile(p.start)  # noqa: S606 – nur gefundene oder fest hinterlegte Ziele
+
+    # Fenster -----------------------------------------------------------
+    def fenster(self) -> list[Fenster]:
+        import psutil
+
+        liste: list[Fenster] = []
+        eigene = {os.getpid(), os.getppid()}
+
+        def eins(hwnd, _):
+            if not self.u.IsWindowVisible(hwnd) or self.u.GetWindowLongW(hwnd, -20) & 0x80:  # Toolfenster
+                return True
+            n = self.u.GetWindowTextLengthW(hwnd)
+            if not n:
+                return True
+            verdeckt = self.w.DWORD()
+            self.dwm.DwmGetWindowAttribute(self.w.HWND(hwnd), 14, self.ct.byref(verdeckt), 4)
+            if verdeckt.value:
+                return True
+            puffer = self.ct.create_unicode_buffer(n + 1)
+            self.u.GetWindowTextW(hwnd, puffer, n + 1)
+            pid = self.w.DWORD()
+            self.u.GetWindowThreadProcessId(hwnd, self.ct.byref(pid))
+            if pid.value in eigene:
+                return True
+            try:
+                proz = psutil.Process(pid.value).name()
+            except psutil.Error:
+                proz = ""
+            if puffer.value != "Program Manager":
+                liste.append(Fenster(int(hwnd), puffer.value, proz))
+            return True
+
+        self.u.EnumWindows(self.ENUM(eins), 0)
+        return liste
+
+    def nach_vorn(self, f: Fenster) -> bool:
+        if self.u.IsIconic(f.hwnd):
+            self.u.ShowWindow(f.hwnd, 9)
+        self.u.keybd_event(0x12, 0, 0, 0)  # Alt: erlaubt den Fensterwechsel aus dem Hintergrund
+        self.u.keybd_event(0x12, 0, 2, 0)
+        self.u.SetForegroundWindow(f.hwnd)
+        return self.u.GetForegroundWindow() == f.hwnd
+
+    def minimiere(self, f: Fenster) -> bool:
+        self.u.ShowWindow(f.hwnd, 6)
+        return bool(self.u.IsIconic(f.hwnd))
+
+    def maximiere(self, f: Fenster) -> bool:
+        self.u.ShowWindow(f.hwnd, 3)
+        return bool(self.u.IsZoomed(f.hwnd))
+
+    def schliesse(self, f: Fenster) -> None:
+        self.u.PostMessageW(f.hwnd, 0x0010, 0, 0)  # WM_CLOSE: Programm darf nach dem Speichern fragen
+
+    def monitore(self) -> list[tuple[int, int, int, int]]:
+        ct, w = self.ct, self.w
+
+        class INFO(ct.Structure):
+            _fields_ = [("cbSize", w.DWORD), ("rcMonitor", w.RECT), ("rcWork", w.RECT), ("dwFlags", w.DWORD)]
+
+        gefunden = []
+
+        def eins(h, *_):
+            i = INFO(cbSize=ct.sizeof(INFO))
+            if self.u.GetMonitorInfoW(h, ct.byref(i)):
+                r = i.rcWork
+                gefunden.append((not i.dwFlags & 1, r.left, r.top, r.right - r.left, r.bottom - r.top))
+            return True
+
+        self.u.EnumDisplayMonitors(None, None, self.MONENUM(eins), 0)
+        return [m[1:] for m in sorted(gefunden)]  # Hauptmonitor zuerst, dann von links nach rechts
+
+    def verschiebe(self, f: Fenster, monitor: int) -> bool:
+        x, y, b, h = self.monitore()[monitor]
+        voll = bool(self.u.IsZoomed(f.hwnd))
+        self.u.ShowWindow(f.hwnd, 9)
+        r = self.w.RECT()
+        self.u.GetWindowRect(f.hwnd, self.ct.byref(r))
+        breite, hoehe = min(b, r.right - r.left), min(h, r.bottom - r.top)
+        self.u.SetWindowPos(f.hwnd, None, x + (b - breite) // 2, y + (h - hoehe) // 2, breite, hoehe, 0x0014)
+        if voll:
+            self.u.ShowWindow(f.hwnd, 3)
+        self.u.GetWindowRect(f.hwnd, self.ct.byref(r))
+        mx, my = (r.left + r.right) // 2, (r.top + r.bottom) // 2
+        return x <= mx < x + b and y <= my < y + h
+
+    # Ton ---------------------------------------------------------------
+    @staticmethod
+    def _regler():
+        import comtypes
+        from pycaw.pycaw import AudioUtilities
+
+        comtypes.CoInitialize()
+        return AudioUtilities.GetSpeakers().EndpointVolume
+
+    def lautstaerke(self, prozent: int | None = None) -> int:
+        r = self._regler()
+        if prozent is not None:
+            r.SetMasterVolumeLevelScalar(max(0, min(100, prozent)) / 100, None)
+        return round(r.GetMasterVolumeLevelScalar() * 100)
+
+    def stumm(self, an: bool) -> bool:
+        r = self._regler()
+        r.SetMute(int(an), None)
+        return bool(r.GetMute()) == an
+
+    def medientaste(self, taste: str) -> None:
+        code = {"pause": 0xB3, "weiter": 0xB0, "zurueck": 0xB1}[taste]
+        self.u.keybd_event(code, 0, 0, 0)
+        self.u.keybd_event(code, 0, 2, 0)
+
+    async def medien_aktuell(self) -> dict | None:
+        """Titel, Interpret und Cover aus der Mediensteuerung von Windows. Ohne Anmeldung, auch für Spotify."""
+        try:
+            from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Verwalter
+        except ImportError:
+            return None
+        s = (await Verwalter.request_async()).get_current_session()
+        if not s:
+            return None
+        m, zeit = await s.try_get_media_properties_async(), s.get_timeline_properties()
+        if not m or not m.title:
+            return None
+        schluessel = (m.title, m.artist, m.album_title)
+        if schluessel != getattr(self, "_cover_zu", None):
+            self._cover, self._cover_zu = await self._lies_cover(m.thumbnail), schluessel
+        return {"titel": m.title, "kuenstler": m.artist, "album": m.album_title, "programm": s.source_app_user_model_id, "spielt": int(s.get_playback_info().playback_status) == 4,
+                "position": zeit.position.total_seconds(), "dauer": zeit.end_time.total_seconds(), "cover": self._cover}
+
+    @staticmethod
+    async def _lies_cover(bild) -> str:
+        """Als data-URL für das Dashboard, höchstens 1,5 MB."""
+        if not bild:
+            return ""
+        try:
+            from winrt.windows.storage.streams import DataReader
+
+            strom = await bild.open_read_async()
+            if not 0 < strom.size <= 1_500_000:
+                return ""
+            leser = DataReader(strom.get_input_stream_at(0))
+            n = await leser.load_async(strom.size)
+            daten = bytearray(n)
+            leser.read_bytes(daten)
+        except OSError:
+            return ""
+        art = "png" if daten[:4] == b"\x89PNG" else "webp" if daten[8:12] == b"WEBP" else "jpeg" if daten[:2] == b"\xff\xd8" else ""
+        return f"data:image/{art};base64,{base64.b64encode(daten).decode()}" if art else ""
+
+    # Energie -----------------------------------------------------------
+    def sperren(self) -> bool:
+        return bool(self.u.LockWorkStation())
+
+    def _shutdown(self, *args: str) -> bool:
+        exe = Path(os.environ.get("SystemRoot", "C:/Windows")) / "System32" / "shutdown.exe"
+        return subprocess.run([str(exe), *args], capture_output=True, timeout=15,
+                              creationflags=self.OHNE_FENSTER).returncode == 0
+
+    def herunterfahren(self, sekunden: int, neustart: bool = False) -> bool:
+        return self._shutdown("/r" if neustart else "/s", "/t", str(int(sekunden)))
+
+    def herunterfahren_abbrechen(self) -> bool:
+        return self._shutdown("/a")
+
+
+    def energiesparen(self) -> bool:
+        return bool(self.ct.WinDLL("powrprof").SetSuspendState(0, 0, 0))
+
+    # Anzeige, Audiogerät, Zustand ---------------------------------------
+    def helligkeit(self, prozent: int | None = None) -> int:
+        setzen = "" if prozent is None else ("Invoke-CimMethod -InputObject (Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods"
+                                             f" | Select-Object -First 1) -MethodName WmiSetBrightness -Arguments @{{Timeout=1;Brightness={max(0, min(100, int(prozent)))}}} | Out-Null;")
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop';" + setzen +
+                            "(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness | Select-Object -First 1).CurrentBrightness"],
+                           capture_output=True, timeout=20, creationflags=self.OHNE_FENSTER)
+        try:
+            return int(r.stdout.decode().strip())
+        except ValueError as f:
+            raise NichtVerfuegbar("Dieser Monitor lässt sich nur an seinen eigenen Tasten regeln. Das geht meist nur bei Laptops.") from f
+
+    def audiogeraete(self) -> list[tuple[str, str]]:
+        import comtypes
+        from pycaw.constants import DEVICE_STATE, EDataFlow
+        from pycaw.pycaw import AudioUtilities
+
+        comtypes.CoInitialize()
+        return [(d.FriendlyName or "Gerät", d.id) for d in
+                AudioUtilities.GetAllDevices(EDataFlow.eRender.value, DEVICE_STATE.ACTIVE.value)]
+
+    def waehle_audiogeraet(self, kennung: str) -> bool:
+        import comtypes
+        from pycaw.constants import EDataFlow, ERole
+        from pycaw.pycaw import AudioUtilities
+
+        comtypes.CoInitialize()
+        AudioUtilities.SetDefaultDevice(kennung, [ERole.eConsole, ERole.eMultimedia, ERole.eCommunications])
+        return AudioUtilities.GetSpeakers().id == kennung
+
+    def beschaeftigt(self) -> bool:
+        zustand = self.ct.c_int()
+        if self.ct.WinDLL("shell32").SHQueryUserNotificationState(self.ct.byref(zustand)):
+            return False
+        return zustand.value in (2, 3, 4)      # Vollbild, Vollbildspiel, Präsentation
+
+    def untaetig(self) -> float:
+        ct, w = self.ct, self.w
+
+        class EINGABE(ct.Structure):
+            _fields_ = [("cbSize", w.UINT), ("dwTime", w.DWORD)]
+
+        e = EINGABE(cbSize=ct.sizeof(EINGABE))
+        if not self.u.GetLastInputInfo(ct.byref(e)):
+            return 0.0
+        return ((ct.WinDLL("kernel32").GetTickCount() - e.dwTime) & 0xFFFFFFFF) / 1000
+
+    def _oeffne_uri(self, uri: str) -> None:
+        os.startfile(uri)  # noqa: S606 – Schema wurde in oeffne_entwurf geprüft
+
+
+def erkenne_system() -> System:
+    return WindowsSystem() if sys.platform == "win32" else System()

@@ -1,0 +1,37 @@
+# Wird von installer/bauen.mjs benutzt. Der Name in package.json bleibt „friday-pearl-studio“: daran hängt dein Datenordner.
+appId: app.friday.assistent
+productName: FRIDAY
+copyright: Privates Projekt
+directories: {output: installer/fertig, buildResources: installer}
+files:
+  - main.cjs
+  - preload.cjs
+  - voice.cjs
+  - eleven.cjs
+  - update.cjs
+  - app/**
+  - package.json
+  - LIZENZEN.md
+extraResources:
+  - {from: backend, to: backend, filter: ["friday/**/*.py", "requirements.txt"]}
+  - {from: installer/laufzeit/python, to: python}
+asar: true
+npmRebuild: false
+electronLanguages: [de, en-US]
+win:
+  target: [{target: nsis, arch: [x64]}]
+  icon: app/friday.ico
+  artifactName: FRIDAY-Setup-${version}.${ext}
+nsis:
+  # Kennung der ersten Installation. Nie ändern: daran erkennt Windows, dass ein Update dieselbe App ist.
+  guid: ab175e35-9a85-518e-945f-b10498b7bf63
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: true
+  shortcutName: FRIDAY
+  installerLanguages: [de_DE]
+  language: "1031"
+publish: null

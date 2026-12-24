@@ -1,0 +1,36 @@
+# Jede neue Versionsnummer in package.json auf main wird getestet, gebaut und veröffentlicht.
+# Gibt es die Version schon als Release, passiert nichts. Installierte Fassungen finden das Release von selbst.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: {group: release, cancel-in-progress: false}
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neue Version?
+        id: v
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V gibt es schon"; else echo "neu=ja" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: npm ci --no-fund --no-audit
+      - run: npm test
+      - run: python -m pip install uv -r backend/requirements-dev.txt
+      - run: python -m pytest
+        working-directory: backend
+      - name: Bauen und veröffentlichen
+        if: steps.v.outputs.neu == 'ja'
+        run: node installer/bauen.mjs --publish
