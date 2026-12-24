@@ -31,7 +31,7 @@ desk?.backendNeu?.(z=>{versuch=0;verbinde(z)})
 function empfange(n){
  switch(n.type){
  case 'status':
-  F.status=n;const neu=!F.verbunden;F.verbunden=true;versuch=0;states.talk='Spricht'
+  F.status=n;if(n.einstellungen.anrede!==cfg.anrede){cfg.anrede=n.einstellungen.anrede;save();clock()}if(n.einstellungen.anrede!==F.anredeStimme)desk?.voice?.('anrede',F.anredeStimme=n.einstellungen.anrede);const neu=!F.verbunden;F.verbunden=true;versuch=0;states.talk='Spricht'
   if(cfg.eleven&&!cfg.stimmeUebernommen&&voiceInfo?.saved){cfg.stimmeUebernommen=true;save();setze('stimme','elevenlabs')} // deine bisherige Einstellung gilt weiter
   if(!gegruesst){gegruesst=true;sende({type:'gruss',start:true,kontext:kontext()});if(n.fehlend.length)notify('Noch nicht installiert: '+n.fehlend.join(', '));}
   if(neu){desk?.infobereich?.(!!cfg.hintergrund);if(!cfg.willkommen)setTimeout(willkommen,9000)}
@@ -97,7 +97,37 @@ if(desk?.ziehen){
 }
 
 // ------------------------------------------------------------ Darstellung
-function zeige(t){$('#answer').textContent=t;if([2,3].includes(cfg.mode)&&!mini)notify(t)}
+// Lange Antworten bleiben ganz lesbar: der Text wächst mit, der gesprochene Satz ist hervorgehoben und rollt mit
+document.head.insertAdjacentHTML('beforeend',`<style>#stage[data-antwort=lang] #greet{display:none}#stage[data-antwort=lang] #identity{width:min(780px,44%);bottom:15%;pointer-events:none;background:none!important}
+#stage[data-antwort=lang]:not([data-mode="4"]) #identity{padding:0}
+#stage[data-antwort=lang] #answer{pointer-events:auto;max-height:min(25vh,250px);overflow:auto;overscroll-behavior:contain;margin:.5em 0 0;padding:.9em 1.2em;text-align:left;line-height:1.55;font-size:clamp(15px,1.06vw,20px);white-space:pre-line;overflow-wrap:anywhere;background:#0a1328e0;border:1px solid #e8f4ff26;border-radius:16px;box-shadow:0 10px 36px #04081866;text-shadow:none;user-select:text;cursor:auto;scrollbar-width:thin;scrollbar-color:#ffffff50 transparent;color:#dfe8f7;font-weight:400!important}
+#answer span{transition:color .25s}#answer .jetzt{color:#fff;font-weight:600}#answer .rest{color:#aebcd3}
+#antwortTasten{display:none;gap:.5em;justify-content:center;margin-top:.6em;pointer-events:auto}#stage[data-antwort=lang] #antwortTasten{display:flex}#antwortTasten button{border:1px solid #ffffff2b;background:#0e1a33d9;padding:.42em .95em;font-size:.86em;text-shadow:none}
+#stage[data-mode="2"][data-antwort=lang] #identity{display:block!important;opacity:1!important}#stage[data-mode="4"][data-antwort=lang] #identity{bottom:28%;width:min(560px,38%)}#stage[data-mode="4"][data-antwort=lang] #answer{max-height:46vh}
+body.mini #stage[data-antwort=lang] #identity{width:92%;bottom:4%}body.mini #stage[data-antwort=lang] #answer{max-height:40vh;font-size:14px;padding:.7em .9em}
+#panel:has(.verlauf){width:min(760px,94vw)}.verlauf article{all:unset;display:block;border-top:1px solid #ffffff1c;padding:.8em 0;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere}.verlauf small{display:block;color:#b4c2d8;margin-bottom:.2em}
+@media(max-width:900px){#stage[data-antwort=lang] #identity{width:94%}#stage[data-antwort=lang] #answer{max-height:120px}}</style>`)
+$('#identity').insertAdjacentHTML('beforeend','<div id=antwortTasten><button type=button onclick="fridayLive.verlauf()">Groß anzeigen</button><button type=button onclick="fridayLive.antwortZu()">Schließen</button></div>')
+F.antworten=[];const buchstaben=t=>String(t).toLowerCase().replace(/[^a-zäöüß0-9]/g,'')
+function zeige(t){
+ t=String(t??'');const a=$('#answer'),lang=t.length>105||t.includes('\n');F.satzNr=-1;F.selbstGerollt=false;F.textSeit=Date.now()
+ if(t.length>1&&!t.startsWith('„')&&F.antworten.at(-1)?.text!==t){const l=F.antworten.at(-1);if(l&&t.startsWith(l.text)&&Date.now()-l.zeit<60000)l.text=t;else F.antworten.push({text:t,zeit:Date.now()});if(F.antworten.length>30)F.antworten.shift()} // Text, der nach und nach kommt, bleibt ein Eintrag
+ if(lang){const s=t.match(/[^.!?…\n]*(?:[.!?…]+(?=["“»)\s]|$)["“»)]*|\n+|$|[.!?…]+)\s*/g).filter(Boolean),y=a.scrollTop,gleich=st.dataset.antwort==='lang'&&t.startsWith(a.textContent.slice(0,40));a.replaceChildren(...s.map(x=>{const e=document.createElement('span');e.textContent=x;return e}));a.scrollTop=gleich?y:0;st.dataset.antwort='lang';if(F.aktuellerSatz&&buchstaben(t).includes(buchstaben(F.aktuellerSatz).slice(0,14)))mitlesen(F.aktuellerSatz)}
+ else{a.textContent=t;delete st.dataset.antwort}
+ if([2,3].includes(cfg.mode)&&!mini&&!lang)notify(t)
+}
+/** Hebt den Satz hervor, der gerade zu hören ist, und rollt nur dann mit, wenn du nicht selbst blätterst. */
+function mitlesen(satz){
+ F.aktuellerSatz=satz;if(st.dataset.antwort!=='lang')return
+ const a=$('#answer'),alle=[...a.children],ziel=buchstaben(satz).slice(0,14);if(!ziel)return
+ let i=alle.findIndex((e,k)=>k>F.satzNr&&buchstaben(e.textContent).startsWith(ziel.slice(0,Math.min(14,Math.max(4,buchstaben(e.textContent).length)))));if(i<0)i=Math.min(alle.length-1,F.satzNr+1);F.satzNr=i
+ alle.forEach((e,k)=>e.className=k===i?'jetzt':k>i?'rest':'')
+ const e=alle[i];if(e&&!F.selbstGerollt)a.scrollTo({top:Math.max(0,e.offsetTop-a.offsetTop-a.clientHeight*.3),behavior:'smooth'})
+}
+const gelesen=()=>{F.aktuellerSatz=null;all('#answer span').forEach(e=>e.className='')}
+for(const x of ['wheel','pointerdown'])$('#answer').addEventListener(x,()=>{F.selbstGerollt=true},{passive:true})
+F.antwortZu=()=>{delete st.dataset.antwort;$('#answer').textContent='Wie kann ich dir helfen?'}
+F.verlauf=()=>panel('Antworten','<div class=verlauf>'+([...F.antworten].reverse().map(x=>'<article><small>'+new Date(x.zeit).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</small>'+esc(x.text)+'</article>').join('')||'<p>Noch keine Antworten in dieser Sitzung.</p>')+'</div>')
 function zustand(name,text){
  clearTimeout(ruheTimer);clearScene();showLook=0
  if(text)zeige(text)
@@ -108,7 +138,7 @@ function zustand(name,text){
 function ruhe(ms){
  clearTimeout(ruheTimer)
  ruheTimer=setTimeout(()=>{if(F.offen)return;clearScene();feel('idle');engage(false);lightTarget=null
-  ruheTimer=setTimeout(()=>{if(mood==='idle')$('#answer').textContent='Wie kann ich dir helfen?'},12000)},ms)
+  if(st.dataset.antwort!=='lang')ruheTimer=setTimeout(()=>{if(mood==='idle'&&st.dataset.antwort!=='lang'&&Date.now()-(F.textSeit||0)>11000)$('#answer').textContent='Wie kann ich dir helfen?'},12000)},ms) // lange Antworten bleiben stehen, bis du sie schließt oder etwas Neues fragst
 }
 function antwort(n){
  clearTimeout(ruheTimer);clearScene();zeige(n.text)
@@ -298,7 +328,7 @@ function reihe(l,holt,text,lautstaerke){
   if(!t||ton.lauf!==l){ton.wartend--;return pruefeEnde()}
   await new Promise(weiter=>{ // der nächste Satz kommt erst dran, wenn dieser eingeplant ist
    let offen=true;const los=()=>{if(offen){offen=false;ton.wartend--;weiter()}}
-   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,lautstaerke,pause:satzpause(text),beginn({dauer}){
+   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text)},beginn({dauer}){
     los();F.letzterTon={satz:text,quelle:t.quelle,dauer}
     if(F.spricht)return
     F.spricht=true;sende({type:'wiedergabe',an:true,lauf:l});clearTimeout(ruheTimer);clearScene();engage(true);feel('talk');leiserMusik(true)
@@ -326,13 +356,13 @@ function elevenSprich(n){
 }
 function pruefeEnde(){
  if(!ton.ende||ton.ende.lauf!==lauf||sprachTon.aktiv||ton.wartend)return
- const {stimmung,lauf:l}=ton.ende;ton.ende=null;F.spricht=false;leiserMusik(false)
+ const {stimmung,lauf:l}=ton.ende;ton.ende=null;gelesen();F.spricht=false;leiserMusik(false)
  sende({type:'wiedergabe',an:false,lauf:l})
  if(stimmung==='fehler'){engage(false);feel('warn');ruhe(3200)}
  else if(stimmung==='frage')ruhe(1200)
  else{engage(false);feel('success');ruhe(1500)}
 }
-function tonStopp(){ton.ende=null;ton.lauf=-1;if(ton.wartend)desk?.voice?.('stop');sprachTon.stopp();if(F.spricht)leiserMusik(false);F.spricht=false}
+function tonStopp(){gelesen();ton.ende=null;ton.lauf=-1;if(ton.wartend)desk?.voice?.('stop');sprachTon.stopp();if(F.spricht)leiserMusik(false);F.spricht=false}
 let vorher=null
 function leiserMusik(an){if(an&&!player.paused&&vorher===null){vorher=player.volume;player.volume*=.25}else if(!an&&vorher!==null&&!F.offen){player.volume=vorher;vorher=null}}
 faceUpdate=function(dt,t){
@@ -446,6 +476,7 @@ doCommand=function(roh){
  zustand('denken');sende({type:'befehl',text,kontext:kontext()})
 }
 reply=function(x){if(!F.verbunden)return alt.reply(x);zeige(x);sende({type:'sag',text:x})}
+{const ruheAlt=idleNow;idleNow=function(){delete st.dataset.antwort;ruheAlt()}}
 intro=function(){if(!F.verbunden)return alt.intro();if(mini)mode(0);sende({type:'gruss',kontext:kontext()});if(F.status.hoeren)mikroAn().catch(()=>{})}
 wakeToggle=async function(){
  if(!F.verbunden)return alt.wakeToggle()

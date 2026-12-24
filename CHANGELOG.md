@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.4 – 25.12.2026
+
+- Lange Antworten sind ganz lesbar: Der Text wächst mit und lässt sich scrollen, der gerade gesprochene Satz ist hervorgehoben. „Groß anzeigen“ öffnet die letzten 30 Antworten
+- Antworten verschwinden nicht mehr mitten im Sprechen
+- Deine Anrede gilt überall, auch in der großen Begrüßung und im Stimmpaket
+
 ## 0.4.3 – 24.12.2026
 
 - Beim Laden eines Updates zeigt eine Leiste oben rechts Prozent, Megabyte und Restzeit, dazu das Symbol in der Taskleiste und Zahnrad → Allgemein. Danach genügt ein Klick auf „Jetzt neu starten“

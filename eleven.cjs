@@ -167,7 +167,8 @@ function erstelle({ordner,schluessel,hole=fetch,adresse=ADRESSE}){
  }
  async function stimmen(){const {ok,fehler}=await frage('/voices');return fehler?{error:fehler.text}:{liste:(ok?.voices||[]).filter(v=>v.category!=='premade').slice(0,60).map(v=>({id:String(v.voice_id),name:String(v.name||v.voice_id)}))}}
 
- const paketOffen=()=>{const e=einstellungen();return PAKET.filter(t=>!fs.existsSync(dateien(kennung(t,e))[0]))}
+ let anrede='Boss';const paketSaetze=()=>PAKET.map(t=>t.replace(', Boss',anrede?', '+anrede:'')) // Grüße mit deiner Anrede
+ const paketOffen=()=>{const e=einstellungen();return paketSaetze().filter(t=>!fs.existsSync(dateien(kennung(t,e))[0]))}
  const paketStand=()=>{const o=paketOffen();return {offen:o.length,gesamt:PAKET.length,zeichen:o.reduce((a,t)=>a+t.length,0),laeuft:!!paket}}
  async function paketLaden(melde=()=>{}){
   if(paket)return {error:'Das Stimmpaket wird schon geladen.'}
@@ -178,6 +179,6 @@ function erstelle({ordner,schluessel,hole=fetch,adresse=ADRESSE}){
  }
  const paketHalt=()=>{if(paket)paket.halt=true;return stopp()}
 
- return {einstellungen,setze,zuruecksetzen,sage,stopp,pruefe,stimmen,cacheStand,cacheLeeren,verbrauch,paketStand,paketLaden,paketHalt}
+ return {einstellungen,setze,zuruecksetzen,sage,stopp,pruefe,stimmen,cacheStand,cacheLeeren,verbrauch,paketStand,paketLaden,paketHalt,setzeAnrede:n=>{anrede=/^[A-Za-zÄÖÜäöüß]{2,20}$/.test(String(n||'').trim())?String(n).trim():''}}
 }
 module.exports={erstelle,koerper,teile,unpersoenlich,deute,STANDARD,MODELLE,PAKET}

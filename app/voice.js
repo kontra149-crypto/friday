@@ -49,7 +49,7 @@ const sprachTon=(()=>{
  /** Kein Laut sieht zweimal gleich aus; kurze Vokale öffnen den Mund weniger als lange. */
  function lebendig(bilder){bilder?.forEach(b=>{b.k=(.9+.2*Math.random())*(.62+.38*Math.min(1,(b.e-b.a)/.12))});return bilder}
  /** Spielt nach allem, was schon läuft. Ergebnis erst am Ende: true, oder false nach Abbruch. */
- async function spiele(bytes,{zeiten=null,lautstaerke=1,pause=.12,beginn=()=>{}}={}){
+ async function spiele(bytes,{zeiten=null,lautstaerke=1,pause=.12,beginn=()=>{},hoerbar=()=>{}}={}){
   const g=generation,c=kontext()
   const b=await c.decodeAudioData(bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer)
   if(g!==generation)return false
@@ -58,12 +58,12 @@ const sprachTon=(()=>{
   return new Promise(fertig=>{
    const x={q,laut,start,ende:start+b.duration,bilder:lebendig(mundbilder(zeiten)),fertig};quellen.add(x)
    q.onended=()=>{if(quellen.delete(x))fertig(true)}
-   q.start(start);beginn({start,dauer:b.duration})
+   q.start(start);beginn({start,dauer:b.duration});x.uhr=setTimeout(hoerbar,Math.max(0,(start-c.currentTime+(c.outputLatency||0))*1000)) // beginn: eingeplant, hoerbar: jetzt zu hören
   })
  }
  function stopp(){
   generation++;naechste=0
-  for(const x of quellen){x.q.onended=null;try{x.laut.gain.setTargetAtTime(0,ctx.currentTime,.006);x.q.stop(ctx.currentTime+.03)}catch{}x.fertig(false)} // 30 ms ausblenden statt knacken
+  for(const x of quellen){clearTimeout(x.uhr);x.q.onended=null;try{x.laut.gain.setTargetAtTime(0,ctx.currentTime,.006);x.q.stop(ctx.currentTime+.03)}catch{}x.fertig(false)} // 30 ms ausblenden statt knacken
   quellen.clear();Object.assign(mund,{aktiv:false,laut:0,v:{}}) // der Mund schließt sich danach weich
  }
  function messe(dt){

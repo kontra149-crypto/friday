@@ -197,7 +197,7 @@ function feel(k){mood=k;st.dataset.mood=k;$('#state').textContent=states[k];ct=p
 function engage(on){focusGoal=on&&cfg.immersive?1:0;st.dataset.focus=String(focusGoal)}
 function idleNow(){silence();showLook=0;clearScene();feel('idle');engage(false);$('#answer').textContent='Wie kann ich dir helfen?';st.classList.remove('night');lightTarget=null}
 function previewState(k){idleNow();if(k!=='idle'&&k!=='sleep')engage(true);feel(k);if(k!=='sleep'&&k!=='idle')after(3600,idleNow)}
-function intro(){idleNow();cursorTarget=null;showLook=0;if(mini)mode(0);engage(true);feel('listen');$('#answer').textContent='Ich höre dir zu.';after(1550,()=>feel('think'));after(2650,()=>{if(cfg.eleven&&desk?.voice)return reply('Hallo Boss. Ich bin Friday. Wie kann ich dir helfen?');feel('talk');$('#answer').textContent='Alle Systeme sind online. Ich bin Friday.'});if(cfg.eleven&&desk?.voice)return;after(5600,()=>{engage(false);feel('success');$('#answer').textContent='Ich bin bereit, Boss.'});after(7350,idleNow)}
+function intro(){idleNow();cursorTarget=null;showLook=0;if(mini)mode(0);engage(true);feel('listen');$('#answer').textContent='Ich höre dir zu.';after(1550,()=>feel('think'));after(2650,()=>{if(cfg.eleven&&desk?.voice)return reply('Hallo'+anrede()+'. Ich bin Friday. Wie kann ich dir helfen?');feel('talk');$('#answer').textContent='Alle Systeme sind online. Ich bin Friday.'});if(cfg.eleven&&desk?.voice)return;after(5600,()=>{engage(false);feel('success');$('#answer').textContent='Ich bin bereit'+anrede()+'.'});after(7350,idleNow)}
 let listeningFace=0,thinkingFace=0,lastPointer=performance.now();
 function faceUpdate(dt,t){
  const ease=1-Math.exp(-dt*6.4),feelTo=(x,target)=>x+(target-x)*ease
@@ -229,7 +229,7 @@ function doCommand(input){
  let q=input.trim().toLowerCase().replace(/^hey\s+(friday|freitag|freidei)[,!. ]*/,'')
  if(!q||/^(friday|freitag|hallo|demo)$/.test(q))return intro()
  idleNow()
- if(/nacht|schlaf/.test(q)){feel('sleep');$('#answer').textContent='Gute Nacht, Boss.';return}
+ if(/nacht|schlaf/.test(q)){feel('sleep');$('#answer').textContent='Gute Nacht'+anrede()+'.';return}
  if(/aufwachen/.test(q))return
  if(/mimik/.test(q))return stateMenu()
  if(/^(warnung|erfolg|nachdenken|sprechen|zuhören)$/.test(q))return previewState(({warnung:'warn',erfolg:'success',nachdenken:'think',sprechen:'talk',zuhören:'listen'})[q])
@@ -370,7 +370,8 @@ const apps=['Spotify','Discord','YouTube','Mail'],links=['https://open.spotify.c
 card(5,'star','<div class=apps>'+apps.map((n,i)=>'<button onclick="launch('+i+')">'+I(['headphones','message-circle','video','mail'][i])+n+'</button>').join('')+'</div>')
 function launch(i){if(desk)desk.launch(i);else window.open(links[i],'_blank','noopener');pulse(5)}
 function openCard(i){[weatherForm,()=>add(1),()=>add(2),systemInfo,()=>$('#files').click(),customize][i]()}
-function clock(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});$('#greet').textContent=(d.getHours()<11?'Guten Morgen':d.getHours()<18?'Guten Tag':'Guten Abend')+', Boss.'}
+const anrede=()=>{const n=String(cfg.anrede??'Boss').trim();return n?', '+n:''}
+function clock(){let d=new Date();$('#clock').textContent=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});$('#date').textContent=d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});$('#greet').textContent=(d.getHours()<11?'Guten Morgen':d.getHours()<18?'Guten Tag':'Guten Abend')+anrede()+'.'}
 clock();setInterval(clock,15000)
 function lists(){for(let k of ['tasks','events']){let ev=k==='events';if(ev)cfg[k].sort((a,b)=>a.at.localeCompare(b.at));$('#'+k).innerHTML=cfg[k].map((o,i)=>'<div class=line>'+(ev?'<b>'+new Date(o.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b>':'<input type=checkbox aria-label=Erledigt '+(o.done?'checked':'')+' onchange="cfg.tasks['+i+'].done=this.checked;save()">')+'<span title="'+esc(o.txt)+'">'+esc(o.txt)+'</span>'+button('x','Entfernen',"del('"+k+"',"+i+")")+'</div>').join('')||'<button style="padding:0" onclick="add('+(ev?1:2)+')">'+I('plus')+(ev?'Termin eintragen':'Aufgabe anlegen')+'</button>'}save()}
 function del(k,i){cfg[k].splice(i,1);lists()}
@@ -408,7 +409,7 @@ function reply(x){speakLine(x);$('#answer').textContent=x;if([2,3].includes(cfg.
 function command(x){doCommand(x)}
 const examples=['Hey Friday','Mimik','Warnung','Erfolg','Nachdenken','Sprechen','Zuhören','Wetter','Zeige meine Termine','Wie geht es meinem PC?','Öffne Spotify','Musik','Aufgaben','Gaming-Modus','Gute Nacht','Aufwachen','Orbit','Kino','Zentrale','Pearl Infinity']
 function dispatchCommand(input){let t=input.trim().toLowerCase();st.classList.remove('night');lightTarget=null
- if(/nacht/.test(t)){reply('Gute Nacht, Boss.');st.classList.add('night');return}
+ if(/nacht/.test(t)){reply('Gute Nacht'+anrede()+'.');st.classList.add('night');return}
  if(/wetter/.test(t)){pulse(0);if(cfg.city)reply($('#weather').textContent);else weatherForm();return}
  if(/termin|kalender/.test(t)){pulse(1);return reply(cfg.events.length+' gespeicherte Termine.')}
  if(/aufgab/.test(t)){pulse(2);return reply(cfg.tasks.filter(x=>!x.done).length+' offene Aufgaben.')}
@@ -418,7 +419,7 @@ function dispatchCommand(input){let t=input.trim().toLowerCase();st.classList.re
  if(/einstellung/.test(t))return settings()
  let ti=names.findIndex(n=>t.includes(n.toLowerCase()));if(ti>=0){theme(ti);return reply(names[ti])}
  let m=[/zentrale|aufwachen|command/,/orbit/,/avatar/,/gaming|mini|floating/,/kino|cinematic/].findIndex(x=>x.test(t));if(m>=0){mode(m);return reply(modes[m])}
- if(/friday|freitag|freidei|hallo/.test(t))return reply('Ich bin bereit, Boss.')
+ if(/friday|freitag|freidei|hallo/.test(t))return reply('Ich bin bereit'+anrede()+'.')
  if(/uhr/.test(t))return reply('Es ist '+$('#clock').textContent+' Uhr.')
  reply('Diesen Befehl kenne ich noch nicht. Öffne „Befehle“.')}
 $('#bar').onsubmit=e=>{e.preventDefault();command($('#cmd').value);$('#cmd').value=''}

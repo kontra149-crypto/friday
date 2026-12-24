@@ -17,6 +17,7 @@ module.exports=getWindow=>{
    switch(op){
    case 'status':return lage()
    case 'stop':return d().stopp()
+   case 'anrede':d().setzeAnrede(value);return {ok:true}
    case 'set':return {...d().setze(value),paket:d().paketStand()}
    case 'reset':return {...d().zuruecksetzen(),paket:d().paketStand()}
    case 'parts':return Array.isArray(value)?{teile:teile(value.slice(0,200),d().einstellungen().cache),lautstaerke:d().einstellungen().lautstaerke}:{teile:[]}
