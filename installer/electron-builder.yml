@@ -29,6 +29,8 @@ nsis:
   perMachine: false
   allowElevation: false
   allowToChangeInstallationDirectory: true
+  installerIcon: app/friday.ico
+  uninstallerIcon: app/friday.ico
   deleteAppDataOnUninstall: false
   createDesktopShortcut: true
   shortcutName: FRIDAY

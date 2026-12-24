@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.5 – 25.12.2026
+
+- Neues App-Symbol: Friday selbst. Es steckt im Programm, im Installer und Deinstallierer, in Taskleiste, Alt+Tab, Infobereich, Verknüpfungen und oben links im Dashboard
+
 ## 0.4.4 – 25.12.2026
 
 - Lange Antworten sind ganz lesbar: Der Text wächst mit und lässt sich scrollen, der gerade gesprochene Satz ist hervorgehoben. „Groß anzeigen“ öffnet die letzten 30 Antworten

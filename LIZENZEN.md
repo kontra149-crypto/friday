@@ -1,5 +1,7 @@
 # Fremde Bestandteile
 
+Das App-Symbol (`app/friday.ico`, `app/friday.png`) hat der Eigentümer des Projekts geliefert.
+
 | Teil | Lizenz | Quelle |
 |---|---|---|
 | Electron, electron-updater, systeminformation | MIT | npm |

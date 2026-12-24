@@ -34,6 +34,7 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Ruf … an“: Öffnet sich Smartphone-Link mit der Nummer?
 - [ ] „Gibt es Unwetterwarnungen?“, „Wie warm ist meine Grafikkarte?“, einen Download abwarten
 - [ ] „Recherchiere …“: Laufen Suchen und Seiten live mit?
+- [ ] Symbol: Desktop, Startmenü, Taskleiste, Alt+Tab und Infobereich zeigen Fridays Porträt
 - [ ] Alle sieben Designs durchklicken, langsam und schnell
 - [ ] Länger sprechen lassen, Lippen beobachten, dann „Stopp“ sagen
 - [ ] Musik in Spotify starten: Titel und Cover in der Musikkarte, Pause und Weiter

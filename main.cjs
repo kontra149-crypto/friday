@@ -111,7 +111,7 @@ ipcMain.handle('ziehen',(_,was,griff)=>{
 })
 function main(){
  const start=startMasse()
- win=new BrowserWindow({...start.b,minWidth:280,minHeight:320,transparent:true,frame:false,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,autoplayPolicy:'no-user-gesture-required'}})
+ win=new BrowserWindow({...start.b,minWidth:280,minHeight:320,transparent:true,frame:false,icon:path.join(__dirname,'app','friday.ico'),webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,autoplayPolicy:'no-user-gesture-required'}})
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));win.webContents.on('will-navigate',e=>e.preventDefault())
  // Nur Mikrofon, Wahl der Tonausgabe und Vollbild, sonst keine Berechtigungen für die Oberfläche
  const darf=(art,d)=>art==='fullscreen'||art==='speaker-selection'||art==='media'&&!(d?.mediaTypes||[]).includes('video')&&d?.mediaType!=='video'

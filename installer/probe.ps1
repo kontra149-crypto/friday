@@ -25,7 +25,27 @@ if ($p.ExitCode -ne 0) { throw "Installer endet mit $($p.ExitCode)" }
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter FRIDAY.exe | Select-Object -First 1
 if (-not $exe) { throw 'FRIDAY.exe fehlt nach der Installation' }
 "Installiert: $($exe.FullName) $($exe.VersionInfo.ProductVersion)"
-Start-Process $exe.FullName '--ignore-gpu-blocklist --enable-unsafe-swiftshader'
+# Das Porträt muss in der gebauten EXE, im Deinstallierer und in den Verknüpfungen stecken
+Add-Type @"
+using System; using System.Text; using System.Drawing; using System.Runtime.InteropServices;
+public class I {
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern uint PrivateExtractIcons(string f, int i, int cx, int cy, IntPtr[] h, uint[] id, uint n, uint fl);
+  public static Bitmap Hole(string f, int g) { var h = new IntPtr[1]; var id = new uint[1]; if (PrivateExtractIcons(f, 0, g, g, h, id, 1, 0) < 1 || h[0] == IntPtr.Zero) throw new Exception("Kein Symbol in " + f); return Icon.FromHandle(h[0]).ToBitmap(); }
+  public static double Abstand(Bitmap a, Bitmap b) { double s = 0; for (int y = 0; y < a.Height; y++) for (int x = 0; x < a.Width; x++) { Color p = a.GetPixel(x, y), q = b.GetPixel(x, y); s += Math.Abs(p.A - q.A) + (p.A * Math.Abs(p.R - q.R) + p.A * Math.Abs(p.G - q.G) + p.A * Math.Abs(p.B - q.B)) / 255.0; } return s / (4.0 * a.Width * a.Height); }
+}
+"@ -ReferencedAssemblies System.Drawing
+$vorlage = (Resolve-Path app\friday.ico).Path
+$weg = Get-ChildItem $exe.DirectoryName -Filter 'Uninstall*.exe' | Select-Object -First 1
+foreach ($d in $setup.FullName, $exe.FullName, $weg.FullName) { foreach ($g in 16, 24, 32, 48, 256) {
+  $b = [I]::Hole($d, $g); $u = [I]::Abstand($b, [I]::Hole($vorlage, $g)); "Symbol $(Split-Path $d -Leaf) ${g}px, Abweichung $([Math]::Round($u, 3))"
+  $b.Save("$PWD\probe\symbol-$([IO.Path]::GetFileNameWithoutExtension($d))-$g.png"); if ($u -gt 1) { throw "Falsches Symbol in $d bei $g Pixeln" }
+} }
+$sh = New-Object -ComObject WScript.Shell
+foreach ($l in "$([Environment]::GetFolderPath('Desktop'))\FRIDAY.lnk", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FRIDAY.lnk") {
+  if (-not (Test-Path $l)) { throw "Verknüpfung fehlt: $l" }; $v = $sh.CreateShortcut($l); "Verknüpfung $(Split-Path $l -Leaf): Ziel $($v.TargetPath), Symbol $($v.IconLocation)"
+  if ($v.TargetPath -ne $exe.FullName) { throw 'Die Verknüpfung zeigt auf ein anderes Programm' }
+}
+Start-Process $exe.FullName -WorkingDirectory $env:TEMP '--ignore-gpu-blocklist --enable-unsafe-swiftshader'
 $h = [IntPtr]::Zero
 foreach ($n in 1..60) { Start-Sleep 1; $f = Get-Process FRIDAY -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1; if ($f) { $h = $f.MainWindowHandle; break } }
 if ($h -eq [IntPtr]::Zero) { Bild 'kein-fenster'; throw 'Kein Fenster nach 60 Sekunden' }
