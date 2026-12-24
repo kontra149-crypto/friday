@@ -31,6 +31,19 @@ jobs:
       - run: python -m pip install uv -r backend/requirements-dev.txt
       - run: python -m pytest
         working-directory: backend
-      - name: Bauen und veröffentlichen
+      - name: Installer bauen
+        run: node installer/bauen.mjs
+      - name: Installer auf echtem Windows ausprobieren
+        shell: powershell
+        timeout-minutes: 8
+        run: installer/probe.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: probe, path: probe/, if-no-files-found: ignore}
+      - name: Veröffentlichen
         if: steps.v.outputs.neu == 'ja'
-        run: node installer/bauen.mjs --publish
+        shell: bash
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          python -c "t=open('CHANGELOG.md',encoding='utf-8').read().split('\n## ')[1];open('notiz.md','w',encoding='utf-8').write(t.split('\n',1)[1].strip())"
+          gh release create "$V" installer/fertig/FRIDAY-Setup-*.exe installer/fertig/FRIDAY-Setup-*.exe.blockmap installer/fertig/latest.yml --title "FRIDAY ${V#v}" --notes-file notiz.md --target "$GITHUB_SHA"

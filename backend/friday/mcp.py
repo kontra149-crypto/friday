@@ -70,7 +70,7 @@ class _Programm:
             raise McpFehler(f"Das Programm {s.befehl} finde ich nicht. Ist es installiert?")
         umgebung = {k: v for k, v in os.environ.items() if not k.startswith("FRIDAY_")} | zugang(s.name)
         self._offen: dict[int, Future] = {}
-        self._nr, self._schloss, self.fehler = 0, threading.Lock(), b""
+        self._nr, self._schloss, self.fehler, self._tot = 0, threading.Lock(), b"", False
         try:
             self._p = subprocess.Popen([exe, *s.args], env=umgebung, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                        cwd=Path.home(), creationflags=0x08000000 if sys.platform == "win32" else 0)
@@ -81,7 +81,7 @@ class _Programm:
 
     @property
     def lebt(self) -> bool:
-        return self._p.poll() is None
+        return not self._tot and self._p.poll() is None
 
     def _lies_fehler(self) -> None:
         for zeile in self._p.stderr:
@@ -93,6 +93,7 @@ class _Programm:
                 self._p.stdin.write(json.dumps(n, ensure_ascii=False).encode() + b"\n")
                 self._p.stdin.flush()
             except (OSError, ValueError) as f:
+                self._tot = True
                 raise McpFehler("Der MCP-Server hat sich beendet.") from f
 
     def _lies(self) -> None:
@@ -113,6 +114,7 @@ class _Programm:
                 continue
             if f := self._offen.pop(n.get("id"), None):
                 f.set_result(n)
+        self._tot = True            # vor den Fehlern: der nächste Aufruf startet das Programm neu
         for f in list(self._offen.values()):
             if not f.done():
                 f.set_exception(McpFehler("Der MCP-Server hat sich beendet."))

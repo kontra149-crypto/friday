@@ -200,10 +200,12 @@ def falscher_codex(tmp_path, monkeypatch):
     """Ein kleines Programm, das sich wie `codex exec --json` verhält."""
     d = tmp_path / "bin"
     d.mkdir()
-    p = d / "codex"
+    p = d / ("codex.py" if sys.platform == "win32" else "codex")
+    if sys.platform == "win32":            # wie npm: eine .cmd-Datei, die das Programm startet
+        (d / "codex.cmd").write_text(f'@"{sys.executable}" "%~dp0codex.py" %*\n')
     p.write_text(f"""#!{sys.executable}
 import json, sys, time, os
-auftrag = sys.stdin.read()
+auftrag = sys.stdin.buffer.read().decode("utf-8")
 print(json.dumps({{"type": "item.started", "item": {{"type": "command_execution", "command": "ls"}}}}), flush=True)
 if "warte" in auftrag: time.sleep(60)
 if "workspace-write" in sys.argv: open("neu.txt", "w").write("x")
