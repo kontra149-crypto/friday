@@ -172,7 +172,7 @@ function aktion(u,n){
  }
  else if(u.aktion==='ergebnis'){panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])}
 }
-const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'?mode(0):t==='zentrale'?zentraleSag():t==='orbit'?mode(1):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
+const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
 const quellenListe=q=>q.length?'<br><b>Quellen</b>'+q.map((x,i)=>'<p><a href="#" data-q="'+i+'">'+esc(x.titel)+'</a></p>').join(''):''
 function verknuepfe(q){all('#content [data-q]').forEach(a=>a.onclick=e=>{e.preventDefault();const u=q[+a.dataset.q].url;desk?.oeffne?desk.oeffne(u):window.open(u,'_blank','noopener')})}
 function quellenPanel(n){panel('Antwort mit Quellen','<p>'+esc(n.text)+'</p>'+quellenListe(n.quellen));verknuepfe(n.quellen)}
@@ -211,7 +211,7 @@ function routinen(liste){
  all('#content [data-r]').forEach(b=>b.onclick=()=>{const r=F.routinen.find(x=>x.id===+b.dataset.r);if(b.dataset.t==='start'){$('#panel').close();sende({type:'routine',id:r.id,kontext:kontext()})}else routineEditor(r)})
  $('#neuR').onclick=()=>routineEditor({name:'',befehle:[''],zeit:'',tage:''})
 }
-const SCHRITTE=['Öffne Discord','Öffne Steam','Öffne Spotify','Öffne Outlook','Schließe Steam','Lautstärke auf 30','Stelle den Ton auf Kopfhörer','Schiebe Discord auf den zweiten Monitor','Wie wird das Wetter?','Was steht heute an?','Welche Aufgaben sind offen?','Lies die Nachrichten','Habe ich neue Mails?','Musik abspielen','Mini','Orbit','Zentrale','Kino','Timer auf 25 Minuten','Sag: Viel Spaß!']
+const SCHRITTE=['Öffne Discord','Öffne Steam','Öffne Spotify','Öffne Outlook','Schließe Steam','Lautstärke auf 30','Stelle den Ton auf Kopfhörer','Schiebe Discord auf den zweiten Monitor','Wie wird das Wetter?','Was steht heute an?','Welche Aufgaben sind offen?','Lies die Nachrichten','Habe ich neue Mails?','Musik abspielen','Mini','Mein Tag','Zentrale','Kino','Timer auf 25 Minuten','Sag: Viel Spaß!']
 function routineEditor(r){
  let b=[...r.befehle],tage=r.tage
  panel(r.id?'Routine bearbeiten':'Neue Routine','<form id=rf><input name=name required maxlength=60 placeholder="Name, zum Beispiel Feierabend" value="'+esc(r.name)+'"><datalist id=vor>'+SCHRITTE.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist><div id=schritte></div><button type=button id=plus>'+I('plus')+'Schritt</button><label>Uhrzeit, optional<input type=time name=zeit value="'+esc(r.zeit)+'"></label><div class=states id=tage>'+WOCHE.map((t,i)=>'<button type=button data-d='+i+'>'+t+'</button>').join('')+'</div><small>Ohne Auswahl läuft sie täglich. Friday muss dafür geöffnet sein.</small><button class=cta>Speichern</button></form>'+(r.id?'<button id=rweg>Routine löschen</button>':''))
@@ -227,7 +227,7 @@ function routineEditor(r){
 }
 function agenten(n){
  const neu=n.aktiv&&!F.team?.aktiv;F.team=n
- if(neu||n.zeigen||$('#panel').open&&$('#teamliste')){
+ if(neu&&!tag.geht()||n.zeigen||$('#panel').open&&$('#teamliste')){ // in „Mein Tag“ steht das Team schon auf dem Ring
   const zeichen={wartet:'○','läuft':'◐',fertig:'●',fehler:'✕',abgebrochen:'–'}
   const inhalt='<div id=teamliste><p>'+esc(n.auftrag||'Noch kein Auftrag.')+'</p>'+(n.schritte.map(s=>'<div class=line><b style="min-width:1.4em">'+zeichen[s.status]+'</b><span style="white-space:normal">'+esc(s.agent)+' · '+s.status+'<br><small>'+esc(s.auftrag.slice(0,220))+'</small></span></div>').join('')||(n.aktiv?'<p class=dim>Friday plant die Schritte …</p>':''))+(n.usd?'<small>Kosten bisher '+n.usd.toFixed(3).replace('.',',')+' $</small>':'')+(n.aktiv?'<p><button id=teamstopp>Auftrag abbrechen</button></p>':'')+'</div>'
   if($('#teamliste')&&$('#panel').open)$('#content').innerHTML=inhalt;else panel(n.wer||'Agenten-Team',inhalt)
@@ -241,7 +241,7 @@ function recherche(n){
  const letzte=n.schritte.at(-1)
  if(mood==='think')$('#state').textContent=!letzte?'Recherchiert':letzte.art==='suche'?'Sucht':letzte.art==='liest'?'Liest':'Schreibt'
  if(!n.aktiv){if($('#rechercheliste')&&$('#panel').open)$('#panel').close();rechercheZu=F.rechercheOffen='';return}
- if(rechercheZu===n.thema)return                    // von dir geschlossen: nicht wieder aufdrängen
+ if(rechercheZu===n.thema||tag.geht())return                    // von dir geschlossen: nicht wieder aufdrängen
  const neu=!$('#rechercheliste')||!$('#panel').open
  if(neu&&n.schritte.length&&F.rechercheOffen===n.thema){rechercheZu=n.thema;F.rechercheOffen='';return}
  const zeile=(s,i)=>{const an=i===n.schritte.length-1;return '<div class=line><b style="min-width:1.4em">'+(an?'◐':'●')+'</b><span style="white-space:normal">'+(s.art==='suche'?'Sucht nach „'+esc(s.text)+'“':s.art==='liest'?'Liest '+esc(kurz(s.text)):'Schreibt den Bericht'+(+s.text?' · '+s.text+' Wörter':''))+'</span></div>'}
@@ -467,7 +467,7 @@ async function sprechen(){
 }
 
 // ------------------------------------------------------------ Ersetzte Dashboard-Funktionen
-const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|(?:holographic )?orbit|spalten|(?:pure )?avatar|kino|cinematic|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
+const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|spalten|(?:pure )?avatar|kino|cinematic|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
 const TEST=/^(?:mimik(?: testen)?|warnung|erfolg|nachdenken|sprechen|zuhören|aufwachen|wach auf|(?:gute nacht|schlaf(?:e|en)?|schlafmodus)(?: friday)?)$/
 doCommand=function(roh){
  if(!F.verbunden)return alt.doCommand(roh)
@@ -476,6 +476,7 @@ doCommand=function(roh){
  if(/^(friday|hallo|hi|hey|demo)$/.test(q))return intro()
  if(/^(?:öffne )?(?:die )?(?:dashboard[- ]?)?einstellungen(?: öffnen)?$/.test(q))return settings()
  if(TEST.test(q)||ANSICHT.test(q)||names.some(x=>q.replace(/^(?:design|zeige|wechsle zu)\s+/,'')===x.toLowerCase()))return alt.doCommand(q)
+ const tagT=tagBefehl(q);if(tagT)return reply(tagT)
  const kachel=kachelBefehl(q);if(kachel)return reply(kachel)
  zustand('denken');sende({type:'befehl',text,kontext:kontext()})
 }

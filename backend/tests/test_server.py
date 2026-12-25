@@ -170,3 +170,14 @@ def test_alte_einstellungen_aus_020_stoeren_nicht(db):
     db._tu("INSERT INTO einstellungen VALUES ('anrede','\"Max\"')")
     e = db.lade_einstellungen()
     assert e.anrede == "Max" and not hasattr(e, "eleven_modell")
+
+
+def test_mein_tag_liefert_alles_mit_uhrzeit(ws):
+    ws.send_json({"type": "kachel", "was": "timer", "neu": 20})
+    bis(ws, "kachel")
+    ws.send_json({"type": "routinen", "name": "Erinnerung Tabletten", "befehle": ["Sag: Tabletten."], "zeit": "18:00", "tage": "04"})
+    bis(ws, "routinen")
+    ws.send_json({"type": "kachel", "was": "tag"})
+    n = bis(ws, "kachel")[0]
+    assert n["was"] == "tag" and [t["name"] for t in n["daten"]["timer"]] == ["20 Minuten"]
+    assert [(r["name"], r["zeit"], r["tage"]) for r in n["daten"]["routinen"]] == [("Erinnerung Tabletten", "18:00", "04")]   # ohne Uhrzeit nicht dabei

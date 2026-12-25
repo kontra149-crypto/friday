@@ -1,4 +1,4 @@
-# Projektstand 24.12.2026, Version 0.4.11
+# Projektstand 24.12.2026, Version 0.4.12
 
 ## Nachweislich funktionsfähig
 
@@ -33,7 +33,7 @@
 
 | Stand | Funktionen |
 |---|---|
-| Vollständig | 7 Designs, 4 Ansichten, Zentrale in Spalten oder als Orbit, Augen, Kopf, Blinzeln, Licht, Orbit, Fenster, Farben, Layouts, Monitorwahl, Mini-Modus, Sensoren, Aufgaben, Termine, Musik, Wetter |
+| Vollständig | 7 Designs, 5 Ansichten, darunter Mein Tag mit Team, Augen, Kopf, Blinzeln, Licht, Orbit, Fenster, Farben, Layouts, Monitorwahl, Mini-Modus, Sensoren, Aufgaben, Termine, Musik, Wetter |
 | Teilweise | Spracheingabe, Favoriten, Erinnerungen |
 | Simuliert | Mundbewegung, „Denkt nach“, Sensorwerte im Browser |
 | Fehlte | Stimme, KI, PC-Steuerung, Recherche, Notizen, Gedächtnis, Agenten, Sicherheit |

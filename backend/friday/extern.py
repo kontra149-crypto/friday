@@ -68,7 +68,7 @@ def lies_ics(daten: bytes, tage: int, jetzt: datetime | None = None) -> list[dic
 
     jetzt = jetzt or datetime.now()
     aus = []
-    for t in recurring_ical_events.of(icalendar.Calendar.from_ical(daten)).between(jetzt - timedelta(hours=1), jetzt + timedelta(days=tage)):
+    for t in recurring_ical_events.of(icalendar.Calendar.from_ical(daten)).between(min(jetzt - timedelta(hours=1), jetzt.replace(hour=0, minute=0, second=0, microsecond=0)), jetzt + timedelta(days=tage)):
         start = t["DTSTART"].dt
         ganz = isinstance(start, date) and not isinstance(start, datetime)
         if ganz:

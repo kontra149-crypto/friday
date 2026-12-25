@@ -264,6 +264,9 @@ class Assistent(Begleiter):
                 daten = [{"id": i, "name": name, "faellig": f} for i, name, f in db.timer()[:8]]
             elif was == "routinen":
                 daten = [{"id": r["id"], "name": r["name"]} for r in self.d.routinen.alle()[:12]]
+            elif was == "tag":                   # alles mit Uhrzeit für „Mein Tag“
+                daten = {"timer": [{"id": i, "name": name, "faellig": f} for i, name, f in db.timer()[:20]],
+                         "routinen": [{"id": r["id"], "name": r["name"], "zeit": r["zeit"], "tage": r["tage"]} for r in self.d.routinen.alle() if r["zeit"]][:40]}
             elif was == "laufwerke":
                 daten = await asyncio.to_thread(laufwerke)
             elif was == "nachrichten":

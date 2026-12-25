@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.12 – 25.12.2026
+
+- Neu: „Mein Tag“. Der Lichtring um Friday ist jetzt eine Uhr mit Terminen, Timern, Erinnerungen, Routinen und Regen. Drehen zeigt die nächsten Tage, ein Klick öffnet einen Eintrag
+- Neu: Läuft ein Auftrag oder eine Recherche, zeigt der Ring dein Team bei der Arbeit und danach wieder deinen Tag
+- Die Zentrale zeigt die Kacheln wieder in Spalten, der doppelte Orbit ist weg
+
 ## 0.4.11 – 25.12.2026
 
 - Friday liest keine Bindestriche, Aufzählungszeichen und Internetadressen mehr vor, aus „10–12 Uhr“ wird „zehn bis zwölf Uhr“
