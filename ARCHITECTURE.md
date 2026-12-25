@@ -88,6 +88,7 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 - Ein Lidschlag für beide Augen (83, 9 und 159 ms), unregelmäßig, beim Sprechen lieber in Pausen. Die Augen erfassen den Mauszeiger zuerst, der Kopf folgt gedämpft. Die Ringe hängen an keinem von beiden.
 - **Kopf und Mimik beim Sprechen** (`gesten()` in `laute.js`): Die Satzmelodie hebt Kinn und Brauen, die kräftigsten Silben bekommen abwechselnd Nicken, Kinnheben oder Kopfwendung, die Augen springen klein umher. Kanäle ab `LANGSAM` klingen nach dem Satz über rund eine Sekunde aus (`Sprache` in `mimik.js`).
 - **Zwischen den Sätzen** (`Leben` in `mimik.js`): kaum merkliches Schweben, alle 7 bis 18 Sekunden eine kleine Regung, beim Zuhören ab und zu ein Nicken. Im Schlaf und bei „Bewegung aus“ steht alles.
+- **Freude**: `gesichtBild.freue(Stärke, Sekunden)` lässt sie lächeln, ab 0,6 mit Zähnen, `fuehleMit()` nimmt das Lächeln zurück. Auslöser stehen in `friday-bridge.js` (`regung()`), beim Sprechen kommt der Kanal `freude` aus dem Text. Ein Lippenschluss geht immer vor.
 - `lidHaut()` formt das geschlossene Lid als Rundung über dem Augapfel.
 - `cfg.gesicht==='klassisch'` zeichnet den Mund von 0.4.x mit denselben Lauten.
 

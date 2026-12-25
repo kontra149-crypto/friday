@@ -37,7 +37,7 @@ test('Ausrichtung am Ton findet Silben und Pause',()=>{
 test('Nur Pegel: dezenter Kiefer, keine erfundenen Laute',()=>{const pcm=ton([[.3,.5,140],[.2,.002,140],[.3,.5,140]]),x=L.rechne({pcm,sr:16000,dauer:.8});eq.equal(x.art,'pegel');let g=0,r=0;for(let t=0;t<.8;t+=.01){g=Math.max(g,bei(x,t,'spalt'));r=Math.max(r,bei(x,t,'rund'))}eq.ok(g>1&&g<9);eq.ok(r<.2)})
 test('Gruß lächelt, Meldung bleibt ruhig, Frage hebt die Brauen',()=>{
  const spitze=(t,k)=>{const x=baue(t);let m=0;for(let u=-.2;u<x.dauer+.4;u+=.01)m=Math.max(m,bei(x,u,k));return m}
- eq.ok(spitze('Guten Abend, Boss.','grinsen')>.7);eq.ok(spitze('Der Speicher ist fast voll.','grinsen')<.02);eq.ok(spitze('Der Download hat einen Fehler gemeldet.','ernst')>.25)
+ eq.ok(spitze('Guten Abend, Boss.','freude')>.5&&spitze('Guten Abend, Boss.','grinsen')>.2);eq.ok(spitze('Der Speicher ist fast voll.','grinsen')<.02);eq.ok(spitze('Der Download hat einen Fehler gemeldet.','ernst')>.25)
  eq.ok(spitze('Was kann ich heute für dich tun?','frage')>.9);eq.equal(spitze('Das ist fertig.','frage'),0)
 })
 test('Jede Äußerung bekommt eigene Kurven',()=>{const a=L.rechne({text:'Alles klar, das mache ich gern für dich.',salz:1}),b=L.rechne({text:'Alles klar, das mache ich gern für dich.',salz:2});eq.notDeepEqual([...a.k],[...b.k]);eq.equal(a.art,'stumm')})

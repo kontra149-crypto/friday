@@ -5,7 +5,7 @@ function lauteModul(){
 'use strict'
 const RATE=200,VOR=.3,NACH=.6
 const KANAL=['kiefer','rundWeich','breitWeich','druck','spalt','hoehe','betont','kraft','reibung','fv','spitze','ruecken','vorschub','rund','breit','zahn',
- 'traegSpalt','rundOben','rundUnten','kontakt','kieferMasse','kieferWange','wange','kinn','laut','atem','grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage']
+ 'traegSpalt','rundOben','rundUnten','kontakt','kieferMasse','kieferWange','wange','kinn','laut','atem','grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage','freude']
 const N=KANAL.length,IX=Object.fromEntries(KANAL.map((k,i)=>[k,i])),LANGSAM=IX.grinsen
 
 // ---- Laute. g Lippenspalt, r Rundung, w Breite: [Ziel, Durchsetzung]. z Zahnanteil, t Zungenspitze, d Zungenrücken, ms übliche Dauer
@@ -192,7 +192,7 @@ function richteAus(text,mk){
 
 // ---- Kurven
 function zufall(text,salz=0){let h=2166136261^salz;for(const c of String(text))h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const GRUSS=/\b(?:hallo|hi|hey|guten (?:morgen|tag|abend)|willkommen|schön, dass|freut mich|gute nacht|bis (?:bald|später|morgen)|tschüss)\b/gi,FROH=/\b(?:gern(?:e)?|danke|super|prima|perfekt|klasse|glückwunsch|geschafft|bereit|viel spaß|freue)\b/gi,ERNST=/\b(?:fehler|leider|warnung|achtung|vorsicht|unwetter|nicht möglich|geht nicht|kann ich nicht|abgelehnt|gefahr|unwiderruflich|löschen)\b/i
+const GRUSS=/\b(?:hallo|hi|hey|guten (?:morgen|tag|abend)|willkommen|schön, (?:dass|dich)|freut mich|gute nacht|bis (?:bald|später|morgen)|tschüss)\b/gi,FROH=/\b(?:gern(?:e)?|danke|super|prima|perfekt|klasse|glückwunsch|geschafft|bereit|viel spaß|freue|freut|toll|wunderbar|großartig|herzlich|lustig|haha|witzig|gut gemacht|läuft)\b/gi,ERNST=/\b(?:fehler|leider|warnung|achtung|vorsicht|unwetter|nicht möglich|geht nicht|kann ich nicht|abgelehnt|gefahr|unwiderruflich|löschen)\b/i
 /** laute: [{l,von,bis,wort,pause}], dauer in Sekunden, mk: Merkmale oder null. art: zeiten | ton | pegel */
 function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  const n=Math.ceil((VOR+dauer+NACH)*RATE)+1,dt=1/RATE,K=new Float32Array(n*N),c=()=>new Float32Array(n),T=i=>i*dt-VOR,I=t=>Math.min(n-1,Math.max(0,Math.round((t+VOR)*RATE)))
@@ -253,7 +253,7 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  return {k:K,n,N,rate:RATE,vor:VOR,dauer,art,laute:reihe.map(({l,von,bis,wort,zuVon,zuBis})=>({l,von,bis,wort,zuVon,zuBis})),pausen:pausen.map(p=>[p.von,p.bis])}
 }
 function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,glatt}){
- const M=Object.fromEntries(['grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage'].map(k=>[k,c()])),r=zufall(text,salz)
+ const M=Object.fromEntries(['grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage','freude'].map(k=>[k,c()])),r=zufall(text,salz)
  const add=(k,m,a,b,d,e)=>{for(let i=I(a);i<=I(e);i++)M[k][i]+=m*(quint(T(i),a,b)-quint(T(i),d,e))}
  const zeitVon=pos=>{const w=worte.findIndex(w=>pos>=w.a&&pos<w.b),x=laute.filter(l=>l.wort===w);return x.length?[x[0].von,x.at(-1).bis]:null}
  const sprich=laute.filter(x=>x.l!=='_');if(!sprich.length)return M
@@ -261,9 +261,9 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
  // Phrasen zwischen den Pausen
  const ph=[];let a=start;for(const p of pausen){if(p.von>a)ph.push([a,p.von]);a=p.bis}if(ende>a)ph.push([a,ende])
  if(!ernst)for(const [re,st] of [[GRUSS,1],[FROH,.62]]){for(const m of text.matchAll(re)){const z=zeitVon(m.index);if(!z)continue;const [v,b]=z
-  add('grinsen',.95*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
+  add('freude',.62*st,v-.14,v+.34,b+.35,b+1.7);add('grinsen',.34*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
  if(ernst){add('ernst',.36,start-.15,start+.3,ende,ende+.45);add('nicken',.008,start,start+.4,ende,ende+.5)}
- else add('waerme',.26,start-.2,start+.35,ende+.7,ende+2.1)
+ else{if(/!\s*$/.test(text))add('freude',.42,ende-.45,ende+.05,ende+.6,ende+2);add('waerme',.3,start-.2,start+.35,ende+.7,ende+2.1)}
  // Jede Phrase hat eine kleine eigene Haltung
  let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{seite=-seite;const d=b-v;if(d<.35)return;const g=.55+.45*r()
   add('drehen',seite*.046*g,v-.08,v+Math.min(.85,d*.6),b-.05,b+.6);add('neigen',-seite*(.014+.022*r())*g,v+.05,v+.95,b,b+.85);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})

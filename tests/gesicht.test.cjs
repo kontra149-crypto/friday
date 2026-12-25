@@ -11,7 +11,7 @@ test('Nach ausgelassenen Bildern gilt sofort die aktuelle Stelle, nichts wird na
  const x=baue('Alle Systeme sind online.'),G=M.gesicht(zz(2)),H=M.gesicht(zz(2));for(let t=-.2;t<.4;t+=1/120){G.bild(1/120,{id:1,kurven:x,t},RUHE);H.bild(1/120,{id:1,kurven:x,t},RUHE)}
  for(let t=.4;t<1;t+=1/120)H.bild(1/120,{id:1,kurven:x,t},RUHE);G.bild(.6,{id:1,kurven:x,t:1},RUHE);H.bild(1/120,{id:1,kurven:x,t:1},RUHE);eq.ok(Math.abs(G.mund.spalt-H.mund.spalt)<.02)
 })
-test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Guten Abend'),G=M.gesicht(zz(3));for(let t=-.2;t<.35;t+=1/60)G.bild(1/60,{id:1,kurven:x,t},RUHE);const v=G.mund.spalt;for(let i=0;i<40;i++)G.bild(1/60,{id:1,kurven:x,t:.35},RUHE);eq.ok(Math.abs(G.mund.spalt-L.lies(x,.35,new Float32Array(L.N))[IX.spalt])<1e-3&&Math.abs(v-G.mund.spalt)<1.5)})
+test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Unter Palmen'),G=M.gesicht(zz(3));for(let t=-.2;t<.35;t+=1/60)G.bild(1/60,{id:1,kurven:x,t},RUHE);const v=G.mund.spalt;for(let i=0;i<40;i++)G.bild(1/60,{id:1,kurven:x,t:.35},RUHE);eq.ok(Math.abs(G.mund.spalt-L.lies(x,.35,new Float32Array(L.N))[IX.spalt])<1e-3&&Math.abs(v-G.mund.spalt)<1.5)})
 test('Abbruch: der Mund geht weich in Ruhe, ohne Sprung',()=>{const x=baue('Aaaaah ja'),G=M.gesicht(zz(4));for(let t=-.2;t<.3;t+=1/120)G.bild(1/120,{id:1,kurven:x,t},RUHE);let v=G.mund.spalt;eq.ok(v>5);for(let i=0;i<90;i++){G.bild(1/120,null,RUHE);eq.ok(Math.abs(G.mund.spalt-v)<1.2);v=G.mund.spalt}eq.ok(v<.1)})
 test('Zwei Antworten direkt hintereinander: kein Sprung, Lippenschluss bleibt dicht',()=>{
  const a=baue('Ja aaa'),b=baue('Boss mama'),G=M.gesicht(zz(5));let v=0;for(let t=-.2;t<.3;t+=1/120){G.bild(1/120,{id:1,kurven:a,t},RUHE);v=G.mund.spalt}
@@ -48,6 +48,16 @@ test('Nach dem Satz klingt das Lächeln aus, statt wegzufallen, und das Gesicht 
 test('In Ruhe schwebt der Kopf nur minimal, Zuhören nickt ab und zu, bei „Bewegung aus“ und im Schlaf steht er',()=>{
  const spanne=(st,opt={})=>{const G=M.gesicht(zz(41));let a=9,b=-9,l=0;for(let i=0;i<60*150;i++){G.bild(1/60,null,{...RUHE,...st},opt);if(i>300){a=Math.min(a,G.pose.nicken);b=Math.max(b,G.pose.nicken)}l=Math.max(l,G.mund.laecheln)}return [b-a,l]}
  const [r,l]=spanne({});eq.ok(r>.002&&r<.02,'Ruhe '+r);eq.ok(l>.2,'ein kleines Lächeln zwischendurch: '+l);eq.ok(spanne({zuhoeren:1})[0]>.018);eq.ok(spanne({},{ruhig:true})[0]<1e-6);eq.ok(spanne({schlaf:1})[0]<.001)
+})
+test('Freude: ein Lächeln kommt zügig, zeigt Zähne, vergeht langsam und weicht dem Lippenschluss',()=>{
+ const G=M.gesicht(zz(51)),w=[];G.leben.naechste=1e9;G.freue(1,2);for(let i=0;i<120*6;i++){G.bild(1/120,null,RUHE);w.push([G.uniform[8],G.mund.spalt,G.mund.zahn])}
+ const spitze=Math.max(...w.map(x=>x[0]));eq.ok(spitze>.7&&spitze<=1.08,''+spitze);eq.ok(w[96][0]>.6,'nach 0,8 s '+w[96][0]);eq.ok(w[96][1]>5&&w[96][2]>.8);eq.ok(w.at(-1)[0]<.02&&w.at(-1)[1]<.05)
+ for(let i=1;i<w.length;i++)eq.ok(Math.abs(w[i][0]-w[i-1][0])*120<4.5,'Sprung');const an=w.findIndex(x=>x[0]>.35),ab=w.length-[...w].reverse().findIndex(x=>x[0]>.35);eq.ok(ab-an>200)
+ const x=baue('mama mama mama mama'),H=M.gesicht(zz(52));H.freue(1,5);for(let i=0;i<=(x.dauer+.2)*120;i++){const t=-.2+i/120;H.bild(1/120,{id:1,kurven:x,t},RUHE);for(const l of x.laute)if(l.zuVon&&t>l.zuVon+.004&&t<l.zuBis-.004)eq.ok(H.mund.spalt<.6,'m bleibt zu: '+H.mund.spalt)}
+})
+test('Gruß und Dank lächeln, schlechte Nachrichten und Mitgefühl nicht',()=>{
+ const hoch=(text,vor)=>{const x=L.rechne({text,salz:2}),G=M.gesicht(zz(53));G.leben.naechste=1e9;vor?.(G);let m=0;lauf(G,x,x.dauer,60,()=>{m=Math.max(m,G.uniform[8])});return m}
+ eq.ok(hoch('Hallo! Schön, dass du da bist!')>.55);eq.ok(hoch('Gern, das freut mich.')>.45);eq.ok(hoch('Es ist drei Uhr.')<.45);eq.ok(hoch('Leider ist ein Fehler aufgetreten.')<.12);eq.ok(hoch('Hallo, schön dich zu sehen.',G=>G.fuehleMit(9))<.35)
 })
 test('Mundöffnung läuft weich aus, statt am Anschlag stehen zu bleiben',()=>{const x=baue('Aaaaah ja'),v=[];for(let i=0;i<x.n;i++)v.push(x.k[i*x.N+IX.kiefer]);const m=Math.max(...v);eq.ok(m<1.37);eq.ok(v.filter(k=>k===m).length<4)})
 
