@@ -80,7 +80,7 @@ const satzpause=t=>/[?!]["“]?\s*$/.test(t)?.3:/[.:;…]["“]?\s*$/.test(t)?.2
 window.addEventListener('load',()=>{
  const alt=faceUpdate,G=window.gesichtBild=mimik.gesicht();let ernst=0
  const g=x=>x>0?Math.min(1,x):0 // auch NaN wird 0: Das Gesicht kann nie über seine Grenzen gezogen werden
- const stimmung=()=>({laecheln:(.1+.6*g(smile))*(1-g(alertness)),brauen:g(.34*listeningFace-.1*thinkingFace),ernst:g(.5*alertness+.16*thinkingFace),zuhoeren:g(listeningFace),schlaf:g(eyelid)})
+ const stimmung=()=>({laecheln:.56*g(smile),brauen:g(.34*listeningFace-.1*thinkingFace),ernst:g(.5*alertness+.16*thinkingFace),zuhoeren:g(listeningFace),schlaf:g(eyelid)})
  G.bild(0,null,{laecheln:0,brauen:0,ernst:0,zuhoeren:0,schlaf:0})
  faceUpdate=function(dt,t){
   alt(dt,t);G.bild(dt,sprachTon.lage(),stimmung())
