@@ -50,3 +50,6 @@ test('FPS-Messung rechnet aus echten Bildabständen',()=>{
  eq.equal(m.w.werte([1,2]),null);eq.equal(m.w.werte([5,5,5,5]),null);eq.equal(m.w.takt(reihe(200,1000/143.9)),144);eq.equal(m.w.takt(reihe(50,1000/59.94)),60);eq.equal(m.w.takt(reihe(50,100)),10);eq.equal(m.w.takt([]),0)
  eq.match(m.w.urteil([{fps:119},{fps:118}],120),/voll flüssig/);eq.match(m.w.urteil([{fps:119},{fps:95}],120),/kleinen Einbrüchen/);eq.match(m.w.urteil([{fps:40}],120),/langsamer/);eq.match(m.w.urteil([{fps:9}],60),/Zu langsam/)
 })
+test('CPU-Kurve: Der Zeitgeber ruft die erweiterte Messung auf, nicht die ursprüngliche',()=>{
+ const erweitert=[...q.matchAll(/(?:^|[;{])(\w+)=(?:async )?function\(/gm)].map(x=>x[1]);eq.ok(erweitert.includes('metrics'));for(const n of erweitert)eq.ok(!seite.includes('setInterval('+n+',')&&!seite.includes('requestAnimationFrame('+n+')'),n)
+})

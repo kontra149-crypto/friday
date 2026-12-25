@@ -385,7 +385,7 @@ const GRENZE=[90,85,75,65]
 function zeigeGrad(){const t=data.temps||[];for(let i=0;i<3;i++){const e=$('#t'+i);e.textContent=t[i]==null?'–':t[i]+' °C';e.toggleAttribute('data-heiss',t[i]>=GRENZE[i]);e.title=t[i]==null?'Kein Messwert':['Prozessor','Grafikkarte','Arbeitsspeicher'][i]+', Temperatur'}
  const e=$('#temp'),k=data.platte!=null?'p'+data.platte:data.windows&&!data.fuehler&&t[0]==null?'neu':'';if(e.dataset.k===k)return;e.dataset.k=k;e.toggleAttribute('data-heiss',data.platte>=GRENZE[3])
  if(k==='neu')e.innerHTML='<button class=gradneu onclick="event.stopPropagation();settings(\'konten\',\'temperatur\')">Temperaturen einrichten</button>';else e.textContent=data.platte!=null?'Festplatte '+data.platte+' °C':''}
-metrics();setInterval(metrics,4500)
+metrics();setInterval(()=>metrics(),4500) // über den Namen, sonst bekäme bewegung.js die Messwerte nie zu sehen
 function systemInfo(){panel('Systemstatus','<p>'+esc(data.source)+'</p><p>'+esc(data.cpu||'Im Desktop-Paket liest F.R.I.D.A.Y. die verfügbaren Sensoren aus.')+'</p><p>'+esc(data.gpu||'')+'</p><p>'+(['CPU','GPU','RAM'].map((k,i)=>k+' '+(data.temps?.[i]??'–')+' °C').join(' · ')+' · Festplatte '+(data.platte??'–')+' °C').replace(/– °C/g,'–')+'</p><p>'+['CPU','GPU','RAM'].map((k,i)=>k+' '+(data.values[i]??'–')+' %').join(' · ')+'</p>')}
 $('#files').onchange=e=>{if(e.target.files.length){library=[...e.target.files];index=0;loadSong()}}
 function loadSong(){if(!library.length)return $('#files').click();if(url)URL.revokeObjectURL(url);let f=library[index];player.src=url=URL.createObjectURL(f);$('#track').textContent=f.name;player.play().catch(()=>notify('Dieses Audioformat ist nicht verfügbar.'))}

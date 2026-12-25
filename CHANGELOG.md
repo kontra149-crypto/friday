@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.18 – 25.12.2026
+
+- Behoben: Die CPU-Kurve in der Kachel System war nie zu sehen
+
 ## 0.4.17 – 25.12.2026
 
 - Mitlesen: Der gesprochene Satz ist nur noch heller, nicht mehr dicker. Der Text springt dadurch nicht mehr um
