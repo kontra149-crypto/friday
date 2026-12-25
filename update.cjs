@@ -31,7 +31,7 @@ module.exports=(getWindow,vorEnde)=>{
   const x=lade();if(!x)return melde('aus','Es ist noch keine Update-Quelle eingetragen.')
   try{await x.checkForUpdates()}catch{} // der Fehler kommt über das Ereignis „error“
  }
- app.whenReady().then(()=>{const los=()=>{if(app.isPackaged&&lies().auto)suche()};setTimeout(los,20000).unref?.();setInterval(los,6*36e5).unref?.()})
+ app.whenReady().then(()=>{const los=()=>{if(app.isPackaged&&lies().auto)suche()};setTimeout(los,20000).unref?.();setInterval(los,36e5).unref?.()})
  ipcMain.handle('update',async(e,op,wert)=>{
   if(e.sender!==getWindow()?.webContents)return {error:'Zugriff verweigert.'}
   if(op==='auto'||op==='quelle'){

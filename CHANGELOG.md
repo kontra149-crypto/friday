@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.13 – 25.12.2026
+
+- In den Einstellungen stehen die Namen der Bereiche wieder links, auch wenn das Fenster schmal ist
+- Der Schalter für automatische Updates erklärt, was er tut. Eingeschaltet sucht Friday jetzt stündlich
+
 ## 0.4.12 – 25.12.2026
 
 - Neu: „Mein Tag“. Der Lichtring um Friday ist jetzt eine Uhr mit Terminen, Timern, Erinnerungen, Routinen und Regen. Drehen zeigt die nächsten Tage, ein Klick öffnet einen Eintrag

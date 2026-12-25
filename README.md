@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.12
+# F.R.I.D.A.Y. 0.4.13
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.12.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.13.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -102,7 +102,7 @@ Adressen mit https gehen auch, den Zugang trägst du als `Authorization=Bearer �
 ## Automatische Updates
 
 Updates kommen aus den Releases des GitHub-Projekts. In einer Fassung, die GitHub gebaut hat, steckt die Quelle schon. Sonst: Zahnrad → Allgemein →
-Update-Quelle `name/projekt`. Friday sucht alle sechs Stunden, lädt im Hintergrund und installiert beim Beenden.
+Update-Quelle `name/projekt`. Friday sucht jede Stunde, lädt im Hintergrund und installiert beim Beenden.
 
 Neue Version veröffentlichen: `version` in `package.json` und `backend/friday/__init__.py` erhöhen und auf `main` hochladen. GitHub testet, baut und
 veröffentlicht den Installer selbst (`.github/workflows/release.yml`). Selbst bauen geht mit `Installer bauen.cmd`.

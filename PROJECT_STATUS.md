@@ -1,4 +1,4 @@
-# Projektstand 24.12.2026, Version 0.4.12
+# Projektstand 24.12.2026, Version 0.4.13
 
 ## Nachweislich funktionsfähig
 
