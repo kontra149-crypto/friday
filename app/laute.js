@@ -10,23 +10,23 @@ const N=KANAL.length,IX=Object.fromEntries(KANAL.map((k,i)=>[k,i]))
 
 // ---- Laute. g Lippenspalt, r Rundung, w Breite: [Ziel, Durchsetzung]. z Zahnanteil, t Zungenspitze, d Zungenrücken, ms übliche Dauer
 const L={
- a:{g:[14.5,1],r:[.03,.6],w:[.22,.6],z:.82,ms:75,ak:'a'},A:{g:[18.5,1.15],r:[.04,.7],w:[.2,.6],z:.85,ms:125,ak:'a'},
- E:{g:[11,1],r:[0,.6],w:[.5,.9],z:.95,ms:75,ak:'e'},e:{g:[8.4,1.05],r:[0,.8],w:[.78,1.1],z:1,ms:110,ak:'i'},
- '@':{g:[6.4,.5],r:[.06,.2],w:[.17,.3],z:.72,ms:48,ak:'e'},'6':{g:[9.4,.65],r:[.05,.25],w:[.15,.3],z:.78,ms:62,ak:'a'},
- I:{g:[7.4,1],r:[0,.7],w:[.62,1],z:1,ms:60,ak:'i'},i:{g:[6.9,1.1],r:[0,.9],w:[.9,1.3],z:1,ms:100,ak:'i'},
- O:{g:[13.5,1],r:[.78,1.5],w:[0,.8],z:.34,ms:75,ak:'o'},o:{g:[11,1.1],r:[1,1.8],w:[0,.9],z:.25,ms:115,ak:'o'},
- U:{g:[8.2,1],r:[.86,1.6],w:[0,.9],z:.17,ms:60,ak:'u'},u:{g:[7,1.15],r:[1.06,2],w:[0,1],z:.11,ms:105,ak:'u'},
- Y:{g:[7,1],r:[.82,1.6],w:[.08,.7],z:.3,ms:60,ak:'i',d:.4},y:{g:[6.2,1.1],r:[1,1.9],w:[.05,.8],z:.24,ms:100,ak:'i',d:.45},
- 9:{g:[11,1],r:[.7,1.4],w:[.06,.6],z:.42,ms:75,ak:'e',d:.2},2:{g:[8.6,1.05],r:[.94,1.8],w:[.03,.7],z:.3,ms:110,ak:'e',d:.25},
+ a:{g:[19,1.15],r:[.03,.6],w:[.22,.6],z:.82,ms:75,ak:'a'},A:{g:[23,1.3],r:[.04,.7],w:[.2,.6],z:.85,ms:125,ak:'a'},
+ E:{g:[14,1.15],r:[0,.6],w:[.5,.9],z:.95,ms:75,ak:'e'},e:{g:[9.2,1.1],r:[0,.8],w:[.78,1.1],z:1,ms:110,ak:'i'},
+ '@':{g:[6,0.5],r:[.06,.2],w:[.17,.3],z:.72,ms:48,ak:'e'},'6':{g:[10.5,0.7],r:[.05,.25],w:[.15,.3],z:.78,ms:62,ak:'a'},
+ I:{g:[8,1],r:[0,.7],w:[.62,1],z:1,ms:60,ak:'i'},i:{g:[7.2,1.1],r:[0,.9],w:[.9,1.3],z:1,ms:100,ak:'i'},
+ O:{g:[16.5,1.15],r:[.78,1.5],w:[0,.8],z:.34,ms:75,ak:'o'},o:{g:[12.5,1.2],r:[1,1.8],w:[0,.9],z:.25,ms:115,ak:'o'},
+ U:{g:[8.6,1.05],r:[.86,1.6],w:[0,.9],z:.17,ms:60,ak:'u'},u:{g:[7,1.15],r:[1.06,2],w:[0,1],z:.11,ms:105,ak:'u'},
+ Y:{g:[7.4,1],r:[.82,1.6],w:[.08,.7],z:.3,ms:60,ak:'i',d:.4},y:{g:[6.4,1.1],r:[1,1.9],w:[.05,.8],z:.24,ms:100,ak:'i',d:.45},
+ 9:{g:[13,1.1],r:[.7,1.4],w:[.06,.6],z:.42,ms:75,ak:'e',d:.2},2:{g:[9.6,1.1],r:[.94,1.8],w:[.03,.7],z:.3,ms:110,ak:'e',d:.25},
  p:{zu:1,g:[4.5,.55],r:[.1,.2],w:[0,.2],z:.3,ms:78,ak:'stop'},b:{zu:1,g:[4.8,.55],r:[.1,.2],w:[0,.2],z:.3,ms:62,ak:'stimm'},m:{zu:1,g:[4.8,.55],r:[.1,.2],w:[0,.2],z:.3,ms:72,ak:'nasal'},
  f:{fv:1,g:[3.5,3.2],r:[.1,.4],w:[.18,.6],z:1,ms:88,ak:'f'},v:{fv:1,g:[3.7,2.8],r:[.1,.4],w:[.18,.5],z:1,ms:60,ak:'v'},
- t:{g:[4.2,.85],r:[0,.12],w:[.24,.35],z:.85,t:.95,ms:62,ak:'stop'},d:{g:[4.6,.75],r:[0,.12],w:[.22,.3],z:.82,t:.9,ms:48,ak:'stimm'},
- n:{g:[4.4,.6],r:[.02,.12],w:[.12,.25],z:.6,t:.78,ms:58,ak:'nasal'},l:{g:[6.8,.75],r:[0,.15],w:[.24,.35],z:.76,t:1,ms:54,ak:'liquid'},
- s:{g:[3.5,2.2],r:[.02,.5],w:[.42,.9],z:1,t:.5,d:.3,ms:88,ak:'zisch'},z:{g:[3.7,2],r:[.02,.5],w:[.4,.8],z:1,t:.5,d:.3,ms:66,ak:'zisch'},
- S:{g:[5,1.8],r:[.6,1.7],w:[0,.7],z:.9,t:.3,d:.35,ms:92,ak:'sch'},C:{g:[5,1.2],r:[.06,.4],w:[.34,.7],z:.88,d:.7,ms:78,ak:'sch'},
- x:{g:[7,.5],r:[.05,.15],w:[.05,.15],z:.6,d:.75,ms:76,ak:'h'},k:{g:[6,.4],r:[0,.08],w:[.1,.12],z:.6,d:.85,ms:68,ak:'stop'},g:{g:[6.2,.35],r:[0,.08],w:[.1,.12],z:.6,d:.8,ms:52,ak:'stimm'},
- N:{g:[5.6,.4],r:[0,.08],w:[.1,.12],z:.55,d:.85,ms:66,ak:'nasal'},r:{g:[6.8,.35],r:[.04,.1],w:[.08,.12],z:.6,d:.5,ms:50,ak:'liquid'},
- h:{g:[6.5,.15],r:[0,.03],w:[0,.03],z:.4,ms:46,ak:'h'},j:{g:[5.4,.8],r:[0,.4],w:[.62,.8],z:.95,d:.6,ms:50,ak:'i'},
+ t:{g:[3.4,1.15],r:[0,.12],w:[.24,.35],z:.85,t:.95,ms:62,ak:'stop'},d:{g:[3.7,1.05],r:[0,.12],w:[.22,.3],z:.82,t:.9,ms:48,ak:'stimm'},
+ n:{g:[3.5,0.95],r:[.02,.12],w:[.12,.25],z:.6,t:.78,ms:58,ak:'nasal'},l:{g:[5,0.9],r:[0,.15],w:[.24,.35],z:.76,t:1,ms:54,ak:'liquid'},
+ s:{g:[2.7,2.2],r:[.02,.5],w:[.42,.9],z:1,t:.5,d:.3,ms:88,ak:'zisch'},z:{g:[2.9,2],r:[.02,.5],w:[.4,.8],z:1,t:.5,d:.3,ms:66,ak:'zisch'},
+ S:{g:[4.4,1.8],r:[.6,1.7],w:[0,.7],z:.9,t:.3,d:.35,ms:92,ak:'sch'},C:{g:[4.2,1.3],r:[.06,.4],w:[.34,.7],z:.88,d:.7,ms:78,ak:'sch'},
+ x:{g:[6,0.55],r:[.05,.15],w:[.05,.15],z:.6,d:.75,ms:76,ak:'h'},k:{g:[4.8,0.6],r:[0,.08],w:[.1,.12],z:.6,d:.85,ms:68,ak:'stop'},g:{g:[5,0.55],r:[0,.08],w:[.1,.12],z:.6,d:.8,ms:52,ak:'stimm'},
+ N:{g:[4.4,0.6],r:[0,.08],w:[.1,.12],z:.55,d:.85,ms:66,ak:'nasal'},r:{g:[5.6,0.45],r:[.04,.1],w:[.08,.12],z:.6,d:.5,ms:50,ak:'liquid'},
+ h:{g:[6.5,.15],r:[0,.03],w:[0,.03],z:.4,ms:46,ak:'h'},j:{g:[4.8,0.9],r:[0,.4],w:[.62,.8],z:.95,d:.6,ms:50,ak:'i'},
  _:{g:[0,1],r:[.03,.5],w:[0,.5],z:.15,ms:0,ak:'_'}}
 const VOKAL=/[aeiouäöüy]/,LANG={a:'A',e:'e',i:'i',o:'o',u:'u','ä':'E','ö':'2','ü':'y',y:'y'},KURZ={a:'a',e:'E',i:'I',o:'O',u:'U','ä':'E','ö':'9','ü':'Y',y:'Y'}
 const KURZWORT=new Set('an am ab in im ist hat das was mit bin um es ob von vom zum zur hab bis des man wen den dem der wer her er ihn hin ich mich dich sich noch doch auch nicht und uns plus weg'.split(' ')),LANGCH=/^(?:nach|hoch|buch|such|tuch|besuch|versuch|sprach|gesprach|spräch)/
@@ -206,15 +206,18 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  }else for(const x of laute)if(x.l!=='_')for(let i=I(x.von);i<=I(x.bis);i++)laut[i]=VOKAL.test(x.l.toLowerCase())?.55:.35
  function glatt(a,b,s){const r=Math.max(1,Math.round(s*RATE*2.6)),g=[];let q=0;for(let k=-r;k<=r;k++){const w=Math.exp(-.5*(k*dt/s)**2);g.push(w);q+=w}for(let i=0;i<n;i++){let v=0;for(let k=-r;k<=r;k++)v+=g[k+r]*a[Math.min(n-1,Math.max(0,i+k))];b[i]=v/q}return b}
  // Zielwerte: jeder Laut zieht nach seiner Durchsetzung, die Nachbarn füllen den Rest. Rundung greift weit voraus
- const KAN={g:[.075,.075,.10],r:[.17,.12,.3],w:[.11,.09,.3],z:[.07,.07,.3],t:[.05,.05,.5],d:[.08,.08,.5]},s={},g={}
+ const lautOben=mk?Math.max(.08,Float32Array.from(laut).sort()[Math.floor(n*.93)]):1
+ const KAN={g:[.058,.066,.08],r:[.17,.12,.3],w:[.11,.09,.3],z:[.07,.07,.3],t:[.05,.05,.5],d:[.08,.08,.5]},s={},g={}
  for(const k in KAN){s[k]=c();g[k]=c().fill(KAN[k][2])}
  const pausen=[];const reihe=laute.filter(x=>x.bis>x.von)
  const mitRuhe=[{l:'_',von:-9,bis:reihe[0]?.von??0},...reihe,{l:'_',von:reihe.at(-1)?.bis??0,bis:dauer+9}]
+ const stark=x=>{ // 0,62 flüchtig bis 1,12 betont
+  const d=x.bis-x.von;let l=.5;if(mk){let m=0;for(let i=I(x.von);i<=I(x.bis);i++)m=Math.max(m,laut[i]);l=sat(m/lautOben)}return .62+.26*weich((d-.04)/.1)+.24*l*l}
  for(const x of mitRuhe){
   const q=L[x.l];if(x.l==='_'&&x.bis-x.von>.28&&x.von>0&&x.bis<dauer)pausen.push(x)
   const setze=(k,ziel,macht)=>{const [vor,nach]=KAN[k],a=x.von,b=x.bis;for(let i=I(a-vor);i<=I(b+nach);i++){const t=T(i),w=macht*Math.min(weich((t-a+vor)/vor),weich((b+nach-t)/nach));s[k][i]+=w*ziel;g[k][i]+=w}}
   const kurz=x.l==='_'?Math.min(1,(x.bis-x.von)/.12):1
-  setze('g',q.g[0],q.g[1]*kurz);setze('r',q.r[0],q.r[1]*kurz);setze('w',q.w[0],q.w[1]*kurz);setze('z',q.z,q.fv?3:1);if(x.l!=='_'){setze('t',q.t||0,q.t?1.6:.5);setze('d',q.d||0,q.d?1.2:.4)}
+  const vokal=/[aAEeIiOoUuYy92@6]/.test(x.l)?stark(x):1;setze('g',q.g[0]*vokal,q.g[1]*kurz);setze('r',q.r[0],q.r[1]*kurz);setze('w',q.w[0],q.w[1]*kurz);setze('z',q.z,q.fv?3:1);if(x.l!=='_'){setze('t',q.t||0,q.t?1.6:.5);setze('d',q.d||0,q.d?1.2:.4)}
  }
  for(const k in KAN){const roh=c();for(let i=0;i<n;i++)roh[i]=s[k][i]/g[k][i];glatt(roh,s[k],{g:.017,r:.036,w:.03,z:.03,t:.014,d:.03}[k])}
  // Kraft, Lippenschluss, F und W
@@ -233,12 +236,12 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  const feder=w=>{let p=0,v=0;return z=>{const e=Math.exp(-w*dt),d=p-z,q=v+w*d;p=z+(d+q*dt)*e;v=(v-w*q*dt)*e;return p}}
  const fS=feder(68),fO=feder(91),fU=feder(55),fK=feder(72),fM=feder(48),fW=feder(33);let kiefer=0,rw=0,bw=0,druck=0,zahn=0,sp=0,ru=0,vo=0,wange=0,kinn=0
  for(let i=0;i<n;i++){
-  const spaeter=Math.min(n-1,i+Math.round(.042*RATE)),voll=.80+.2*(mk?.35*laut[i]+.65*kraft[i]:.6)-.09*reib[i]
+  const spaeter=Math.min(n-1,i+Math.round(.042*RATE)),voll=.90+.1*(mk?.35*laut[i]+.65*kraft[i]:.6)-.07*reib[i]
   const vorher=s.g[i]*voll,spalt=Math.max(vorher*(1+.07*s.r[i])*huelle[i],luft[i]*huelle[i]),rund=sat(s.r[i]),breit=s.w[i]
   const zielK=.52*spalt+.21*vorher+.27*s.g[spaeter]*voll;kiefer+=(zielK-kiefer)*antwort(zielK>kiefer?.43:.305)
   rw+=(rund-rw)*antwort(.39);bw+=(breit-bw)*antwort(.37);druck+=(druck0[i]-druck)*antwort(.62);zahn+=(sat(s.z[i]+.1*reib[i])-zahn)*antwort(.56)
   sp+=(s.t[i]-sp)*antwort(s.t[i]>sp?.74:.43);ru+=(.42*Math.max(0,breit)*.5+s.d[i]*.8+.2*reib[i]-ru)*antwort(.36);vo+=(.86*sp+.24*breit-.33*rund-vo)*antwort(.47)
-  const jaw=kiefer/13,traeg=fS(spalt),oben=fO(rund),unten=fU(rund),kontakt=fK(druck*(1-weich(spalt/5.5))),masse=fM(jaw),unter=(.61*jaw+.39*masse)*(1-.2*druck),folge=fW(unter)
+  const jaw=Math.min(1.25,kiefer/15),traeg=fS(spalt),oben=fO(rund),unten=fU(rund),kontakt=fK(druck*(1-weich(spalt/5.5))),masse=fM(jaw),unter=(.61*jaw+.39*masse)*(1-.2*druck),folge=fW(unter)
   wange+=antwort(.19)*(.26*breit+.095*jaw+.105*kraft[i]-wange);kinn+=(druck+.23*rund-kinn)*antwort(.31)
   const o=i*N,w={kiefer:jaw,rundWeich:rw,breitWeich:bw,druck,spalt,hoehe:hoehe[i]*sat(laut[i]*2.7),betont:betont[i],kraft:kraft[i],reibung:reib[i],fv:fv[i],spitze:sp,ruecken:ru,vorschub:vo,rund,breit,zahn,traegSpalt:traeg,rundOben:oben,rundUnten:unten,kontakt,kieferMasse:masse,kieferWange:folge,wange,kinn,laut:laut[i],atem:atem[i]}
   for(const k in w)K[o+IX[k]]=w[k];for(const k in M)K[o+IX[k]]=M[k][i]

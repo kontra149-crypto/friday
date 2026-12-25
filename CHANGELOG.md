@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.5.2 – 25.12.2026
+
+- Natürlichere Lippenbewegung: Betonte Silben öffnen den Mund deutlich weiter, unbetonte bleiben klein, bei n, t, d und s ist er fast zu
+- Das Kinn geht beim Sprechen sichtbar mit
+- Keine dunklen Schatten mehr neben dem Mund bei o und u
+
 ## 0.5.1 – 25.12.2026
 
 - Friday nimmt auf schnellen Monitoren keine Partikel mehr weg, nur weil ein Bild wenige Millisekunden später kommt

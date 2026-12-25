@@ -81,7 +81,7 @@ function gesicht(zufall=Math.random){
   G.k=Math.max(G.lid.bild(dt,{pause:!redet||v('laut')<.06,spricht:redet,sprung:G.blick.sprungJetzt,still}),s.schlaf||0)
   G.uniform.set([v('kiefer'),v('rundWeich'),v('breitWeich'),druck, v('spalt')/14,kraftW,v('reibung'),v('fv'), laecheln,brauen,ernst,wange, malar,orbital,v('kinn'),.85*v('atem')+.23*v('kiefer')+.18*wange,
    unten,v('kieferWange'),Math.max(-.45,Math.min(.45,v('kieferMasse')-v('kiefer'))),.26*druck+.29*v('kinn')+.13*v('rundWeich')+.085*v('breitWeich'), grins,v('frage'),v('zuhoeren')+.25*s.zuhoeren,v('loesen'), v('vorbereiten'),v('waerme'),hals,rippe, ruecken,.56*ein,v('wange'),v('neigung')])
-  const m=G.mund||={};m.spalt=v('spalt');m.rund=rund;m.breit=v('breit');m.fv=v('fv');m.spitze=v('spitze');m.ruecken=v('ruecken');m.vorschub=v('vorschub');m.druck=druck;m.kiefer=v('kiefer');m.zahn=v('zahn');m.rundWeich=v('rundWeich');m.breitWeich=v('breitWeich');m.traeg=v('traegSpalt');m.oben=v('rundOben');m.unten=v('rundUnten');m.kontakt=v('kontakt');m.laecheln=laecheln;m.grinsen=grins;m.neigung=v('neigung')
+  const m=G.mund||={};m.spalt=v('spalt');m.rund=rund;m.breit=v('breit');m.fv=v('fv');m.spitze=v('spitze');m.ruecken=v('ruecken');m.vorschub=v('vorschub');m.druck=druck;m.kiefer=v('kiefer');m.zahn=v('zahn');m.rundWeich=v('rundWeich');m.breitWeich=v('breitWeich');m.traeg=v('traegSpalt');m.oben=v('rundOben');m.unten=v('rundUnten');m.kontakt=v('kontakt');m.laecheln=laecheln;m.grinsen=grins;m.neigung=v('neigung');m.unten2=unten
   return G
  }
  return G
@@ -103,12 +103,14 @@ const MUND_V=`precision highp float;attribute vec4 q;
  float gap,rund,fv,seal,jaw,protrude,stretch,raised,reveal,strain,contact,bias;
  float arch(float x){float r=x/(48.-14.*protrude);return pow(max(0.,1.-pow(abs(r)+1e-5,2.+.55*protrude)),1.15-.29*protrude)*(1.-(.078-.056*protrude)*exp(-sq(x/8.))+.035*bias*r);}
  float raise(float x){return ((.225+.12*protrude)*gap+raised*reveal+.82*fv)*arch(x);}
- float hoehe,licht,restY;
+ float hoehe,licht,restY,unter;
+ float kinnzug(float x,float y){float ax=abs(x);return 9.5*unter*ease((y+24.*ease((ax-54.)/58.))/43.);}
  vec3 strip(float u,float h,float low){
   float x=u*89.,s=low>.5?1.:-1.,base=-2.9*sq(x/55.)+.23*cos(.17*x),ar=arch(x),y=base+s*54.*h,skin=bell(x/77.,(y-base)/32.);
   float bend=(low>.5?gap*ar:0.)-raise(x);if(low>.5)bend+=gap*.68*(arch(x*.72)-ar)*protrude*ease(h/.35);
   float roll=(.76*seal+1.62*contact)*exp(-sq(x/34.))*exp(-sq((h-.18)/.19)),fall=ease(1.-h)*(1.-(low>.5?.14:.09)*ease(h/.42));
-  float yy=y+(bend-.45*stretch*ar+.54*protrude*sq(x/37.)*ar)*fall-s*roll*ease(h/.14);
+  if(low>.5){float e=ease((h-.38)/.62);fall=(1.-.12*ease(h/.42))*(1.-e);}
+  float yy=y+(bend-.45*stretch*ar+.54*protrude*sq(x/37.)*ar)*fall-s*roll*ease(h/.14);if(low>.5){yy+=kinnzug(x,y)*ease((h-.38)/.62);yy-=kinnzug(x,yy)*ease((87.-abs(x))/27.);} // das Kinn zieht die Haut schon mit, die Lippe behält ihre Dicke
   float cushion=bell(x/41.,(h-.207)/.17)*ease(h/.154),purse=(low>.5?m3.z:m3.y)-rund;
   yy-=s*cushion*(1.22*strain+.62*contact);
   yy+=.57*contact*ar*fall-.82*m4.y*bell((x+44.)/16.,h/.26)*(1.-protrude)+.43*strain*ar*fall;
@@ -120,9 +122,10 @@ const MUND_V=`precision highp float;attribute vec4 q;
   float l=1.-.29*ar*reveal*exp(-h*16.)+bulge*(low>.5?.035:-.029)-.097*ar*exp(-sq((h-.46)/.105))*jaw;
   l+=.048*protrude*bulge*ar-.052*seal*exp(-h*8.)*ar+.031*kopf.x*x*skin+.041*cushion*contact-.039*cushion*strain-.062*contact*exp(-h*15.)*ar+soft*crown*(low>.5?.16:.06);
   if(low>.5)l+=.031*bell((x+7.+72.*kopf.x-9.*protrude)/12.,(h-.197-.019*strain)/.056)-.025*jaw*bell(x/33.,(h-.42)/.07)+.068*reveal*bell((x-5.+17.*protrude)/14.,(h-.197)/.068);
+  l+=.34*protrude*bell((abs(x)-57.)/9.,(y-base+1.)/9.);
   licht=l;restY=y;hoehe=h;return vec3(xx,yy,z);}
  void main(){
-  gap=m0.x;rund=m0.y;fv=m0.w;seal=m1.w;jaw=m2.x;bias=m4.z;contact=m3.w;float wide=m0.z,tip=m1.x,body=m1.y,adv=m1.z,zahn=m2.y;
+  unter=m4.w;gap=m0.x;rund=m0.y;fv=m0.w;seal=m1.w;jaw=m2.x;bias=m4.z;contact=m3.w;float wide=m0.z,tip=m1.x,body=m1.y,adv=m1.z,zahn=m2.y;
   strain=clamp((gap-m3.x)/8.,-1.,1.);gap=max(0.,gap+.19*(m3.x-gap)*ease(gap/4.5));
   protrude=.7*rund+.3*m2.z;stretch=.65*wide+.35*m2.w;raised=.85*stretch+1.9*fv+.52*m4.x-.51*(1.-zahn);reveal=ease(gap/5.6);
   float art=q.z,u=q.x,v=q.y;vec3 p;a=vec4(0.);b=vec4(0.);c=vec2(0.);
@@ -182,7 +185,7 @@ function mundGL(gl){
  function male({mund:m,kopf,lippen,ton,rot,wandel,centers,centersB,t,mass}){
   groesse(mass);gl.useProgram(p);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,B,H);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT)
   gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.enableVertexAttribArray(q);gl.vertexAttribPointer(q,4,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib)
-  gl.uniform4f(u.m0,m.spalt,m.rund,m.breit,m.fv);gl.uniform4f(u.m1,m.spitze,m.ruecken,m.vorschub,m.druck);gl.uniform4f(u.m2,m.kiefer,m.zahn,m.rundWeich,m.breitWeich);gl.uniform4f(u.m3,m.traeg,m.oben,m.unten,m.kontakt);gl.uniform4f(u.m4,m.laecheln,m.grinsen,m.neigung,0)
+  gl.uniform4f(u.m0,m.spalt,m.rund,m.breit,m.fv);gl.uniform4f(u.m1,m.spitze,m.ruecken,m.vorschub,m.druck);gl.uniform4f(u.m2,m.kiefer,m.zahn,m.rundWeich,m.breitWeich);gl.uniform4f(u.m3,m.traeg,m.oben,m.unten,m.kontakt);gl.uniform4f(u.m4,m.laecheln,m.grinsen,m.neigung,m.unten2||0)
   gl.uniform2f(u.kopf,kopf[0],kopf[1]);gl.uniform4fv(u.lippen,lippen);gl.uniform2f(u.ton,ton[0],ton[1]);gl.uniform1f(u.rot,rot);gl.uniform1i(u.sheet,0);gl.uniform1i(u.sheet2,1);gl.uniform1f(u.wandel,wandel);gl.uniform4fv(u.centers,centers);gl.uniform4fv(u.centersB,centersB);gl.uniform4f(u.anim,t,0,0,0)
   gl.drawElements(gl.TRIANGLES,f.length,gl.UNSIGNED_SHORT,0);gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tx)
  }
@@ -211,7 +214,7 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   float maske=(1.-gE((sqrt((x/246.)*(x/246.)+((y+39.)/296.)*((y+39.)/296.))-.84)/.39)),z=maske*(38.+106.*gB(x/163.,(y-25.)/236.)+46.*gB(x/28.,(y-78.)/25.)+17.*cheek+17.*lip+16.*gB(x/57.,(y-196.)/35.)-12.*gB((ax-74.)/35.,y/20.));
   float kief=gE((y-144.+24.*gE((ax-54.)/58.))/43.)*gE((262.-y)/50.)*gE((159.-ax)/60.),w=.091*lower,jy=y-64.,jz=z-7.;
   dx+=kief*(.7*neig*lower-side*1.35*lower)+side*(.66*los*buccal-.68*druck*corner);
-  dy+=kief*(jy*cos(w)+jz*sin(w)-jy)-2.3*tension*chin+1.25*part*buccal+.96*(folge-lower)*buccal+.43*los*chin+(.64*loesen-.38*vorb-.42*hals)*chin;
+  dy+=kief*(jy*cos(w)+jz*sin(w)-jy+9.5*lower)-2.3*tension*chin+1.25*part*buccal+.96*(folge-lower)*buccal+.43*los*chin+(.64*loesen-.38*vorb-.42*hals)*chin;
   dy+=gB((ax-53.)/14.,(y-143.)/13.)*(2.3*rund+1.36*lower-.42*breit);
   // Hals, Schlüsselbein, Schultern: leicht nacheinander
   float sehne=gB((ax-67.-.16*(y-277.))/18.,(y-286.)/59.),kehle=gB(x/40.,(y-279.)/36.),clav=gB((ax-93.)/82.,(y-345.+.0015*(ax-35.)*(ax-35.))/22.),trap=gB((ax-163.)/75.,(y-363.)/47.),basis=gB(x/68.,(y-323.)/39.);

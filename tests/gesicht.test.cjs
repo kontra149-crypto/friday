@@ -50,3 +50,13 @@ test('Bildtakt: Bei 280 Hz kostet ein Takt Verspätung keine Partikel, echte Aus
  const lauf=(hz,teiler,spaet,anteil)=>{const t=new T.Takt();t.monitor=hz;t.hz=hz;t.teiler=teiler;let z=1000;for(let i=0;i<4000;i++){z+=1000/hz*(teiler+(i%10<anteil*10?spaet:0));t.bild(z,2)}return t.stufe}
  eq.equal(lauf(280,2,1,.3),0,'ein Takt später');eq.ok(lauf(280,2,2,.3)>0,'zwei Takte später');eq.ok(lauf(120,1,1,.3)>0,'ausgelassenes Bild bei 120 Hz')
 })
+test('Zeichencode des Mundes: jede eigene Funktion steht vor ihrer ersten Benutzung',()=>{ // GLSL kennt kein Vorgreifen; sonst fällt Friday still auf den alten Mund zurück
+ const q=fs.readFileSync(path.join(__dirname,'../app/mimik.js'),'utf8'),teil=n=>{const a=q.indexOf('const '+n+'=`')+n.length+8;return q.slice(a,q.indexOf('`',a)).replace(/\/\/[^\n\r]*/g,'')}
+ for(const n of ['MUND_V','MUND_F']){const s=teil(n),re=/\b(?:float|vec[234]|void|mat[234])\s+(\w+)\s*\([^)]*\)\s*\{/g;let m,z=0;while(m=re.exec(s)){z++;const erste=s.search(new RegExp('\\b'+m[1]+'\\s*\\('));eq.ok(erste>=m.index,n+': '+m[1]+' wird vor der Vereinbarung benutzt')}eq.ok(z>2,n)}
+})
+test('Betonung: ein langes a öffnet deutlich weiter als ein kurzes, Zungenlaute bleiben eng, das Kinn geht mit',()=>{
+ const lies=(x,l,k)=>{const v=new Float32Array(x.N),o=x.laute.find(p=>p.l===l),a=[];for(let t=o.von;t<=o.bis;t+=.005){L.lies(x,t,v);a.push(v[IX[k]])}return a},mit=(d)=>L.rechne({zeiten:{z:[...'tat'],a:[0,.08,.08+d],e:[.08,.08+d,.16+d]},dauer:.2+d})
+ const kurz=mit(.05),lang=mit(.2),a=x=>x.laute.find(p=>/^[aA]$/.test(p.l)).l,gk=Math.max(...lies(kurz,a(kurz),'spalt')),gl=Math.max(...lies(lang,a(lang),'spalt'))
+ eq.ok(gl>gk*1.25,'kurz '+gk+', lang '+gl);eq.ok(gl>10,'lang '+gl);eq.ok(Math.min(...lies(lang,'t','spalt'))<gl*.45)
+ eq.ok(Math.max(...lies(lang,a(lang),'kiefer'))>.55,'Kiefer');eq.ok(Math.max(...lies(lang,a(lang),'kiefer'))>Math.max(...lies(kurz,a(kurz),'kiefer'))*1.2)
+})
