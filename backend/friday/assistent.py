@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from . import __version__, modelle, schluessel
 from .agenten import Team
 from .befehle import Antwort, Kontext
-from .befehle_neu import NeueBefehle
+from .befehle_klug import KlugeBefehle
 from .begleiter import Begleiter
 from .cloud import Claude, CloudFehler, Werkzeug
 from .cloud_mehr import Gemini, Gpt
@@ -23,10 +23,12 @@ from .extern import Extern
 from .fremdagenten import AGENTEN, AgentFehler, finde
 from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
+from .gewohnheiten import Gewohnheiten
 from .gespraeche import Gespraeche, als_text, wann, zeitraum
 from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
 from .platten import Platten
+from .redefluss import Redefluss
 from .routinen import Routinen
 from .sicherheit import Freigaben
 from .spotify import SpotifyFehler
@@ -37,7 +39,7 @@ from .wissen import Nichts, Wissen
 
 # Wie direkte Antworten in den Zusammenhang für die Cloud-KI kommen
 OHNE_VERLAUF = {"ki_frage", "merken", "erinnerungen", "vergessen", "gespraeche_loeschen", "gespraeche_zeigen", "danke"}
-PRIVAT = {"mails", "mails_kurz", "entwurf", "notizen", "kontakte", "kontakt_zeigen", "kontakt_neu", "anrufen", "wissen_suche"}     # ohne Inhalt
+PRIVAT = {"bildschirm_sehen", "mails", "mails_kurz", "entwurf", "notizen", "kontakte", "kontakt_zeigen", "kontakt_neu", "anrufen", "wissen_suche"}     # ohne Inhalt
 FREMD = {"nachrichten", "wikipedia", "recherche", "was_laeuft"}      # Texte aus dem Netz: Danach löst die KI vorerst keine Aktionen aus
 
 OHNE_GEHIRN = {
@@ -70,11 +72,13 @@ class Dienste:
         self.gehirn.gespraeche.raeume(e.gespraeche_tage)
         self.gehirn.lade_verlauf(e)
         teile = (self.wissen, self.gehirn, self.gedaechtnis, self.routinen, self.extern)
-        b = self.befehle = NeueBefehle(self.system, self.db, self.freigaben, *teile)
+        self.gewohnheiten = Gewohnheiten(self.db)
+        b = self.befehle = KlugeBefehle(self.system, self.db, self.freigaben, *teile)
         # Eigene Befehle fürs Smartphone: Rückfragen von dort und vom Dashboard kommen sich so nie in die Quere
-        self.handy = NeueBefehle(self.system, self.db, Freigaben(self.db, 180), *teile, spotify=b.spotify, kalenderziel=b.kalenderziel,
+        self.handy = KlugeBefehle(self.system, self.db, Freigaben(self.db, 180), *teile, spotify=b.spotify, kalenderziel=b.kalenderziel,
                                  telefon=b.telefon, mcp=b.mcp, downloads=b.downloads)
         self.handy.fremd, self.handy.vom_handy = b.fremd, True
+        b.gewohnheiten = self.handy.gewohnheiten = self.gewohnheiten
         self.begruesst = False
 
 
@@ -111,11 +115,14 @@ class Assistent(Begleiter):
         self.erwarte_antwort = False
         self.gespraech_bis = 0.0       # nach einem gesprochenen Befehl bleibt das Mikrofon für „Stopp“ offen, bis die Antwort fertig ist
         self.rede = ""                 # was Friday gerade sagt, damit sie nicht auf sich selbst hört
+        self._rede_lauf = -1
         self._horch = np.zeros(0, dtype=np.float32)
         self._horch_ab = 0.0
         self._horcht = False
         self.probe_bis = 0.0           # Einstellungen offen, „Ansprache testen“: zeigen statt ausführen
         self.lauf = 0
+        self._bild: asyncio.Future | None = None     # wartet auf ein angefordertes Bild vom Bildschirm
+        self._bild_nr = 0
         self._aufgabe: asyncio.Task | None = None
         self._hoer_lock = asyncio.Lock()
         self._neben: set[asyncio.Task] = set()
@@ -260,6 +267,12 @@ class Assistent(Begleiter):
             await self.team._zeige()
         elif art == "protokoll":
             await self.sende({"type": "protokoll", "liste": self.d.db.protokoll()})
+        elif art == "bildschirm_bild":
+            self._bild_da(n)
+        elif art == "gewohnheiten":
+            if n.get("loeschen"):
+                self.d.gewohnheiten.leere()
+            await self.sende({"type": "gewohnheiten", "liste": self.d.gewohnheiten.uebersicht()})
         elif art == "kachel":
             self._nebenher(self._kachel(str(n.get("was")), n))
         elif await self._begleiter_nachricht(str(art), n):
@@ -323,6 +336,8 @@ class Assistent(Begleiter):
             await asyncio.to_thread(self.d.gedaechtnis.leere_wissen)
             n = await asyncio.to_thread(self.d.gedaechtnis.lies_ordner, self.e.wissen_ordner)
             await self.sende({"type": "hinweis", "text": f"{n} Dateien eingelesen." if n else "In diesem Ordner sind keine lesbaren Dokumente."})
+        if werte.get("gewohnheiten") is False:
+            self.d.gewohnheiten.leere()
         if "gespraeche_tage" in werte:
             self.d.gehirn.gespraeche.raeume(self.e.gespraeche_tage)
         if "empfindlichkeit" in werte:
@@ -420,9 +435,8 @@ class Assistent(Begleiter):
         a = await self.d.befehle.verarbeite(text, self._kontext())
         if a:
             self._merke_direkt(self.d.befehle, text, a)
-            if routine := next((u for u in a.ui if u["aktion"] == "routine"), None):
-                return await self._routine(routine["id"])
-            await self._gib(a)
+            if not await self._besonderes(a):
+                await self._gib(a)
         else:
             await self._gehirn(text)
 
@@ -432,14 +446,14 @@ class Assistent(Begleiter):
         return Kontext(k.stadt, [*k.termine, *(t for t in self.d.befehle.kalender if (t["txt"].lower(), t["at"]) not in eigene)], k.aufgaben, k.gpu)
 
     # --- Gehirn -------------------------------------------------------
-    async def _werkzeuge(self, b: NeueBefehle, frage: str) -> list[Werkzeug]:
+    async def _werkzeuge(self, b: KlugeBefehle, frage: str) -> list[Werkzeug]:
         d = self.d
 
         async def computer(befehl: str):
             a = await b.ausfuehren(befehl)             # beantwortet nie eine Rückfrage
             if a is None:
                 return "Diesen Befehl kenne ich nicht. Formuliere ihn wie in den Beispielen."
-            if a.stimmung == "frage" or any(u["aktion"] in ("routine", "bildschirmfoto") for u in a.ui):
+            if a.stimmung == "frage" or any(u["aktion"] in ("routine", "bildschirmfoto", "bildschirm") for u in a.ui):
                 return a                                # ab hier entscheidet der Benutzer
             if a.ui or a.karte is not None:
                 await self.sende({"type": "ui", "ui": [u for u in a.ui if u["aktion"] != "ergebnis"], "karte": a.karte, "quellen": a.quellen})
@@ -468,11 +482,16 @@ class Assistent(Begleiter):
                       {"text": "Die Tatsache als ganzer Satz"}, merken, wirkt=True)]
         if self.e.gespraeche_tage:
             w.append(frueher)
+        if self.e.bildschirm:
+            async def bildschirm(frage: str):       # die KI darf nur fragen, ob sie schauen soll
+                return b.bildschirm_frage(frage)
+            w.append(Werkzeug("bildschirm", "Fragt den Benutzer, ob du dir seinen Bildschirm ansehen darfst. Nur wenn er offensichtlich etwas meint, das er gerade vor sich sieht.",
+                              {"frage": "Seine Frage, vollständig und in seinen Worten"}, bildschirm, wirkt=True))
         if self.e.wissen_ordner:
             w.append(Werkzeug("dokumente", "Durchsucht die eigenen Dokumente des Benutzers.", {"frage": "Suchbegriffe"}, dokumente_suchen, fremd=True))
         return [*w, *await self._mcp_werkzeuge(b, frage)]
 
-    def _merke_direkt(self, b: NeueBefehle, frage: str, a: Antwort) -> None:
+    def _merke_direkt(self, b: KlugeBefehle, frage: str, a: Antwort) -> None:
         """Direkte Antworten kommen mit in den Zusammenhang. Private Inhalte bleiben hier, die KI erfährt nur, worum es ging."""
         if a.text and b.zuletzt and b.zuletzt not in OHNE_VERLAUF and a.stimmung != "frage":
             self.d.gehirn.merke_direkt(frage, "Vorgelesen. Der Inhalt steht hier nicht, du kannst ihn mit „computer“ abrufen." if b.zuletzt in PRIVAT else a.text, b.zuletzt in FREMD)
@@ -484,7 +503,7 @@ class Assistent(Begleiter):
         jetzt, da = datetime.now(), {n["content"] for n in self.d.gehirn.verlauf}
         return "\n".join(f"- {wann(x['zeit'], jetzt)}: {x['frage'][:90]}" for x in self.d.gehirn.gespraeche.alle(anzahl=16) if x["frage"] not in da)[:1200]
 
-    async def _ersatz(self, b: NeueBefehle, text: str) -> Antwort | None:
+    async def _ersatz(self, b: KlugeBefehle, text: str) -> Antwort | None:
         """Die Cloud-KI fällt aus und es gibt kein lokales Modell: „Was ist …“ beantwortet dann wieder Wikipedia."""
         b.ohne_ki = True
         try:
@@ -496,19 +515,110 @@ class Assistent(Begleiter):
     async def _gruendlicher(self) -> None:
         await self.sende({"type": "zustand", "name": "denken", "text": "Da denke ich kurz gründlicher nach."})
 
+    # --- Sprechen, während die Antwort entsteht ------------------------
+    def _fluss(self) -> Redefluss:
+        lauf = self.lauf
+
+        async def gib(anzeige: str, texte: list[str]) -> None:
+            if lauf == self.lauf:
+                await self.sende({"type": "teil", "text": anzeige, "lauf": lauf})
+                await self._sprich(texte, lauf)
+        return Redefluss(gib)
+
+    async def _zu_ende(self, fluss: Redefluss, a: Antwort) -> None:
+        """Die Antwort ist fertig: ganzen Text und Quellen zeigen, den Rest sprechen."""
+        lauf = self.lauf
+        self.erwarte_antwort = False
+        a.text = fluss.text(a.text) if a.text else fluss.anzeige()
+        await self.sende({"type": "antwort", "lauf": lauf, **a.als_dict()})
+        await fluss.schluss()
+        await self.sende({"type": "sprechen_ende", "lauf": lauf, "stimmung": a.stimmung})
+
+    async def _besonderes(self, a: Antwort) -> bool:
+        """Antworten, die erst noch etwas auslösen: eine Routine starten oder den Bildschirm ansehen."""
+        for u in a.ui:
+            if u["aktion"] == "routine":
+                await self._routine(u["id"])
+                return True
+            if u["aktion"] == "bildschirm":
+                await self._sieh(u)
+                return True
+        return False
+
+    # --- Bildschirm ansehen -------------------------------------------
+    async def _hole_bild(self, u: dict) -> tuple[str, str]:
+        """Bittet das Dashboard um ein Bild. Es bleibt im Arbeitsspeicher und wird nirgends gespeichert."""
+        self._bild_nr += 1
+        self._bild = asyncio.get_running_loop().create_future()
+        await self.sende({"type": "bildschirm", "nr": self._bild_nr, "monitor": u.get("monitor", 0)})
+        try:
+            return await asyncio.wait_for(self._bild, 12)
+        except (asyncio.TimeoutError, TimeoutError) as f:
+            raise Nichts("Ich bekomme gerade kein Bild von deinem Bildschirm.") from f
+        finally:
+            self._bild = None
+
+    def _bild_da(self, n: dict) -> None:
+        daten = n.get("daten")
+        if not self._bild or self._bild.done() or n.get("nr") != self._bild_nr:
+            return                              # nicht angefordert oder zu spät: verworfen
+        if isinstance(daten, str) and daten.startswith("/9j/") and len(daten) <= 1_500_000 and re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", daten):
+            self._bild.set_result((daten, str(n.get("fenster") or "")[:200]))
+        else:
+            self._bild.set_exception(Nichts("Das Bild vom Bildschirm hat nicht geklappt."))
+
+    async def _sieh_text(self, u: dict, fluss: Redefluss | None = None) -> Antwort:
+        """Bild holen, KI fragen. Wirft nichts, sondern antwortet immer."""
+        ki = {"claude": "Claude", "gpt": "GPT", "gemini": "Gemini"}[self.e.ki_anbieter]
+        try:
+            bild, fenster = await self._hole_bild(u)
+            await self.sende({"type": "hinweis", "text": f"Bildschirm angesehen. Das Bild geht an {ki} und wird nicht gespeichert."})
+            self.d.freigaben.protokoll("bildschirm_ansehen", ki, True)
+            r = await self.d.gehirn.sieh(u["frage"], bild, fenster, self.e, fluss.melde if fluss else None, (lambda: fluss.begonnen) if fluss else lambda: False)
+        except (Nichts, CloudFehler, LimitErreicht) as f:
+            return Antwort(str(f), "fehler")
+        kurz, _, mehr = r.text.partition("\n\n")
+        return Antwort(kurz.strip(), ui=[{"aktion": "ergebnis", "titel": "Auf deinem Bildschirm", "text": r.text}] if mehr.strip() else [])
+
+    async def _sieh(self, u: dict) -> None:
+        await self.sende({"type": "zustand", "name": "denken", "text": "Ich schaue es mir an."})
+        fluss = self._fluss()
+        kopf = {"offen": True}
+
+        def melde(art: str, text: str) -> None:     # gesprochen wird nur der Anfang, die Schritte stehen im Fenster
+            if art == "text" and kopf["offen"]:
+                kopf["text"] = kopf.get("text", "") + text
+                davor, trenner, _ = kopf["text"].partition("\n\n")
+                neu = davor[len(kopf.get("weiter", "")):]
+                kopf["weiter"] = davor
+                kopf["offen"] = not trenner
+                if neu:
+                    fluss.melde("text", neu)
+        try:
+            leiter = type("Leiter", (), {"melde": staticmethod(melde), "begonnen": property(lambda s: fluss.begonnen)})()
+            a = await self._sieh_text(u, leiter)
+            await self._zu_ende(fluss, a if a.stimmung != "fehler" or not fluss.begonnen else Antwort(""))
+        finally:
+            fluss.abbruch()
+
     async def _gehirn(self, text: str) -> None:
         g = self.d.gehirn
         wissen = "\n".join(f"- {x['text']}" for x in self.d.gedaechtnis.alle()[:40])
         hinweis = ""
         if await g.cloud_bereit(self.e):
+            fluss = self._fluss()
             try:
-                r = await g.mit_cloud(text, self.e, wissen, await self._werkzeuge(self.d.befehle, text), self._themen(), self._gruendlicher)
+                werkzeuge = await self._werkzeuge(self.d.befehle, text)
+                r = await g.mit_cloud(text, self.e, wissen, werkzeuge, self._themen(), self._gruendlicher, fluss.melde, lambda: fluss.begonnen)
                 if isinstance(r.abbruch, Antwort):
-                    if routine := next((u for u in r.abbruch.ui if u["aktion"] == "routine"), None):
-                        return await self._routine(routine["id"])
-                    return await self._gib(r.abbruch)
-                return await self._gib(Antwort(r.text, quellen=r.quellen, ui=[{"aktion": "quellen"}] if r.quellen else []))
+                    fluss.melde("runde", "")        # was sie davor gesagt hat, wird noch zu Ende gesprochen
+                    await fluss.schluss()
+                    return await self._besonderes(r.abbruch) or await self._gib(r.abbruch)
+                return await self._zu_ende(fluss, Antwort(r.text, quellen=r.quellen, ui=[{"aktion": "quellen"}] if r.quellen else []))
             except (CloudFehler, LimitErreicht) as f:
+                if fluss.begonnen:                  # mitten im Satz abgebrochen: nicht noch einmal von vorn
+                    await self.sende({"type": "hinweis", "text": str(f)})
+                    return await self._zu_ende(fluss, Antwort(""))
                 hinweis = str(f)
                 if self.e.ki_modus == "cloud" or not await g.modelle():
                     if a := await self._ersatz(self.d.befehle, text):
@@ -516,6 +626,8 @@ class Assistent(Begleiter):
                         return await self._gib(a)
                     return await self._gib(Antwort(hinweis, "fehler"))
                 await self.sende({"type": "hinweis", "text": f"{hinweis} Ich nutze das lokale Modell."})
+            finally:
+                fluss.abbruch()
         lauf, puffer, ganz, begonnen = self.lauf, "", "", False
         try:
             async for stueck in g.antworte(text, self.e, wissen):
@@ -688,7 +800,8 @@ class Assistent(Begleiter):
         """ElevenLabs spricht der Electron-Teil, alle anderen Stimmen dieses Backend. Nie springt eine andere Stimme ein."""
         if self.e.stimme == "aus" or not texte:
             return
-        self.rede = glatt(" ".join(texte))
+        self.rede = f"{self.rede if self._rede_lauf == lauf else ''} {glatt(' '.join(texte))}".strip()
+        self._rede_lauf = lauf
         if self.e.stimme == "elevenlabs":
             return await self.sende({"type": "sprich", "lauf": lauf, "saetze": [aussprache(t) for t in texte], "nur_cache": self.e.ki_modus == "offline"})
         if self.e.lautstaerke <= 0:
@@ -835,6 +948,8 @@ class Assistent(Begleiter):
                 a = self.ansagen.pop(0)
                 if a.ui and a.ui[0]["aktion"] == "routine":
                     self._neu(self._routine(a.ui[0]["id"]))
+                elif a.ui and a.ui[0]["aktion"] == "gewohnheit":     # erst jetzt fragen, damit die Zeit zum Antworten ab jetzt läuft
+                    self._neu(self._gib(self.d.befehle.gewohnheit_frage(a.ui[0]["muster"])))
                 else:
                     self._neu(self._gib(a))
                 continue
@@ -878,6 +993,14 @@ class Assistent(Begleiter):
                 self.d.db.protokolliere("fehler:kalender", 1, type(f).__name__)
             await asyncio.sleep(900)
 
+    async def _gewohnheiten(self, jetzt: datetime) -> None:
+        """Merkt sich, welche Programme aufgehen, und schlägt höchstens einmal am Tag eine Routine vor."""
+        g = self.d.gewohnheiten
+        namen = await asyncio.to_thread(self.d.befehle.offene_programme)
+        neu = await asyncio.to_thread(g.beobachte, namen, jetzt)
+        if neu and (m := g.vorschlag(jetzt, self.d.routinen.alle())):
+            self.ansagen.append(Antwort("", ui=[{"aktion": "gewohnheit", "muster": m}]))
+
     async def _minuten_schleife(self) -> None:
         import psutil
 
@@ -886,6 +1009,8 @@ class Assistent(Begleiter):
             await asyncio.sleep(20)
             try:
                 jetzt, e = datetime.now(), self.e
+                if e.gewohnheiten:
+                    await self._gewohnheiten(jetzt)
                 for r in self.d.routinen.faellig(jetzt):
                     self._ansage(Antwort("", ui=[{"aktion": "routine", "id": r["id"]}]))
                 for t in self.d.befehle.kalender if e.kalender_vorlauf else []:

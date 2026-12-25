@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.6.1
+# F.R.I.D.A.Y. 0.7.0
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.6.1.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.7.0.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -118,6 +118,9 @@ veröffentlicht den Installer selbst (`.github/workflows/release.yml`). Selbst b
 - **Recherche:** „Recherchiere …“ · „Recherchiere ausführlich …“ · „Tiefenrecherche …“ · „Lies die Nachrichten“
 - **Gedächtnis:** „Merke dir, dass …“ · „Was weißt du über mich?“ · „Vergiss …“ · „Suche in meinen Dokumenten nach …“
 - **Frühere Gespräche:** „Worüber haben wir gestern gesprochen?“ · „Was hatten wir letzte Woche wegen des Druckers besprochen?“ · „Zeig mir unsere Gespräche“ · „Lösche unsere Gespräche von heute“
+- **Bildschirm:** „Was bedeutet dieser Fehler?“ · „Schau auf meinen Bildschirm und erkläre mir das“ · „Was siehst du auf meinem zweiten Monitor?“ · „Mach einen Screenshot vom Fenster und kopiere ihn“
+- **Vorbereiten:** „Bereite mich auf morgen vor“ · „Plane mein Wochenende“ · „Was ist heute wichtig?“
+- **Gewohnheiten:** „Welche Gewohnheiten hast du erkannt?“ · „Vergiss meine Gewohnheiten“
 - **Gründlich:** „Denk gründlich nach: …“ geht direkt an das stärkere Modell
 - **Team:** „Lass das Team ein Konzept für eine App erstellen“ · „Team abbrechen“
 - **Musik:** „Was läuft gerade?“ · „Nächstes Lied“ · „Spiele Musik von …“

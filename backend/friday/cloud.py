@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
@@ -45,7 +46,15 @@ class Werkzeug:
         return await (self.tun(werte) if self.schema else self.tun(**{k: str(werte.get(k, ""))[:2000] for k in self.felder}))
 
 
-Fortschritt = Callable[[str, str], None]        # (Art, Text): „suche“, „liest“ oder „schreibt“
+Fortschritt = Callable[[str, str], None]        # (Art, Text): „suche“, „liest“, „schreibt“ (Wörter bisher), „text“ (neues Stück) oder „runde“ (neue Anfrage beginnt)
+BILD_TOKEN = 6_000                              # so viel wird je Bild vorab gebucht, großzügig
+
+
+def schaetze(koerper: dict) -> int:
+    """Eingabe in Token, großzügig: zwei Zeichen je Token. Bilder zählen nicht nach der Länge ihrer Daten."""
+    text = json.dumps(koerper, ensure_ascii=False)
+    ohne, bilder = re.subn(r"[A-Za-z0-9+/=]{4000,}", "", text)
+    return len(ohne) // 2 + 600 + bilder * BILD_TOKEN
 
 
 async def ereignisse(r: httpx.Response):
@@ -76,6 +85,8 @@ class Schreiber:
         self.melde, self.worte, self.zuletzt = melde, 0, 0
 
     def dazu(self, text: str) -> None:
+        if text:
+            self.melde("text", text)
         self.worte += text.count(" ")
         if self.worte - self.zuletzt >= 25 or not self.zuletzt and self.worte:
             self.zuletzt = self.worte
@@ -145,11 +156,16 @@ class Claude:
         key = await asyncio.to_thread(schluessel.lies, "anthropic")
         if not key:
             raise CloudFehler("Für Claude ist kein Schlüssel hinterlegt.")
-        verlauf, quellen, usd, rest = list(nachrichten), {}, 0.0, suchen
+        verlauf, quellen, usd, rest = [dict(n) for n in nachrichten], {}, 0.0, suchen
+        for n in verlauf:
+            if bild := n.pop("bild", None):
+                n["content"] = [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": bild}}, {"type": "text", "text": n["content"]}]
         tools: list[dict] = [{"name": w.name, "description": w.beschreibung, "input_schema": w.parameter} for w in werkzeuge]
         nach_name = {w.name: w for w in werkzeuge}
         text = ""
         for runde in range(runden):
+            if fortschritt:
+                fortschritt("runde", "")
             t = list(tools)
             if rest > 0:
                 t.append({"type": "web_search_20250305", "name": "web_search", "max_uses": rest,
@@ -158,8 +174,7 @@ class Claude:
                        "output_config": {"effort": muehe or ("low" if modell.startswith("claude-haiku") else "medium")}}
             if t:
                 koerper["tools"] = t
-            geschaetzt = len(json.dumps(koerper, ensure_ascii=False)) // 2 + 600   # großzügig: 2 Zeichen je Token
-            nr = self.kosten.reserviere(modell, geschaetzt, max_aus, max(0, rest), limit, zweck)
+            nr = self.kosten.reserviere(modell, schaetze(koerper), max_aus, max(0, rest), limit, zweck)
             try:
                 d, kopf = None, {"x-api-key": key, "anthropic-version": "2023-06-01"}
                 if fortschritt:

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.7.0 – 25.12.2026
+
+- Bildschirm verstehen: Bei „Was bedeutet dieser Fehler?“ schaut Friday einmal auf deinen Bildschirm und erklärt es, mit Schritten zum Nachlesen. Nur auf Nachfrage, das Bild wird nicht gespeichert
+- „Bereite mich auf morgen vor“: Sie geht Termine, Wetter und Aufgaben durch, macht einen Plan und trägt Vorschläge nach deinem Ja ein
+- Gewohnheiten: Öffnest du oft dieselben Programme zusammen, schlägt sie eine Routine vor. Alles bleibt auf deinem Computer
+- Sie spricht den ersten Satz schon, während der Rest der Antwort noch entsteht
+- Screenshots auch vom zweiten Monitor, nur vom vordersten Fenster und in die Zwischenablage
+- Aufträge mit mehreren Teilen arbeitet sie der Reihe nach ab
+- Behoben: Beim Löschen von Gesprächen zu einem Thema verdeckte die Rückfrage die Liste
+
 ## 0.6.1 – 25.12.2026
 
 - Neutraler Testsatz im Stimmfenster. Dein eigener gespeicherter Testtext bleibt erhalten

@@ -1,7 +1,7 @@
 // F.R.I.D.A.Y. – Electron-Hauptprozess.
 // Fenster, Sensoren, Mini-Modus und Monitorwahl stammen unverändert aus dem ursprünglichen Projekt.
 // Neu: Start des Python-Backends, Anbindung des Dashboards, Kurztasten, Autostart.
-const {app,BrowserWindow,ipcMain,screen,shell,globalShortcut,session,desktopCapturer,dialog,Tray,Menu}=require('electron')
+const {app,BrowserWindow,ipcMain,screen,shell,globalShortcut,session,desktopCapturer,clipboard,dialog,Tray,Menu}=require('electron')
 const si=require('systeminformation'),{execFile,spawn}=require('node:child_process'),path=require('node:path')
 const fs=require('node:fs'),crypto=require('node:crypto'),readline=require('node:readline')
 let win,previous,busy=false
@@ -61,11 +61,31 @@ function infobereich(an){
 ipcMain.handle('infobereich',(_,an)=>infobereich(an===true))
 ipcMain.handle('ordner',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory'],title:'Ordner mit deinen Dokumenten'});return r.canceled?null:r.filePaths[0]})
 ipcMain.handle('verknuepfung',()=>process.platform==='win32'&&shell.writeShortcutLink(path.join(app.getPath('desktop'),'FRIDAY.lnk'),app.isPackaged?{target:process.execPath}:{target:process.execPath,args:'"'+__dirname+'"',cwd:__dirname,icon:path.join(__dirname,'app','friday.ico'),iconIndex:0}))
-ipcMain.handle('bildschirmfoto',async()=>{
- const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),k=d.scaleFactor
- const q=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:Math.round(d.size.width*k),height:Math.round(d.size.height*k)}})
- const bild=(q.find(x=>x.display_id===String(d.id))||q[0])?.thumbnail
- if(!bild||bild.isEmpty())return null
+/** Bild vom Bildschirm oder vom vordersten fremden Fenster. monitor: 0 = da, wo die Maus ist, 1, 2, 3 von links, -1 = der andere. */
+async function aufnahme({monitor=0,fenster=false,ohneFriday=false}={}){
+ const alle=[...screen.getAllDisplays()].sort((a,b)=>a.bounds.x-b.bounds.x||a.bounds.y-b.bounds.y),hier=screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+ const d=monitor===-1?alle.find(x=>x.id!==hier.id)||hier:monitor>0?alle[monitor-1]||hier:hier,k=d.scaleFactor
+ const ich=win.getMediaSourceId?.(),flaeche={width:Math.round(d.size.width*k),height:Math.round(d.size.height*k)}
+ const verstecke=ohneFriday&&!fenster&&process.platform==='win32'&&win.isVisible()&&!win.isMinimized()
+ try{
+  if(verstecke){win.setContentProtection(true);await new Promise(r=>setTimeout(r,140))} // Windows lässt Friday auf dem Bild weg, du siehst sie weiter
+  const q=await desktopCapturer.getSources({types:[fenster?'window':'screen'],thumbnailSize:flaeche})
+  const x=fenster?q.find(x=>x.id!==ich&&!x.thumbnail.isEmpty()&&x.name!=='Program Manager'):q.find(x=>x.display_id===String(d.id))||q[0]
+  return x&&!x.thumbnail.isEmpty()?x:null
+ }finally{if(verstecke)win.setContentProtection(false)}
+}
+/** Für „Was bedeutet dieser Fehler?“: nur auf Anforderung, nur im Arbeitsspeicher, verkleinert als JPEG. */
+ipcMain.handle('bildschirm',async(e,wahl)=>{
+ if(e.sender!==win?.webContents)return null
+ const x=await aufnahme({monitor:Number(wahl?.monitor)||0,ohneFriday:true});if(!x)return null
+ const g=x.thumbnail.getSize(),f=Math.min(1,1920/Math.max(g.width,g.height)),bild=f<1?x.thumbnail.resize({width:Math.round(g.width*f),quality:'best'}):x.thumbnail
+ for(const q of [85,70,55,40]){const b=bild.toJPEG(q);if(b.length<1e6)return b.toString('base64')}
+ return null
+})
+ipcMain.handle('bildschirmfoto',async(_,wahl={})=>{
+ const bild=(await aufnahme({monitor:Number(wahl?.monitor)||0,fenster:wahl?.fenster===true}))?.thumbnail
+ if(!bild)return null
+ if(wahl?.kopieren===true)clipboard.writeImage(bild)
  const ordner=path.join(app.getPath('pictures'),'FRIDAY');fs.mkdirSync(ordner,{recursive:true})
  const n=new Date(),z=x=>String(x).padStart(2,'0'),datei=path.join(ordner,`Bildschirm ${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())} ${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.png`)
  fs.writeFileSync(datei,bild.toPNG());return datei

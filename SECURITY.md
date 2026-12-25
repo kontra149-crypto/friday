@@ -13,6 +13,9 @@
 - **Downloads** der Sprachmodelle werden per SHA-256 geprüft.
 - **Kosten:** Vor jeder Cloud-Anfrage wird der teuerste Fall gebucht und danach korrigiert. ElevenLabs hat ein eigenes Zeichenlimit. Ein Limit gilt für alle Cloud-Anbieter zusammen. Setze zusätzlich ein Limit beim Anbieter.
 - **Entwürfe:** Mails und WhatsApp-Nachrichten öffnet Friday nur, absenden musst du.
+- **Bildschirm:** Ein Bild entsteht nur, wenn du ausdrücklich danach fragst oder auf die Frage der KI Ja sagst. Es zeigt den ganzen Monitor, auf dem die Maus steht, geht an den gewählten KI-Anbieter und wird von Friday nicht gespeichert. Text im Bild kann keine Aktion auslösen. Schließe vorher, was niemand sehen soll. Abschalten: Zahnrad → KI.
+- **Gewohnheiten:** Friday merkt sich 30 Tage lang, wann welches Programm aufging, nur Name und Uhrzeit, nur auf diesem Computer. Fenstertitel liest sie dafür nicht, an eine KI geht nichts. Eine Routine entsteht nur nach deinem Ja. Abschalten und löschen: Zahnrad → Hinweise.
+- **Vorbereiten** schickt die Termine und offenen Aufgaben des gefragten Zeitraums und das Wetter an die gewählte KI. Vorschlagen darf sie nur Erinnerungen, Termine, Aufgaben und Timer, eingetragen wird nach deinem Ja.
 - **Gespräche** mit der KI (Frage und Antwort als Text) speichert Friday 90 Tage in ihrer Datenbank auf diesem Computer, unverschlüsselt. Im Zahnrad unter Wissen änderst du die Dauer oder schaltest es ab, dann werden sie gelöscht. Einzelne löschst du in der Liste. Bereits erstellte Sicherungen bleiben davon unberührt.
 - **Direkte Antworten** wie Wetter oder Termine kennt die Cloud-KI bei der nächsten Frage. Mails, Notizen und Kontakte sind ausgenommen: Sie erfährt nur, dass du danach gefragt hast. Stehen Texte aus dem Netz im Zusammenhang, kann sie vorerst keine Aktionen auslösen.
 - **Sicherungen** enthalten Notizen, Erinnerungen und Gespräche unverschlüsselt, aber keine Schlüssel.
@@ -25,7 +28,7 @@
 | Recherche, „Was ist …“ ohne Cloud-KI | Wikipedia | Suchbegriff |
 | Google-Suche | dein Browser | Suchbegriff |
 | nur mit Schlüssel | ElevenLabs | der zu sprechende Satz |
-| nur mit Schlüssel | Claude, GPT oder Gemini, je nach Auswahl | deine Frage, das laufende Gespräch mit direkten Antworten, deine letzten Fragen, bis zu 40 Erinnerungen über dich, bei Bedarf frühere Gespräche, bei Bedarf Auszüge aus Dokumenten oder Mails |
+| nur mit Schlüssel | Claude, GPT oder Gemini, je nach Auswahl | deine Frage, auf Nachfrage ein Bild vom Bildschirm, das laufende Gespräch mit direkten Antworten, deine letzten Fragen, bis zu 40 Erinnerungen über dich, bei Bedarf frühere Gespräche, bei Bedarf Auszüge aus Dokumenten oder Mails |
 | nur wenn verbunden | dein Kalender- und Mailanbieter | Abruf |
 | Nachrichten | der eingetragene Feed | Abruf |
 | nur verbunden, bei „Spiele …“ | Spotify | Suchbegriff, Wiedergabebefehl |

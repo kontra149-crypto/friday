@@ -10,7 +10,7 @@ import json
 import httpx
 
 from . import schluessel
-from .cloud import CloudFehler, Ergebnis, Fortschritt, Schreiber, Werkzeug, _liste, ereignisse
+from .cloud import CloudFehler, Ergebnis, Fortschritt, Schreiber, Werkzeug, _liste, ereignisse, schaetze
 from .kosten import Kosten
 
 GESPERRT = "Gesperrt: In diesem Gespräch wurden fremde Inhalte gelesen. Bitte den Benutzer, den Befehl selbst zu geben."
@@ -49,7 +49,7 @@ class _Basis:
     async def _sende(self, url: str, koerper: dict, kopf: dict, modell: str, max_aus: int, suchen: int, limit: float, zweck: str,
                      verzichtbar: tuple[str, ...] = (), sammle=None) -> tuple[dict, int]:
         """Eine Anfrage mit vorheriger Buchung. `verzichtbar`: Felder, die bei Ablehnung einmal weggelassen werden."""
-        geschaetzt = len(json.dumps(koerper, ensure_ascii=False)) // 2 + 600
+        geschaetzt = schaetze(koerper)
         for versuch in range(2):
             nr = self.kosten.reserviere(modell, geschaetzt, max_aus, suchen, limit, zweck)
             try:
@@ -119,7 +119,12 @@ class Gpt(_Basis):
         tools = [{"type": "function", "name": w.name, "description": w.beschreibung, "strict": not w.schema,
                   "parameters": w.schema or {**w.parameter, "additionalProperties": False}} for w in werkzeuge]
         nach_name = {w.name: w for w in werkzeuge}
+        for n in eingabe:
+            if bild := n.pop("bild", None):
+                n["content"] = [{"type": "input_text", "text": n["content"]}, {"type": "input_image", "image_url": f"data:image/jpeg;base64,{bild}", "detail": "high"}]
         for _ in range(runden):
+            if fortschritt:
+                fortschritt("runde", "")
             t = list(tools)
             aus = max_aus + 1500           # Nachdenken zählt als Ausgabe
             k = {"model": modell, "instructions": system, "input": eingabe, "max_output_tokens": aus, "store": False,
@@ -223,7 +228,7 @@ class Gemini(_Basis):
     async def frage(self, nachrichten: list[dict], system: str, modell: str, limit: float, zweck: str,
                     werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None,
                     fremd: bool = False, muehe: str = "") -> Ergebnis:
-        inhalte = [{"role": "model" if n["role"] == "assistant" else "user", "parts": [{"text": n["content"]}]} for n in nachrichten]
+        inhalte = [{"role": "model" if n["role"] == "assistant" else "user", "parts": [*([{"inlineData": {"mimeType": "image/jpeg", "data": n["bild"]}}] if n.get("bild") else []), {"text": n["content"]}]} for n in nachrichten]
         if not werkzeuge:
             _, text, q, usd, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, [{"google_search": {}}] if suchen else [], suchen, fortschritt, muehe)
             if not text:
@@ -238,6 +243,8 @@ class Gemini(_Basis):
             if rest <= 0:
                 return "Das Suchlimit für diese Antwort ist erreicht."
             rest -= 1
+            if fortschritt:
+                fortschritt("suche", frage)
             _, t, q, preis, _ = await self._los([{"role": "user", "parts": [{"text": frage}]}], "Beantworte die Frage knapp auf Deutsch mit Fakten aus der Suche.",
                                                 modell, 900, limit, zweck, [{"google_search": {}}], 3)
             usd += preis
@@ -247,7 +254,9 @@ class Gemini(_Basis):
         nach_name = {w.name: w for w in alle}
         tools = [{"functionDeclarations": [{"name": w.name, "description": w.beschreibung, "parametersJsonSchema": w.parameter} for w in alle]}]
         for _ in range(runden):
-            inhalt, neu, _, preis, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, tools, 0, muehe=muehe)
+            if fortschritt:
+                fortschritt("runde", "")
+            inhalt, neu, _, preis, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, tools, 0, fortschritt, muehe)
             usd += preis
             text = neu or text
             rufe = [p["functionCall"] for p in inhalt.get("parts") or [] if p.get("functionCall")]

@@ -29,6 +29,9 @@ Python (backend/friday/)
  ├─ fremdagenten.py startet und beendet Codex und Claude Code
  ├─ kosten.py       Preistabelle, Buchung vor jeder Anfrage, hartes Limit
  ├─ agenten.py      Team: planen, verteilen, prüfen, zusammenfassen
+ ├─ befehle_klug.py Bildschirm ansehen, auf einen Tag vorbereiten, Gewohnheiten
+ ├─ redefluss.py    gibt fertige Sätze frei, während die KI noch schreibt
+ ├─ gewohnheiten.py welche Programme oft zusammen aufgehen, nur lokal
  ├─ gespraeche.py   frühere Gespräche: speichern, finden, ablaufen lassen, löschen; Zeitangaben wie „letzte Woche“
  ├─ gedaechtnis.py  Erinnerungen, Wissensordner mit Volltextsuche (SQLite FTS5)
  ├─ routinen.py     Routinen und Zeitpläne

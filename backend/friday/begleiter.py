@@ -214,6 +214,8 @@ class Begleiter:
                 return await self._handy_gib(b._frage("handy", "Soll ich dir ein Bild deines Bildschirms schicken? Es läuft über Telegram.", los))
             elif u["aktion"] == "routine":
                 return await self._handy_routine(u["id"])
+            elif u["aktion"] == "bildschirm":
+                return await self._handy_gib(await self._sieh_text(u))
         if a.quellen:
             texte.append("\n".join(f"{q['titel']}: {q['url']}" for q in a.quellen[:6]))
         frage = b.freigaben.offen if a.stimmung == "frage" else None

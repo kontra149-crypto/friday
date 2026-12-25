@@ -665,7 +665,7 @@ def test_claude_strom(db, tresor):
                   {"type": "content_block_delta", "index": 2, "delta": {"type": "citations_delta", "citation": {"url": "https://a.de/x", "title": "A"}}}, {"type": "content_block_stop", "index": 2},
                   {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 200, "server_tool_use": {"web_search_requests": 1}}}, {"type": "message_stop"}]
     meldungen, k = [], Kosten(db)
-    r = asyncio.run(Claude(k, http(lambda r: strom(*ereignisse))).frage(FRAGE, "s", "claude-haiku-5-5", 5, "t", suchen=3, fortschritt=lambda *x: meldungen.append(x)))
+    r = asyncio.run(Claude(k, http(lambda r: strom(*ereignisse))).frage(FRAGE, "s", "claude-haiku-5-5", 5, "t", suchen=3, fortschritt=lambda *x: x[0] in ("text", "runde") or meldungen.append(x)))
     assert r.text == text.strip() and r.quellen == [{"titel": "A", "url": "https://a.de/x"}]
     assert meldungen[:2] == [("suche", "3D-Drucker"), ("liest", "https://a.de/x")] and meldungen[-1][0] == "schreibt"
     assert k.uebersicht()["suchen"] == 1 and k.monat() > .01
@@ -683,7 +683,7 @@ def test_gpt_strom(db, tresor):
                      {"type": "response.output_item.done", "item": {"type": "web_search_call", "action": {"type": "open_page", "url": "https://b.de"}}},
                      {"type": "response.output_text.delta", "delta": "Fertig und gut."}, {"type": "response.completed", "response": ende})
     m = []
-    r = asyncio.run(Gpt(Kosten(db), http(api)).frage(FRAGE, "s", "gpt-6-luna", 5, "t", suchen=2, fortschritt=lambda *x: m.append(x)))
+    r = asyncio.run(Gpt(Kosten(db), http(api)).frage(FRAGE, "s", "gpt-6-luna", 5, "t", suchen=2, fortschritt=lambda *x: x[0] in ("text", "runde") or m.append(x)))
     assert r.text == "Fertig." and m[:2] == [("suche", "Wetter"), ("liest", "https://b.de")]
     with pytest.raises(CloudFehler, match="ungültig"):
         asyncio.run(Gpt(Kosten(db), http(lambda r: httpx.Response(401, text="x"))).frage(FRAGE, "s", "gpt-6-luna", 5, "t", fortschritt=lambda *x: None))
@@ -698,7 +698,7 @@ def test_gemini_strom(db, tresor):
                      {"candidates": [{"content": {"parts": [{"text": "Welt."}]}, "finishReason": "STOP", "groundingMetadata": {
                          "webSearchQueries": ["Welt"], "groundingChunks": [{"web": {"uri": "https://c.de", "title": "c.de"}}]}}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 3}})
     m = []
-    r = asyncio.run(Gemini(Kosten(db), http(api)).frage(FRAGE, "s", "gemini-3.5-flash-lite", 5, "t", suchen=2, fortschritt=lambda *x: m.append(x)))
+    r = asyncio.run(Gemini(Kosten(db), http(api)).frage(FRAGE, "s", "gemini-3.5-flash-lite", 5, "t", suchen=2, fortschritt=lambda *x: x[0] in ("text", "runde") or m.append(x)))
     assert r.text == "Hallo Welt." and r.quellen[0]["url"] == "https://c.de" and ("suche", "Welt") in m and ("liest", "c.de") in m
 
 

@@ -170,7 +170,7 @@ class AlleBefehle(Befehle):
             return Antwort("Gelöscht.")
         a = self._frage("gespraeche_loeschen", frage, los)
         if stichworte(rest):
-            a.ui.insert(0, {"aktion": "ergebnis", "titel": "Diese Gespräche würde ich löschen", "text": als_text([x for x in self.gespraeche.alle(anzahl=100_000) if x["id"] in set(nummern)], datetime.now(), 300)})
+            a.ui[0] |= {"titel": "Diese Gespräche löschen?", "text": als_text([x for x in self.gespraeche.alle(anzahl=100_000) if x["id"] in set(nummern)], datetime.now(), 300)}
         return a
 
     # --- Wissensordner ------------------------------------------------
@@ -209,6 +209,8 @@ class AlleBefehle(Befehle):
             schritte: list[dict] = []
 
             def fortschritt(art: str, text: str) -> None:
+                if art in ("text", "runde"):
+                    return
                 if art == "schreibt":
                     if not schritte or schritte[-1]["art"] != art:
                         schritte.append({"art": art, "text": ""})

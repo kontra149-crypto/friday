@@ -98,7 +98,7 @@ def main() -> None:
     token = os.environ.pop("FRIDAY_TOKEN", "") or secrets.token_urlsafe(32)
     s = socket.socket()
     s.bind(("127.0.0.1", int(os.environ.get("FRIDAY_PORT", "0"))))
-    server = uvicorn.Server(uvicorn.Config(baue_app(token), log_level="warning", access_log=False, ws_max_size=2**20))
+    server = uvicorn.Server(uvicorn.Config(baue_app(token), log_level="warning", access_log=False, ws_max_size=2**21))
 
     if os.environ.get("FRIDAY_KIND"):            # von Electron gestartet
         def warte_auf_ende():
