@@ -101,6 +101,8 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 
 - `teile()` in `eleven.cjs` schickt den ersten Satz allein los, einen sehr langen nur bis zum Komma. Zwei Stücke laden gleichzeitig. Die Zahl der Zeichen bleibt gleich.
 - Kurze Alltagsfragen gehen an GPT-6 Luna mit `effort: none`. Das stärkere Modell denkt nur nach ausdrücklicher Bitte lange nach.
+- Die Anweisung an die KI beginnt immer gleich, Uhrzeit und Erinnerungen stehen hinten. So kann der Anbieter den Anfang zwischenspeichern.
+- Schnellmodus von OpenAI (`gpt_schnell`): aus, bis der Benutzer ihn einschaltet. `kosten.py` rechnet dann mit doppeltem Preis.
 - „Wie schnell warst du?“ zeigt die letzten zehn Zeiten: Verstehen, Nachdenken, Stimme. Nur Sekunden, nur bis zum Beenden.
 
 ## Sperre nach fremden Texten

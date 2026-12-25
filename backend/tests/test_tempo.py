@@ -141,3 +141,46 @@ def test_reihenfolge_der_befehle_ist_im_echten_start_dieselbe():
     code = "import friday.server, json; from friday.befehle import _BEFEHLE; print(json.dumps([n for _, n in _BEFEHLE]))"
     aus = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).parent.parent, capture_output=True, text=True, timeout=60)
     assert json.loads(aus.stdout.splitlines()[-1]) == [n for _, n in _BEFEHLE], aus.stderr[-500:]
+
+
+def gpt_welt(db, monkeypatch, antwort):
+    from friday import schluessel
+    w, k = Welt(db, [], monkeypatch), []
+    monkeypatch.setattr(schluessel, "lies", lambda n: "k" if n == "openai" else None)
+
+    def api(r):
+        k.append(json.loads(r.content))
+        return httpx.Response(200, json={"output": [{"type": "message", "content": [{"text": "Antwort."}]}], "usage": {"input_tokens": 100_000, "output_tokens": 0}, **antwort})
+    w.d.gehirn.anbieter["gpt"] = Gpt(w.d.kosten, httpx.AsyncClient(transport=httpx.MockTransport(api)))
+    return w, k
+
+
+def test_schnellmodus_nur_nach_schalter_und_mit_doppeltem_preis(db, monkeypatch):
+    antwort = {}
+    w, k = gpt_welt(db, monkeypatch, antwort)
+
+    async def ablauf():
+        await w.a.nachricht({"type": "einstellung", "werte": {"ki_anbieter": "gpt"}})
+        await w.sag("Wer hat den Eiffelturm gebaut?")
+        assert "service_tier" not in k[0] and w.d.kosten.monat() == pytest.approx(.01)
+        await w.a.nachricht({"type": "einstellung", "werte": {"gpt_schnell": True}})
+        await w.sag("Und wann war das?")
+        assert k[1]["service_tier"] == "fast" and w.d.kosten.monat() == pytest.approx(.03)
+        antwort["service_tier"] = "default"             # zurückgestuft: normaler Preis
+        w.d.gehirn.anbieter["gpt"]._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={
+            "service_tier": "default", "output": [{"type": "message", "content": [{"text": "So."}]}], "usage": {"input_tokens": 100_000, "output_tokens": 0}})))
+        await w.sag("Und von wem?")
+        assert w.d.kosten.monat() == pytest.approx(.04)
+        await w.a.nachricht({"type": "einstellung", "werte": {"gpt_schnell": False}})
+        assert w.d.gehirn.anbieter["gpt"].schnell is False
+    los(ablauf())
+
+
+def test_anweisung_beginnt_immer_gleich_damit_der_zwischenspeicher_greift(db, monkeypatch):
+    w, k = gpt_welt(db, monkeypatch, {})
+    w.a.e = db.speichere_einstellungen({"ki_anbieter": "gpt"})
+    w.d.gedaechtnis.merke("Der Benutzer mag Kuchen")
+    los(w.sag("Wer hat den Eiffelturm gebaut?"))
+    s = k[0]["instructions"]
+    assert s.rstrip().endswith("Uhr.") and s.index("Jetzt ist") > s.index("Kuchen") > s.index("Eine Aktion ist erst geschehen")
+    assert not any(z.isdigit() and ":" in s[i:i + 3] for i, z in enumerate(s[:1500])) and k[0]["prompt_cache_key"] == "friday-gpt-6-luna"

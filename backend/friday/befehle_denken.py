@@ -68,7 +68,7 @@ class DenkBefehle:
         teile = {"verstehen": "Verstehen", "denken": "Nachdenken", "stimme": "Stimme laden"}
         x = self.tempo[-1]
         lang = max(teile, key=lambda k: x.get(k, 0))
-        zeilen = [f"- {t['zeit']}: {s(t['gesamt'])} s, davon " + ", ".join(f"{n} {s(t.get(k, 0))} s" for k, n in teile.items()) + (f" ({t['weg']})" if t.get("weg") else "") for t in reversed(self.tempo)]
+        zeilen = [f"- {t['zeit']}: {s(t['gesamt'])} s, davon " + ", ".join(f"{n} {s(t.get(k, 0))} s" for k, n in teile.items()) + (f" ({t['weg']}" + (f", {t['anfragen']} {'Anfrage' if t['anfragen'] == 1 else 'Anfragen'}, erstes Wort nach {s(t['wort'])} s" if t.get("anfragen") else "") + ")" if t.get("weg") else "") for t in reversed(self.tempo)]
         return Antwort(f"Zuletzt {s(x['gesamt'])} Sekunden bis zum ersten Wort. Am längsten war {teile[lang]} mit {s(x.get(lang, 0))}.", ui=[{"aktion": "ergebnis", "titel": "Antwortzeiten", "text": "\n".join(zeilen)}])
 
     # --- Rechnen ------------------------------------------------------

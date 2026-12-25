@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.8.3 – 26.12.2026
+
+- Schneller: Der gleichbleibende Teil der Anweisung an die KI kann jetzt zwischengespeichert werden. Bisher machte die Uhrzeit am Anfang das unmöglich
+- Schneller: GPT antwortet auch auf etwas längere Alltagsfragen ohne Nachdenkpause
+- Neuer Schalter unter Zahnrad → KI: „GPT schneller antworten lassen“. Er kostet je Anfrage das Doppelte und ist aus, bis du ihn einschaltest
+- „Wie schnell warst du?“ zeigt jetzt auch, wie oft sie die KI gefragt hat und wann das erste Wort kam
+
 ## 0.8.2 – 25.12.2026
 
 - Behoben: „Wie wird das Wetter für morgen?“ landete bei der KI und endete mit einer Meldung über eine Sperre. Friday versteht jetzt viele Arten, nach dem Wetter zu fragen, und antwortet direkt, ohne KI

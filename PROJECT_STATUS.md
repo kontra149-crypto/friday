@@ -1,8 +1,8 @@
-# Projektstand 25.12.2026, Version 0.8.2
+# Projektstand 26.12.2026, Version 0.8.3
 
 ## Nachweislich funktionsfähig
 
-- **613 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
+- **615 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
 - **Fenster verschieben** mit echter Mausbewegung: Kopfleiste, Hintergrund, Figur, Mini-Modus, aus der vollen Größe, Position nach Neustart.
 - **In der echten Electron-App** (Linux, simuliertes Mikrofon, simulierter ElevenLabs-Server mit echtem Ton): Schlüssel speichern, kostenloser Verbindungstest,
   Sprechen, Abbruch, Cache, Fehlermeldungen ohne Ersatzstimme, Musikkarte mit Cover, Sprachgespräch, Agenten-Team, Einstellungen.
@@ -13,7 +13,7 @@
 
 - Das neue Gesicht auf echtem Windows. Installer, Start und Symbol prüft GitHub bei jeder Version dort
 - Echte Antworten von ElevenLabs, Claude, Google, Spotify, Codex und Copilot, echtes Telegram, Google Kalender, Outlook und der Warndienst. GPT läuft laut Benutzer. Es gab keine kostenpflichtigen Aufrufe.
-- Echte Antwortzeiten von GPT und ElevenLabs. „Wie schnell warst du?“ zeigt sie auf dem PC des Benutzers
+- Gemessen beim Benutzer mit 0.8.2: Verstehen 0,1 s, GPT 2,9 s, Stimme 0,5 s. Wirkung von Zwischenspeicher und Schnellmodus noch offen
 - Bildrate mit Grafikkarte, echtes Mikrofon
 - Gleichbleibende Lautstärke läuft laut Benutzer. Hilft es einmal nicht: Schalter „Windows soll anderen Ton nicht leiser machen“ unter Sprache und Ton
 

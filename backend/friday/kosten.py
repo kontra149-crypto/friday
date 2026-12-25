@@ -23,6 +23,7 @@ PREISE = {  # Modell: (Eingabe, Ausgabe, Eingabe und Ausgabe bei langen Anfragen
     "gemini-4-hydrogen": (1.50, 7.50, 1.50, 7.50),
 }
 LANG = {"claude": 100_000, "gpt": 272_000, "gemini": 10**9}
+SCHNELL = 2                                       # OpenAI „Fast mode“: doppelter Preis je Token, openai.com/api-priority-processing
 WEBSUCHE = {"claude": 0.01, "gpt": 0.01, "gemini": 0.014}  # je Suche; Googles Freikontingent wird nicht abgezogen
 
 
@@ -30,12 +31,12 @@ class LimitErreicht(RuntimeError):
     pass
 
 
-def preis(modell: str, ein: int, aus: int, suchen: int = 0) -> float:
+def preis(modell: str, ein: int, aus: int, suchen: int = 0, faktor: float = 1) -> float:
     e, a, e_lang, a_lang = PREISE[modell]
     art = modell.split("-")[0]
     if ein > LANG[art]:
         e, a = e_lang, a_lang
-    return (ein * e + aus * a) / 1_000_000 + suchen * WEBSUCHE[art]
+    return faktor * (ein * e + aus * a) / 1_000_000 + suchen * WEBSUCHE[art]
 
 
 class Kosten:
@@ -50,20 +51,20 @@ class Kosten:
     def monat(self) -> float:
         return self.summe(datetime.now().strftime("%Y-%m"))
 
-    def reserviere(self, modell: str, ein: int, aus_max: int, suchen_max: int, limit: float, zweck: str) -> int:
+    def reserviere(self, modell: str, ein: int, aus_max: int, suchen_max: int, limit: float, zweck: str, faktor: float = 1) -> int:
         """Bucht den schlimmsten Fall. Danach wird mit `buche` auf den echten Wert korrigiert."""
         if modell not in PREISE:
             raise LimitErreicht("Für dieses Modell kenne ich keinen Preis.")
         # Suchergebnisse zählen als Eingabe: je Suche großzügig 15.000 Token
-        schlimm = preis(modell, ein + suchen_max * 15_000, aus_max, suchen_max)
+        schlimm = preis(modell, ein + suchen_max * 15_000, aus_max, suchen_max, faktor)
         with self.db._lock:
             if self.monat() + schlimm > limit:
                 raise LimitErreicht("Dein Monatslimit für die Cloud-KI ist erreicht.")
             return self.db._tu("INSERT INTO kosten(zeit, modell, ein, aus, suchen, usd, zweck) VALUES (?,?,?,?,?,?,?)",
                                datetime.now().isoformat(timespec="seconds"), modell, 0, 0, 0, schlimm, zweck[:60]).lastrowid
 
-    def buche(self, nr: int, modell: str, ein: int, aus: int, suchen: int) -> float:
-        usd = preis(modell, ein, aus, suchen)
+    def buche(self, nr: int, modell: str, ein: int, aus: int, suchen: int, faktor: float = 1) -> float:
+        usd = preis(modell, ein, aus, suchen, faktor)
         self.db._tu("UPDATE kosten SET ein=?, aus=?, suchen=?, usd=? WHERE id=?", ein, aus, suchen, usd, nr)
         return usd
 

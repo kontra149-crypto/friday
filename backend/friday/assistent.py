@@ -140,6 +140,7 @@ class Assistent(Begleiter):
         d.befehle.fremd_starten = self._fremd_starten
         self._verbinde_begleiter()
         d.wissen.offline = self.e.ki_modus == "offline"
+        self._gpt_tempo()
 
     # --- Lebenszyklus -------------------------------------------------
     def starte(self) -> None:
@@ -341,6 +342,7 @@ class Assistent(Begleiter):
         except (ValidationError, TypeError):
             await self.sende({"type": "hinweis", "text": "Dieser Wert ist nicht erlaubt."})
         self.d.wissen.offline = self.e.ki_modus == "offline"
+        self._gpt_tempo()
         if "wissen_ordner" in werte:
             await asyncio.to_thread(self.d.gedaechtnis.leere_wissen)
             n = await asyncio.to_thread(self.d.gedaechtnis.lies_ordner, self.e.wissen_ordner)
@@ -429,6 +431,10 @@ class Assistent(Begleiter):
             text += " Wie kann ich dir helfen?"
         self._neu(self._gib(Antwort(text, "frage" if not start else "fertig")))
 
+    def _gpt_tempo(self) -> None:
+        if gpt := self.d.gehirn.anbieter.get("gpt"):
+            gpt.schnell = self.e.gpt_schnell
+
     # --- Antwortzeit --------------------------------------------------
     def _messe(self, punkt: str) -> None:
         self._uhr.setdefault(punkt, time.monotonic())
@@ -439,7 +445,8 @@ class Assistent(Begleiter):
         if "frage" not in u or "satz" not in u or u.get("lauf") != self.lauf:
             return
         beginn = u.get("gesagt", u["frage"])
-        t = {"zeit": f"{datetime.now():%H:%M}", "gesamt": jetzt - beginn, "verstehen": u["frage"] - beginn, "denken": u["satz"] - u["frage"], "stimme": jetzt - u["satz"], "weg": u.get("weg", "")}
+        t = {"zeit": f"{datetime.now():%H:%M}", "gesamt": jetzt - beginn, "verstehen": u["frage"] - beginn, "denken": u["satz"] - u["frage"], "stimme": jetzt - u["satz"], "weg": u.get("weg", ""), "anfragen": u.get("anfragen", 0),
+             "wort": u["wort"] - u["frage"] if "wort" in u else 0}
         self._uhr = {}
         liste = self.d.befehle.tempo
         liste.append(t)
@@ -667,10 +674,17 @@ class Assistent(Begleiter):
         wissen = "\n".join(f"- {x['text']}" for x in self.d.gedaechtnis.passend(text))
         hinweis = ""
         if await g.cloud_bereit(self.e):
-            fluss = self._fluss()
+            fluss, uhr = self._fluss(), self._uhr
+
+            def melde(art: str, stueck: str) -> None:
+                if art == "runde":
+                    uhr["anfragen"] = uhr.get("anfragen", 0) + 1
+                elif art == "text":
+                    uhr.setdefault("wort", time.monotonic())
+                fluss.melde(art, stueck)
             try:
                 werkzeuge = await self._werkzeuge(self.d.befehle, text)
-                r = await g.mit_cloud(text, self.e, wissen, werkzeuge, self._themen(), self._gruendlicher, fluss.melde, lambda: fluss.begonnen)
+                r = await g.mit_cloud(text, self.e, wissen, werkzeuge, self._themen(), self._gruendlicher, melde, lambda: fluss.begonnen)
                 if isinstance(r.abbruch, Antwort):
                     fluss.melde("runde", "")        # was sie davor gesagt hat, wird noch zu Ende gesprochen
                     await fluss.schluss()

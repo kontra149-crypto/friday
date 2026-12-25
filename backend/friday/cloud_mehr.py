@@ -11,7 +11,7 @@ import httpx
 
 from . import schluessel
 from .cloud import OFFEN, CloudFehler, Ergebnis, Fortschritt, Schreiber, Werkzeug, _liste, ereignisse, schaetze
-from .kosten import Kosten
+from .kosten import SCHNELL, Kosten
 
 
 class _Basis:
@@ -45,11 +45,11 @@ class _Basis:
         return f"{self.name} meldet Fehler {status}." if status < 500 else f"{self.name} hat gerade eine Störung."
 
     async def _sende(self, url: str, koerper: dict, kopf: dict, modell: str, max_aus: int, suchen: int, limit: float, zweck: str,
-                     verzichtbar: tuple[str, ...] = (), sammle=None) -> tuple[dict, int]:
+                     verzichtbar: tuple[str, ...] = (), sammle=None, faktor: float = 1) -> tuple[dict, int]:
         """Eine Anfrage mit vorheriger Buchung. `verzichtbar`: Felder, die bei Ablehnung einmal weggelassen werden."""
         geschaetzt = schaetze(koerper)
         for versuch in range(2):
-            nr = self.kosten.reserviere(modell, geschaetzt, max_aus, suchen, limit, zweck)
+            nr = self.kosten.reserviere(modell, geschaetzt, max_aus, suchen, limit, zweck, faktor)
             try:
                 if sammle:                      # Antwort als Strom, damit der Fortschritt sichtbar wird
                     async with self._http.stream("POST", url, json=koerper, headers=kopf) as r:
@@ -89,6 +89,7 @@ class _Basis:
 class Gpt(_Basis):
     name, dienst = "GPT", "openai"
     ADRESSE = "https://api.openai.com/v1/responses"
+    schnell = False                    # Schnellmodus, nur nach dem Schalter in den Einstellungen
 
     @staticmethod
     async def _sammle(r: httpx.Response, melde: Fortschritt) -> dict:
@@ -125,20 +126,24 @@ class Gpt(_Basis):
                 fortschritt("runde", "")
             t = list(tools)
             aus = max_aus + 1500           # Nachdenken zählt als Ausgabe
-            k = {"model": modell, "instructions": system, "input": eingabe, "max_output_tokens": aus, "store": False,
+            k = {"model": modell, "instructions": system, "input": eingabe, "max_output_tokens": aus, "store": False, "prompt_cache_key": "friday-" + modell,
                  "include": ["reasoning.encrypted_content"], "reasoning": {"effort": muehe or "low"}}
             if rest > 0:
                 t.append({"type": "web_search", "user_location": {"type": "approximate", "country": "DE", "timezone": "Europe/Berlin"}})
                 k["max_tool_calls"] = rest
             if t:
                 k["tools"] = t
+            if self.schnell:
+                k["service_tier"] = "fast"
             if fortschritt:
                 k["stream"] = True
             d, nr = await self._sende(self.ADRESSE, k, {"Authorization": f"Bearer {key}"}, modell, aus, max(0, rest), limit, zweck, ("reasoning", "include"),
-                                       (lambda r: self._sammle(r, fortschritt)) if fortschritt else None)
+                                       (lambda r: self._sammle(r, fortschritt)) if fortschritt else None, SCHNELL if self.schnell else 1)
+            # Stuft OpenAI eine Anfrage zurück, kostet sie auch nur den normalen Preis
+            faktor = SCHNELL if self.schnell and d.get("service_tier") != "default" else 1
             u, inhalt = d.get("usage") or {}, d.get("output") or []
             gesucht = sum(b.get("type") == "web_search_call" for b in inhalt)
-            usd += self.kosten.buche(nr, modell, int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0), gesucht)
+            usd += self.kosten.buche(nr, modell, int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0), gesucht, faktor)
             rest -= gesucht
             fremd |= gesucht > 0
             neu = ""

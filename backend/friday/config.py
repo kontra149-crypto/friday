@@ -80,6 +80,7 @@ class Einstellungen(BaseModel):
     gemini_modell: str = Field("gemini-3.5-flash-lite", pattern="^gemini-(3.5-flash-lite|3.8-flash|4-hydrogen)$")
     budget_usd: float = Field(5.0, ge=0, le=500)
     auftrag_usd: float = Field(0.5, ge=0.02, le=20)
+    gpt_schnell: bool = False                    # OpenAI-Schnellmodus: doppelter Preis, nur auf Wunsch
     klug: bool = True                            # schwere Fragen gehen an ein stärkeres Modell desselben Anbieters
     gespraeche_tage: int = Field(90, ge=0, le=365)      # so lange bleiben Gespräche gespeichert, 0 = gar nicht
     bildschirm: bool = True                      # auf Nachfrage ein Bild vom Bildschirm an die Cloud-KI geben

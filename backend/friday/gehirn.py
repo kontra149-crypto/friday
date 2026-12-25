@@ -30,7 +30,7 @@ Nenne im Text keine Quellen, Links oder Internetadressen. Der Benutzer sieht sie
 Nur wenn ausdrücklich nach Details gefragt wird, darfst du ausführlicher werden.
 Beginne nicht jede Antwort mit einer Anrede. Schmeichle nicht und weise freundlich auf Fehler hin.
 Behaupte nie, etwas getan zu haben, was nicht wirklich geschehen ist. Wenn du etwas nicht sicher weißt, sage das.
-Erfinde keine Fakten, Termine, Nachrichten, Preise oder Quellen. Jetzt ist {zeit}."""
+Erfinde keine Fakten, Termine, Nachrichten, Preise oder Quellen."""
 OHNE_HAENDE = "\nDu kannst in diesem Gespräch nichts am Computer ausführen und nichts im Internet nachschlagen."
 MIT_HAENDEN = """
 Wetter, Uhrzeit, Termine und Mails holst du immer mit „computer“, nie über die Websuche.
@@ -115,12 +115,14 @@ class Gehirn:
 
     def _system(self, e: Einstellungen, wissen: str, haende: bool, themen: str = "") -> str:
         jetzt = datetime.now()
-        s = PERSOENLICHKEIT.format(anrede=e.anrede, zeit=f"{TAGE[jetzt.weekday()].capitalize()}, {jetzt:%d.%m.%Y, %H:%M} Uhr")
+        s = PERSOENLICHKEIT.format(anrede=e.anrede)
         s += MIT_HAENDEN if haende else OHNE_HAENDE
         if haende and self.verbunden:
             s += f"\n\n{self.verbunden}"
         s += f"\n\nWas du über den Benutzer weißt:\n{wissen}" if wissen else ""
-        return s + (f"\n\nWonach er in letzter Zeit gefragt hat, Genaueres steht im Werkzeug „gespraeche“:\n{themen}" if themen else "")
+        s += f"\n\nWonach er in letzter Zeit gefragt hat, Genaueres steht im Werkzeug „gespraeche“:\n{themen}" if themen else ""
+        # Was sich ständig ändert, steht hinten: Nur einen gleichen Anfang kann der Anbieter zwischenspeichern, das spart Zeit
+        return s + f"\n\nJetzt ist {TAGE[jetzt.weekday()].capitalize()}, {jetzt:%d.%m.%Y, %H:%M} Uhr."
 
     # --- Zusammenhang -------------------------------------------------
     def merke_direkt(self, frage: str, antwort: str, fremd: bool = False) -> None:
@@ -187,7 +189,7 @@ class Gehirn:
                 return None
 
         # Kurze Alltagsfragen beantwortet Luna ohne Nachdenkpause, das spart spürbar Zeit
-        rasch = "none" if self.modell(e) == "gpt-6-luna" and len(frage.split()) <= 12 and not _KNIFFLIG.search(frage) and not _AUSDRUECKLICH.search(frage) else ""
+        rasch = "none" if self.modell(e) == "gpt-6-luna" and len(frage.split()) <= 20 and not _KNIFFLIG.search(frage) and not _AUSDRUECKLICH.search(frage) else ""
 
         async def normal(w: list[Werkzeug]) -> Ergebnis:
             return await self.ki(e).frage(nachrichten, system, self.modell(e), e.budget_usd, "Gespräch", w, suchen=2, max_aus=1200, runden=7, fremd=fremd, muehe=rasch, fortschritt=fortschritt)
