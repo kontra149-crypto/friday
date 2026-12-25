@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-584 automatische Tests (483 Backend, 101 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+613 automatische Tests (511 Backend, 102 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen
@@ -23,6 +23,7 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Schiebe Discord auf meinen zweiten Monitor“
 - [ ] „Mach den Computer etwas leiser“
 - [ ] „Fahre meinen Computer in 30 Minuten herunter“, dann „Nein“
+- [ ] „Wie wird das Wetter für morgen?“, danach „Wie schnell warst du?“
 - [ ] Während sie spricht: „Stopp“
 - [ ] Friday neu starten, „Hey Friday“ ist an: Klingt die Begrüßung genauso laut wie die nächste Antwort? Danach „Sprich leiser“
 - [ ] „Setze Milch auf die Einkaufsliste“, dann „Mach das rückgängig“

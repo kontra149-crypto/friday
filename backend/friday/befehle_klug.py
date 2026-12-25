@@ -6,8 +6,8 @@ import re
 from datetime import date, datetime, timedelta
 
 from .befehle import _BEFEHLE, ZENTRALE, Antwort, befehl, saeubere
-from .befehle_denken import DenkBefehle
 from .befehle_neu import NeueBefehle
+from .befehle_denken import HARMLOS, DenkBefehle  # noqa: F401  isort: skip  – nach befehle_neu, damit seine Muster zuerst geprüft werden
 from .cloud import CloudFehler
 from .gehirn import KeinGehirn
 from .gewohnheiten import NAMEN as MODUS

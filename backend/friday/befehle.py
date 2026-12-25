@@ -130,13 +130,13 @@ class Befehle:
     async def ki_da(self) -> bool:
         return False
 
-    async def ausfuehren(self, text: str) -> Antwort | None:
-        """Führt einen Befehl aus, ohne je eine Rückfrage zu beantworten. Für KI und Routinen."""
+    async def ausfuehren(self, text: str, nur: frozenset[str] | None = None) -> Antwort | None:
+        """Führt einen Befehl aus, ohne je eine Rückfrage zu beantworten. Für KI und Routinen. nur: allein diese Fähigkeiten sind erlaubt."""
         self._roh, t = " ".join(text.split()), saeubere(text)
         if eigener := self.db.eigene_saetze().get(t.lower()):
             self._roh, t = eigener, saeubere(eigener)
         for muster, name in _BEFEHLE:
-            if m := muster.match(t):
+            if (nur is None or name in nur) and (m := muster.match(t)):
                 a = await self._sicher(lambda: getattr(self, name)(m), name)
                 if a is not None:
                     self.zuletzt = name

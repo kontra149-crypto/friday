@@ -85,3 +85,11 @@ test('Stimmpaket: jeder Satz ist speicherbar und wird nur einmal erzeugt',async(
  const {d,rufe}=bau();const s=await d.paketLaden();eq.equal(s.offen,0);await d.paketLaden();eq.equal(rufe.length,PAKET.length)
  const b=bau((u,o,n)=>n>3?schlecht(402,{code:'insufficient_credits'}):gut());eq.match((await b.d.paketLaden()).error,/Guthaben/);eq.equal(b.rufe.length,4)
 })
+
+test('Der erste Satz geht allein los, der Rest in handlichen Stücken, kein Zeichen doppelt',()=>{
+ const s=['Morgen in Köln: bedeckt, zwei bis fünf Grad.','Es bleibt trocken.','Am Abend klart es auf.'],a=teile(s);eq.deepEqual(a,[s[0],s[1]+' '+s[2]])
+ eq.deepEqual(teile(['Gern.',...s]),['Gern.',s[0],s[1]+' '+s[2]]);eq.deepEqual(teile(['Na klar!',s[1],s[2]]),['Na klar! '+s[1],s[2]])
+ eq.deepEqual(teile(s,true,true),[s.join(' ')]) // sie spricht schon: zusammen klingt es gleichmäßiger
+ const w='Ich steuere deine Programme und Fenster, stelle Timer, trage Termine ein, schreibe Notizen, recherchiere, merke mir Dinge und starte Routinen.';eq.equal(teile([w])[0],'Ich steuere deine Programme und Fenster,');eq.equal(teile([w]).join(' '),w)
+ const lang=Array.from({length:12},(_,i)=>'Das ist der Satz mit der Nummer '+i+' in einer langen Antwort.'),t=teile(lang);eq.equal(t.join(' '),lang.join(' '));eq.ok(t.every(x=>x.length<=330)&&t.length>2)
+})

@@ -10,10 +10,8 @@ import json
 import httpx
 
 from . import schluessel
-from .cloud import CloudFehler, Ergebnis, Fortschritt, Schreiber, Werkzeug, _liste, ereignisse, schaetze
+from .cloud import OFFEN, CloudFehler, Ergebnis, Fortschritt, Schreiber, Werkzeug, _liste, ereignisse, schaetze
 from .kosten import Kosten
-
-GESPERRT = "Gesperrt: In diesem Gespräch wurden fremde Inhalte gelesen. Bitte den Benutzer, den Befehl selbst zu geben."
 
 
 class _Basis:
@@ -22,7 +20,7 @@ class _Basis:
 
     def __init__(self, kosten: Kosten, http: httpx.AsyncClient | None = None):
         self.kosten = kosten
-        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(180, connect=8))
+        self._http = http or httpx.AsyncClient(timeout=httpx.Timeout(180, connect=8), limits=OFFEN)
 
     async def bereit(self) -> bool:
         return bool(await asyncio.to_thread(schluessel.lies, self.dienst))
@@ -84,7 +82,7 @@ class _Basis:
         if not w:
             return "Dieses Werkzeug gibt es nicht."
         if w.wirkt and fremd:              # Fremde Texte dürfen nie eine Aktion auslösen
-            return GESPERRT
+            return await w.gesperrt(werte)
         return await w.rufe(werte)
 
 

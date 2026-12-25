@@ -33,6 +33,7 @@ Behaupte nie, etwas getan zu haben, was nicht wirklich geschehen ist. Wenn du et
 Erfinde keine Fakten, Termine, Nachrichten, Preise oder Quellen. Jetzt ist {zeit}."""
 OHNE_HAENDE = "\nDu kannst in diesem Gespräch nichts am Computer ausführen und nichts im Internet nachschlagen."
 MIT_HAENDEN = """
+Wetter, Uhrzeit, Termine und Mails holst du immer mit „computer“, nie über die Websuche.
 Mit dem Werkzeug „computer“ gibst du einen deutschen Befehl weiter, zum Beispiel: Öffne Discord · Schließe Word ·
 Lautstärke auf 30 · Timer auf 20 Minuten · Erinnere mich morgen um 15 Uhr an … · Notiz: … · Setze Milch auf die Einkaufsliste ·
 Wie wird das Wetter morgen? · Was steht heute an? · Habe ich neue Mails? · Lies die Mail von Lisa vor · Fasse meine Mails zusammen · Trage einen Termin morgen um 15 Uhr Zahnarzt ein · Verschiebe den Termin Zahnarzt auf Freitag ·
@@ -70,7 +71,7 @@ _KNIFFLIG = re.compile(r"\b(?:warum|weshalb|wieso|erklär\w*|analysier\w*|berech
 def schwer(frage: str) -> bool:
     """Sicher schwere Fragen gehen gleich an das stärkere Modell. Den Rest entscheidet das kleine Modell selbst."""
     n = len(frage.split())
-    return bool(_AUSDRUECKLICH.search(frage)) or n > 45 or n >= 9 and bool(_KNIFFLIG.search(frage))
+    return bool(_AUSDRUECKLICH.search(frage)) or n > 45 or n >= 14 and bool(_KNIFFLIG.search(frage))
 
 
 class KeinGehirn(RuntimeError):
@@ -179,14 +180,17 @@ class Gehirn:
                 await melde()
             try:
                 return await self.ki(e).frage(nachrichten, system + GRUENDLICH, gross, e.budget_usd, "Schwere Frage", [gezaehlt(w) for w in werkzeuge],
-                                              suchen=2, max_aus=2500, runden=8, fremd=fremd, muehe="medium", fortschritt=fortschritt)
+                                              suchen=2, max_aus=2500, runden=8, fremd=fremd, muehe="medium" if _AUSDRUECKLICH.search(frage) else "low", fortschritt=fortschritt)
             except (LimitErreicht, CloudFehler):
                 if benutzt or begonnen():       # sonst würde eine Aktion womöglich doppelt ausgeführt oder doppelt geantwortet
                     raise
                 return None
 
+        # Kurze Alltagsfragen beantwortet Luna ohne Nachdenkpause, das spart spürbar Zeit
+        rasch = "none" if self.modell(e) == "gpt-6-luna" and len(frage.split()) <= 12 and not _KNIFFLIG.search(frage) and not _AUSDRUECKLICH.search(frage) else ""
+
         async def normal(w: list[Werkzeug]) -> Ergebnis:
-            return await self.ki(e).frage(nachrichten, system, self.modell(e), e.budget_usd, "Gespräch", w, suchen=2, max_aus=1200, runden=7, fremd=fremd, fortschritt=fortschritt)
+            return await self.ki(e).frage(nachrichten, system, self.modell(e), e.budget_usd, "Gespräch", w, suchen=2, max_aus=1200, runden=7, fremd=fremd, muehe=rasch, fortschritt=fortschritt)
 
         r = await stark() if gross and schwer(frage) else None
         if r is None:

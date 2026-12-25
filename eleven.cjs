@@ -39,13 +39,17 @@ const unpersoenlich=t=>FESTE.has(sauber(t).toLowerCase())||MUSTER.some(m=>m.test
 const PAKET=['Guten Morgen, Boss.','Guten Tag, Boss.','Guten Abend, Boss.','Gute Nacht, Boss.','Ich bin bereit, Boss.',...FEST.filter(x=>!['Einen Moment, bitte.','So klinge ich.','Na, wie findest du mich?'].includes(x)),...['dreißig','vierzig','fünfzig','sechzig','siebzig'].map(n=>'Lautstärke '+n+' Prozent.'),...['zehn','fünfzehn','zwanzig','dreißig'].map(n=>'Timer läuft: '+n+' Minuten.'),
  ...['Discord','Spotify','WhatsApp','Steam','Google Chrome','YouTube','Outlook','Word','Excel'].map(p=>p+' ist geöffnet.'),...['Discord','Spotify','WhatsApp','Steam'].map(p=>p+' ist geschlossen.')]
 
-/** Feste Sätze bleiben einzeln (Cache), der Rest wird zusammengefasst: eine Anfrage klingt gleichmäßiger als viele. */
-function teile(saetze,cache=true){
- const aus=[];let puffer=''
+/** Feste Sätze bleiben einzeln (Cache), der Rest wird zusammengefasst: eine Anfrage klingt gleichmäßiger als viele.
+    Der erste Satz geht allein los, sonst wartet man auf den Ton der ganzen Antwort. weiter: Sie spricht schon. */
+function teile(saetze,cache=true,weiter=false){
+ const aus=[];let puffer='',erst=!weiter
  for(const s of saetze.map(x=>sauber(String(x))).filter(Boolean)){
   const fest=cache&&unpersoenlich(s)
-  if(puffer&&(fest||puffer.length+s.length>700)){aus.push(puffer);puffer=''}
-  if(fest)aus.push(s);else puffer+=(puffer?' ':'')+s
+  if(puffer&&(fest||puffer.length+s.length>320)){aus.push(puffer);puffer=''}
+  if(fest){aus.push(s);if(s.length>=25)erst=false}else puffer+=(puffer?' ':'')+s
+  if(erst&&puffer.length>=25){ // ein sehr langer erster Satz beginnt schon bis zum Komma
+   const k=puffer.length>120?[...puffer.matchAll(/, /g)].map(m=>m.index+1).filter(i=>i>=40&&i<=110&&puffer.length-i>=25).at(0):0
+   aus.push(k?puffer.slice(0,k):puffer);puffer=k?puffer.slice(k+1):'';erst=false}
  }
  if(puffer)aus.push(puffer)
  return aus.flatMap(t=>{const r=[];while(t.length>2000){const i=t.lastIndexOf(' ',2000);r.push(t.slice(0,i>0?i:2000));t=t.slice(i>0?i+1:2000)}return [...r,t]})

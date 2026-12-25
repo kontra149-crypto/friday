@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import re
+import time
+from datetime import date, timedelta
 from urllib.parse import quote
 
 import httpx
 
 from . import __version__
+from .sprache_de import TAGE
 
 AGENT = {"User-Agent": f"FRIDAY-Desktop/{__version__} (persoenliche, private Assistentin)"}
 WETTER = {0: "klar", 1: "überwiegend klar", 2: "teils bewölkt", 3: "bedeckt", 45: "neblig", 48: "neblig mit Reif",
@@ -27,6 +30,8 @@ class Wissen:
         self._http = http or httpx.AsyncClient(timeout=10, headers=AGENT, follow_redirects=True)
 
         self.offline = False
+        self._orte: dict[str, dict] = {}                 # Koordinaten ändern sich nicht
+        self._lage: dict[tuple, tuple[float, dict]] = {}  # Vorhersagen, zehn Minuten gültig
 
     async def _json(self, url: str, **params) -> dict:
         if self.offline:
@@ -39,19 +44,26 @@ class Wissen:
             raise Nichts("Ich bekomme gerade keine Verbindung zum Dienst.") from f
 
     async def wetter(self, ort: str, tag: int = 0) -> str:
-        geo = await self._json("https://geocoding-api.open-meteo.com/v1/search", count=1, language="de", name=ort)
-        if not geo.get("results"):
-            raise Nichts(f"Den Ort {ort} finde ich nicht.")
-        p = geo["results"][0]
-        w = await self._json("https://api.open-meteo.com/v1/forecast", latitude=p["latitude"], longitude=p["longitude"],
-                             current="temperature_2m,weather_code,wind_speed_10m", timezone="auto", forecast_days=3,
-                             daily="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
+        if not (p := self._orte.get(ort.lower())):
+            geo = await self._json("https://geocoding-api.open-meteo.com/v1/search", count=1, language="de", name=ort)
+            if not geo.get("results"):
+                raise Nichts(f"Den Ort {ort} finde ich nicht.")
+            p = self._orte[ort.lower()] = geo["results"][0]
+        stelle = (p["latitude"], p["longitude"], date.today())
+        seit, w = self._lage.get(stelle, (0.0, None))
+        if self.offline or not w or time.monotonic() - seit > 600:
+            w = await self._json("https://api.open-meteo.com/v1/forecast", latitude=p["latitude"], longitude=p["longitude"],
+                                 current="temperature_2m,weather_code,wind_speed_10m", timezone="auto", forecast_days=10,
+                                 daily="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max")
+            self._lage = {stelle: (time.monotonic(), w)}
         d = w["daily"]
+        if tag >= len(d["weather_code"]):
+            raise Nichts("So weit reicht die Wettervorhersage nicht.")
         hoch, tief, regen = (d[k][tag] for k in ("temperature_2m_max", "temperature_2m_min",
                                                  "precipitation_probability_max"))
         ende = f"{round(tief)} bis {round(hoch)} °C" + (f", Regenrisiko {round(regen)} %" if regen is not None else "")
         if tag:
-            wann = ["", "Morgen", "Übermorgen"][tag]
+            wann = ["", "Morgen", "Übermorgen"][tag] if tag < 3 else TAGE[(date.today() + timedelta(tag)).weekday()].capitalize()
             return f"{wann} in {p['name']}: {WETTER.get(d['weather_code'][tag], 'wechselhaft')}, {ende}."
         c = w["current"]
         return (f"In {p['name']} sind es {round(c['temperature_2m'])} °C, "

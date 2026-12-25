@@ -20,7 +20,7 @@ module.exports=getWindow=>{
    case 'anrede':d().setzeAnrede(value);return {ok:true}
    case 'set':return {...d().setze(value),paket:d().paketStand()}
    case 'reset':return {...d().zuruecksetzen(),paket:d().paketStand()}
-   case 'parts':return Array.isArray(value)?{teile:teile(value.slice(0,200),d().einstellungen().cache),lautstaerke:d().einstellungen().lautstaerke}:{teile:[]}
+   case 'parts':return Array.isArray(value)?{teile:teile(value.slice(0,200),d().einstellungen().cache,mehr?.weiter===true),lautstaerke:d().einstellungen().lautstaerke}:{teile:[]}
    case 'cache-clear':d().cacheLeeren();return lage()
    case 'pack-stop':return d().paketHalt()
    case 'remove':d().paketHalt();fs.rmSync(file(),{force:true});return {saved:false}

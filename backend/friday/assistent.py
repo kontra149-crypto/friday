@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from . import __version__, modelle, schluessel
 from .agenten import Team
 from .befehle import Antwort, Kontext
-from .befehle_klug import KlugeBefehle
+from .befehle_klug import HARMLOS, KlugeBefehle
 from .begleiter import Begleiter
 from .cloud import Claude, CloudFehler, Werkzeug
 from .cloud_mehr import Gemini, Gpt
@@ -132,6 +132,8 @@ class Assistent(Begleiter):
         self._medien_alt: tuple = (None,)
         self.ansagen: list[Antwort] = []   # warten, bis niemand spricht und kein Vollbild läuft
         self.gesagt: set[str] = set()
+        self._uhr: dict = {}           # Zeitpunkte der laufenden Antwort
+        self.d.befehle.tempo = self.d.handy.tempo = []
         self._ton_frei = 0.0           # wann Fridays Ton zuletzt vom Absenken ausgenommen wurde
         self.team = Team(d.gehirn, dokumente(), sende)
         d.befehle.team_starten, d.befehle.team_abbrechen = self._team_starten, self.team.abbrechen
@@ -427,6 +429,22 @@ class Assistent(Begleiter):
             text += " Wie kann ich dir helfen?"
         self._neu(self._gib(Antwort(text, "frage" if not start else "fertig")))
 
+    # --- Antwortzeit --------------------------------------------------
+    def _messe(self, punkt: str) -> None:
+        self._uhr.setdefault(punkt, time.monotonic())
+
+    def _gemessen(self) -> None:
+        """Der erste Ton ist da: Wo ist die Zeit geblieben? Gespeichert werden nur Sekunden, nur bis zum Beenden."""
+        u, jetzt = self._uhr, time.monotonic()
+        if "frage" not in u or "satz" not in u or u.get("lauf") != self.lauf:
+            return
+        beginn = u.get("gesagt", u["frage"])
+        t = {"zeit": f"{datetime.now():%H:%M}", "gesamt": jetzt - beginn, "verstehen": u["frage"] - beginn, "denken": u["satz"] - u["frage"], "stimme": jetzt - u["satz"], "weg": u.get("weg", "")}
+        self._uhr = {}
+        liste = self.d.befehle.tempo
+        liste.append(t)
+        del liste[:-10]
+
     async def befehl(self, text: str) -> None:
         text = text.strip()
         if not text:
@@ -434,12 +452,15 @@ class Assistent(Begleiter):
         if STOPP.match(glatt(text)) and not self.d.freigaben.offen:
             return await self.stopp()
         self.einmal_bis = self.folge_bis = 0
+        gesagt = self._uhr.get("gesagt")
         self._neu(self._bearbeite(text))
+        self._uhr = {"frage": time.monotonic(), "lauf": self.lauf, **({"gesagt": gesagt} if gesagt and time.monotonic() - gesagt < 8 else {})}
 
     async def _bearbeite(self, text: str) -> None:
         recherche = bool(re.search(r"\b(?:recherch|tiefenrech|wikipedia|wetter|informier|vergleich|nachrichten)", text, re.I))
         await self.sende({"type": "zustand", "name": "recherche" if recherche else "denken"})
         a = await self.d.befehle.verarbeite(text, self._kontext())
+        self._uhr["weg"] = "direkt" if a else "KI"
         if a:
             self._merke_direkt(self.d.befehle, text, a)
             if not await self._besonderes(a):
@@ -467,6 +488,10 @@ class Assistent(Begleiter):
             if a.ui or a.karte is not None:
                 await self.sende({"type": "ui", "ui": [u for u in a.ui if u["aktion"] != "ergebnis"], "karte": a.karte, "quellen": a.quellen})
             return a.text or "Erledigt."
+
+        async def auskunft(befehl: str):
+            a = await b.ausfuehren(befehl, HARMLOS)
+            return a.text if a and a.stimmung == "fertig" else None
 
         async def merken(text: str, ersetzt: str = ""):
             g = d.gedaechtnis
@@ -497,7 +522,7 @@ class Assistent(Begleiter):
 
         frueher = Werkzeug("gespraeche", "Durchsucht frühere Gespräche mit dem Benutzer. Nutze es, wenn er sich auf etwas bezieht, das hier im Verlauf nicht steht.",
                            {"frage": "Stichworte und, wenn bekannt, die Zeit, zum Beispiel: gestern Drucker"}, gespraeche)
-        rechner = Werkzeug("computer", "Führt einen Befehl am Computer des Benutzers aus.", {"befehl": "Ein deutscher Befehl"}, computer, wirkt=True, fremd=False)
+        rechner = Werkzeug("computer", "Führt einen Befehl am Computer des Benutzers aus.", {"befehl": "Ein deutscher Befehl"}, computer, wirkt=True, fremd=False, sicher=auskunft)
         d.gehirn.verbunden = await self._verbunden()
         w = [rechner,
              Werkzeug("merken", "Merkt sich dauerhaft eine Tatsache über den Benutzer. Nur wenn er etwas Bleibendes über sich erzählt oder darum bittet.",
@@ -548,6 +573,7 @@ class Assistent(Begleiter):
         return a if a and a.stimmung == "fertig" else None
 
     async def _gruendlicher(self) -> None:
+        self._uhr["weg"] = "stärkere KI"
         await self.sende({"type": "zustand", "name": "denken", "text": "Da denke ich kurz gründlicher nach."})
 
     # --- Sprechen, während die Antwort entsteht ------------------------
@@ -835,6 +861,7 @@ class Assistent(Begleiter):
         """ElevenLabs spricht der Electron-Teil, alle anderen Stimmen dieses Backend. Nie springt eine andere Stimme ein."""
         if self.e.stimme == "aus" or not texte:
             return
+        self._messe("satz")
         self.rede = f"{self.rede if self._rede_lauf == lauf else ''} {glatt(' '.join(texte))}".strip()
         self._rede_lauf = lauf
         if self.e.stimme == "elevenlabs":
@@ -903,6 +930,8 @@ class Assistent(Begleiter):
         if lauf != self.lauf:
             return
         self.spielt = an
+        if an:
+            self._gemessen()
         if not an:
             if self.vad:
                 self.vad.leere()       # Reste der eigenen Stimme verwerfen
@@ -954,6 +983,7 @@ class Assistent(Begleiter):
         await self.stopp()
 
     async def _verstehe(self, ton: np.ndarray, spielte: bool, wann: float) -> None:
+        ende = time.monotonic()
         einmal, folge, lauf = wann < self.einmal_bis, wann < self.folge_bis, self.lauf
         async with self._hoer_lock:
             text = await asyncio.to_thread(self.d.erkenner.text, ton)
@@ -971,16 +1001,17 @@ class Assistent(Begleiter):
                     self.folge_bis = time.monotonic() + max(6, self.e.folgefenster)
                     await self._mikrofon_melden()
             elif nach:
-                await self._gehoert(nach)
+                await self._gehoert(nach, ende)
             return
         if einmal or folge:
-            await self._gehoert(nach or text) if nach != "" else await self.gruss(False)
+            await self._gehoert(nach or text, ende) if nach != "" else await self.gruss(False)
         elif self.wach and nach is not None:
-            await self._gehoert(nach) if nach else await self.gruss(False)
+            await self._gehoert(nach, ende) if nach else await self.gruss(False)
         # alles andere wird verworfen und nirgends gespeichert
 
-    async def _gehoert(self, text: str) -> None:
+    async def _gehoert(self, text: str, gesagt: float = 0) -> None:
         """Das Dashboard bekommt den Text zuerst: Ansichten und Designs schaltet es selbst um."""
+        self._uhr = {"gesagt": gesagt or time.monotonic()}
         self.einmal_bis = self.folge_bis = 0
         self.gespraech_bis = 0 if self.wach else time.monotonic() + 5
         await self._mikrofon_melden()

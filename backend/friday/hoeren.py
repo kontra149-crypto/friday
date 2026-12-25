@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import os
 import re
 import threading
 
@@ -45,7 +46,7 @@ class Erkenner:
                 m = modelle.pfad("hoeren")
                 self._r = so.OfflineRecognizer.from_transducer(
                     encoder=str(m / "encoder.int8.onnx"), decoder=str(m / "decoder.int8.onnx"),
-                    joiner=str(m / "joiner.int8.onnx"), tokens=str(m / "tokens.txt"), num_threads=2,
+                    joiner=str(m / "joiner.int8.onnx"), tokens=str(m / "tokens.txt"), num_threads=min(4, max(2, (os.cpu_count() or 4) // 2)),
                     model_type="nemo_transducer")
 
     def text(self, ton: np.ndarray) -> str:

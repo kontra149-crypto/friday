@@ -4,18 +4,73 @@ from __future__ import annotations
 import inspect
 import re
 import time
+from datetime import datetime
 
-from .befehle import JA, NEIN, Antwort, befehl
+from .befehle import JA, NEIN, ZENTRALE, Antwort, befehl
 from .hoeren import STOPP, glatt
 from .kalenderziel import KalenderFehler
 from .rechnen import RechenFehler, aufgabe, rechne, schoen
-from .sprache_de import _ZAHL, zahl
+from .sprache_de import _ZAHL, MONATE, TAGE, zahl
 
 ZURUECK_BIS = 15 * 60       # Sekunden: Älteres nimmt „rückgängig“ nicht mehr zurück, das wäre eine Überraschung
 _ETWAS = r"(?P<v>(?:etwas |ein bisschen |ein wenig |viel |deutlich |noch |mal |doch )*)"
 
 
+# Reine Auskünfte ohne Persönliches: Die darf die KI auch abrufen, nachdem sie fremde Texte gelesen hat
+HARMLOS = frozenset({"wetter", "wetter_frage", "uhrzeit", "datum", "tage_bis", "timer_rest", "auslastung", "speicherplatz", "rechnen"})
+_WETTER = re.compile(r"\b(?:wetter(?:bericht|vorhersage|lage|aussichten)?|regne[nt]|regen|schnei(?:t|en)|schnee|(?:regen)?schirm|wie (?:warm|kalt)|temperatur(?:en)?|wieviel grad|wie viel grad)\b", re.I)
+_TAGWORT = re.compile(r"\b(?:(?:am|für|den|das|dieses|kommenden|nächsten|kommendes|nächstes) )*(?:heute|übermorgen|morgen|wochenende|%s|\d{1,2}\. ?(?:%s))\b" % ("|".join(TAGE), "|".join(MONATE)), re.I)
+_FUELL = set("wie was wird ist sind werden das der die den dem es denn so mal eigentlich mir uns sag sage zeig zeige gib nenn nenne kannst du für am um im zum hier bei draußen aus sieht soll gibt haben wir kriegen bekommen "
+             "ich brauche brauch einen einem ein eine viel wieviel grad lautet dann noch und auch wissen will möchte gerne bitte aktuell aktuelle gerade jetzt nach schau check sagen zeigen in vorhersage bericht heißt hat regnerisch".split())
+
+
 class DenkBefehle:
+    tempo: list[dict] = []          # die letzten Antwortzeiten, setzt der Assistent. Nur Sekunden, keine Inhalte
+
+    # --- Wetter, wie man eben danach fragt ----------------------------
+    @befehl(r".*\b(?:wetter(?:bericht|vorhersage|lage|aussichten)?|regne[nt]|regen|schnei(?:t|en)|schnee|(?:regen)?schirm|wie (?:warm|kalt)|temperatur(?:en)?|grad)\b.*", vorrang=True)
+    async def wetter_frage(self, m):
+        from .befehle_klug import tage_aus
+
+        roh = re.sub(r"[?!,.](?=\s|$)", " ", m[0])
+        if not _WETTER.search(roh):
+            return None
+        ort = ""
+        if o := re.search(r"\b(?:in|für) (?!(?:der|dem|den|das|die)\b)([A-ZÄÖÜ][\wäöüß-]+(?: (?:am|an der|im|bei|ob der)(?= [A-ZÄÖÜ]))?(?: [A-ZÄÖÜ][\wäöüß-]+)*)", roh):
+            ort = _TAGWORT.sub(" ", o[1]).strip()
+            ort = "" if ort.lower() in _FUELL or _WETTER.match(ort) else ort
+            if ort:
+                roh = roh.replace(ort, " ", 1)
+        tagwort = _TAGWORT.search(roh)
+        if re.search(r"temperatur", roh, re.I) and not (ort or tagwort):
+            return None                     # die Temperaturen im Computer
+        rest = _WETTER.sub(" ", _TAGWORT.sub(" ", roh)).lower().split()
+        if any(w not in _FUELL for w in rest):
+            return None                     # mehr als eine einfache Wetterfrage: Das versteht die KI besser
+        ort = ort or self.k.stadt
+        if not ort:
+            return Antwort("Für welchen Ort? Trag ihn einmal in der Wetterkarte ein, dann merke ich ihn mir.", "frage", karte=ZENTRALE["wetter"], ui=[{"aktion": "ort"}])
+        jetzt = datetime.now()
+        von, bis = tage_aus(tagwort[0], jetzt)[:2] if tagwort else (jetzt.date(), jetzt.date())
+        texte = [await self.wissen.wetter(ort, (von - jetzt.date()).days + i) for i in range(min(2, (bis - von).days + 1))]
+        text = " ".join(texte)
+        if re.search(r"regen|schauer|niesel|gewitter", re.sub(r"Regenrisiko \d+ %", "", text), re.I):
+            text += " Nimm lieber einen Schirm mit."
+        return Antwort(text, karte=ZENTRALE["wetter"], quellen=[{"titel": "Open-Meteo", "url": "https://open-meteo.com/"}])
+
+    # --- Wie schnell war ich? -----------------------------------------
+    @befehl(r"(?:warum|wieso|weshalb) (?:bist du|antwortest du|dauert (?:das|es|deine antwort)) (?:immer |heute |gerade |denn |bei dir )*(?:so )?(?:langsam|lange?)", r"wie schnell (?:warst|bist|antwortest) du",
+            r"(?:zeig(?:e)? (?:mir )?)?(?:deine )?antwortzeiten?", vorrang=True)
+    async def antwortzeit(self, m):
+        if not self.tempo:
+            return Antwort("Ich habe seit dem Start noch keine Antwort gemessen. Frag mich etwas und danach noch einmal.")
+        s = lambda x: f"{x:.1f}".replace(".", ",")
+        teile = {"verstehen": "Verstehen", "denken": "Nachdenken", "stimme": "Stimme laden"}
+        x = self.tempo[-1]
+        lang = max(teile, key=lambda k: x.get(k, 0))
+        zeilen = [f"- {t['zeit']}: {s(t['gesamt'])} s, davon " + ", ".join(f"{n} {s(t.get(k, 0))} s" for k, n in teile.items()) + (f" ({t['weg']})" if t.get("weg") else "") for t in reversed(self.tempo)]
+        return Antwort(f"Zuletzt {s(x['gesamt'])} Sekunden bis zum ersten Wort. Am längsten war {teile[lang]} mit {s(x.get(lang, 0))}.", ui=[{"aktion": "ergebnis", "titel": "Antwortzeiten", "text": "\n".join(zeilen)}])
+
     # --- Rechnen ------------------------------------------------------
     @befehl(r"(?:(?:was|wie ?viel) (?:ist|sind|macht|ergibt|gibt|wären?)|(?:be)?rechne)\b.*(?:\d|\b(?:mal|plus|minus|geteilt|durch|hoch|wurzel|prozent)\b).*", vorrang=True)
     async def rechnen(self, m):

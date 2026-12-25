@@ -101,7 +101,7 @@ def test_schwere_frage_geht_gleich_an_das_staerkere_modell(db, monkeypatch):
     w = Welt(db, [claude(text("Riverpod."))], monkeypatch)
     los(w.sag("Erklär mir die Vor- und Nachteile von Riverpod gegenüber Bloc in einer großen App"))
     k = w.anfragen[0]
-    assert len(w.anfragen) == 1 and k["model"] == "claude-sonnet-5-6" and "Sorgfalt" in k["system"] and k["output_config"] == {"effort": "medium"}
+    assert len(w.anfragen) == 1 and k["model"] == "claude-sonnet-5-6" and "Sorgfalt" in k["system"] and k["output_config"] == {"effort": "low"}
     assert "gruendlich" not in [t["name"] for t in k["tools"]]
     assert any(n["type"] == "zustand" and "gründlicher" in n.get("text", "") for n in w.gesendet)
 

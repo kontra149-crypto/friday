@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.8.2 – 25.12.2026
+
+- Behoben: „Wie wird das Wetter für morgen?“ landete bei der KI und endete mit einer Meldung über eine Sperre. Friday versteht jetzt viele Arten, nach dem Wetter zu fragen, und antwortet direkt, ohne KI
+- Wetter auch für Wochentage und das Wochenende: „Wie wird das Wetter am Samstag?“
+- Schneller: Der erste Satz wird schon gesprochen, während der Rest der Stimme noch lädt. Das kostet nicht mehr Zeichen
+- Schneller: Kurze Fragen beantwortet die KI ohne Nachdenkpause, schwere denkt sie nur auf Wunsch lange durch („Denk gründlich nach“)
+- Neu: „Wie schnell warst du?“ zeigt, wo die Zeit geblieben ist
+- Auch nachdem sie Nachrichten oder Webseiten gelesen hat, darf die KI Wetter und Uhrzeit abrufen. Auslösen darf sie danach weiterhin nichts
+
 ## 0.8.1 – 25.12.2026
 
 - Natürlichere Mimik beim Sprechen: Kopf, Brauen und Blick gehen mit der Stimme mit. Betonte Wörter bekommen ein Nicken, ein gehobenes Kinn oder eine kleine Kopfwendung

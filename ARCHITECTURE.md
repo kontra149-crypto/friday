@@ -97,6 +97,16 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 - Chromium öffnet das Mikrofon unter Windows als Telefonat. Windows macht dann andere Töne leiser, oft auch Fridays eigene. `eigener_ton_bleibt()` in `system.py` nimmt ihre Tonspuren kurz nach Beginn der Wiedergabe davon aus.
 - Für alle Programme gilt nur der Schalter in den Einstellungen (`UserDuckingPreference`), nie von selbst. Der alte Wert wird gemerkt.
 
+## Antwortzeit
+
+- `teile()` in `eleven.cjs` schickt den ersten Satz allein los, einen sehr langen nur bis zum Komma. Zwei Stücke laden gleichzeitig. Die Zahl der Zeichen bleibt gleich.
+- Kurze Alltagsfragen gehen an GPT-6 Luna mit `effort: none`. Das stärkere Modell denkt nur nach ausdrücklicher Bitte lange nach.
+- „Wie schnell warst du?“ zeigt die letzten zehn Zeiten: Verstehen, Nachdenken, Stimme. Nur Sekunden, nur bis zum Beenden.
+
+## Sperre nach fremden Texten
+
+Hat die KI Web, Mail oder Bildschirm gelesen, darf sie nichts mehr auslösen. Ausgenommen sind reine Auskünfte ohne Persönliches (`HARMLOS` in `befehle_denken.py`). `ausfuehren(text, HARMLOS)` prüft dann nur deren Muster, ein anderer Befehl kann nicht durchrutschen.
+
 ## Zurücknehmen
 
 Wer etwas anlegt, ruft `merke_schritt(Beschreibung, Funktion)` auf. „Mach das rückgängig“ nimmt den jüngsten Schritt zurück, höchstens 15 Minuten alt.
