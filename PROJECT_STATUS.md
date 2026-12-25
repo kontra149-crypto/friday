@@ -1,8 +1,8 @@
-# Projektstand 25.12.2026, Version 0.7.0
+# Projektstand 25.12.2026, Version 0.7.1
 
 ## Nachweislich funktionsfähig
 
-- **499 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
+- **525 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
 - **Fenster verschieben** mit echter Mausbewegung: Kopfleiste, Hintergrund, Figur, Mini-Modus, aus der vollen Größe, Position nach Neustart.
 - **In der echten Electron-App** (Linux, simuliertes Mikrofon, simulierter ElevenLabs-Server mit echtem Ton): Schlüssel speichern, kostenloser Verbindungstest,
   Sprechen, Abbruch, Cache, Fehlermeldungen ohne Ersatzstimme, Musikkarte mit Cover, Sprachgespräch, Agenten-Team, Einstellungen.

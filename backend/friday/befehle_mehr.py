@@ -319,7 +319,7 @@ class AlleBefehle(Befehle):
     async def mails(self, m):
         n, liste = await self._mails()
         if not n:
-            return Antwort("Keine neuen Mails.")
+            return Antwort("Du hast keine neuen Mails.")
         return Antwort(f"{'Eine neue Mail' if n == 1 else f'{n} neue Mails'}. " + " ".join(f"Von {x['von']}: {x['betreff'].rstrip('.')}." for x in liste[:4]),
                        ui=[{"aktion": "ergebnis", "titel": "Neue Mails", "text": "\n\n".join(f"{x['von']}: {x['betreff']}\n{x['text'][:400]}" for x in liste)}])
 

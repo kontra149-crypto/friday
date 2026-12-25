@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.7.1 – 25.12.2026
+
+- Behoben: Bei „Öffne mein Postfach“ suchte Friday ein Programm, statt deine Mails zu zeigen. Sie versteht jetzt viele Arten, danach zu fragen
+- Neu: „Lies die Mail von … vor“ und „Worum geht es in der letzten Mail?“
+- Die KI weiß jetzt, welche Konten verbunden sind. Adressen und Inhalte erfährt sie dabei nicht
+- Sicherer: Hat die KI Absender oder Betreff einer Mail gelesen, kann sie danach keine Aktionen mehr auslösen
+
 ## 0.7.0 – 25.12.2026
 
 - Bildschirm verstehen: Bei „Was bedeutet dieser Fehler?“ schaut Friday einmal auf deinen Bildschirm und erklärt es, mit Schritten zum Nachlesen. Nur auf Nachfrage, das Bild wird nicht gespeichert

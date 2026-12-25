@@ -35,7 +35,7 @@ OHNE_HAENDE = "\nDu kannst in diesem Gespräch nichts am Computer ausführen und
 MIT_HAENDEN = """
 Mit dem Werkzeug „computer“ gibst du einen deutschen Befehl weiter, zum Beispiel: Öffne Discord · Schließe Word ·
 Lautstärke auf 30 · Timer auf 20 Minuten · Erinnere mich morgen um 15 Uhr an … · Notiz: … · Setze Milch auf die Einkaufsliste ·
-Wie wird das Wetter morgen? · Was steht heute an? · Trage einen Termin morgen um 15 Uhr Zahnarzt ein · Verschiebe den Termin Zahnarzt auf Freitag ·
+Wie wird das Wetter morgen? · Was steht heute an? · Habe ich neue Mails? · Lies die Mail von Lisa vor · Fasse meine Mails zusammen · Trage einen Termin morgen um 15 Uhr Zahnarzt ein · Verschiebe den Termin Zahnarzt auf Freitag ·
 Ruf Lisa an · Schicke aufs Handy: … · Gibt es Unwetterwarnungen? · Wie warm ist mein PC? · Recherchiere … · Starte den Arbeitsmodus.
 Ein Befehl je Aufruf. Werkzeuge, deren Name mit „mcp_“ beginnt, hat der Benutzer selbst verbunden.
 Fehlt dir etwas, das du so herausfinden kannst, schau selbst nach, statt zu fragen oder zu raten: bei „Und übermorgen?“ nach einer Wetterfrage zum Beispiel das Wetter.
@@ -80,6 +80,7 @@ class Gehirn:
         self.verlauf: deque[dict] = deque(maxlen=16)
         self.zwischen: deque[tuple[str, str, bool]] = deque(maxlen=4)      # direkt am Computer beantwortet: Frage, Antwort, fremde Texte darin
         self.gespraeche: Gespraeche | None = None       # setzt Dienste
+        self.verbunden = ""             # welche Konten eingerichtet sind, setzt der Assistent vor jeder Frage
         self.hinweis = ""
 
     # --- Auswahl ------------------------------------------------------
@@ -110,6 +111,8 @@ class Gehirn:
         jetzt = datetime.now()
         s = PERSOENLICHKEIT.format(anrede=e.anrede, zeit=f"{TAGE[jetzt.weekday()].capitalize()}, {jetzt:%d.%m.%Y, %H:%M} Uhr")
         s += MIT_HAENDEN if haende else OHNE_HAENDE
+        if haende and self.verbunden:
+            s += f"\n\n{self.verbunden}"
         s += f"\n\nWas du über den Benutzer weißt:\n{wissen}" if wissen else ""
         return s + (f"\n\nWonach er in letzter Zeit gefragt hat, Genaueres steht im Werkzeug „gespraeche“:\n{themen}" if themen else "")
 

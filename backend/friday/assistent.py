@@ -39,7 +39,8 @@ from .wissen import Nichts, Wissen
 
 # Wie direkte Antworten in den Zusammenhang für die Cloud-KI kommen
 OHNE_VERLAUF = {"ki_frage", "merken", "erinnerungen", "vergessen", "gespraeche_loeschen", "gespraeche_zeigen", "danke"}
-PRIVAT = {"bildschirm_sehen", "mails", "mails_kurz", "entwurf", "notizen", "kontakte", "kontakt_zeigen", "kontakt_neu", "anrufen", "wissen_suche"}     # ohne Inhalt
+PRIVAT = {"bildschirm_sehen", "postfach", "mail_eine", "mails", "mails_kurz", "entwurf", "notizen", "kontakte", "kontakt_zeigen", "kontakt_neu", "anrufen", "wissen_suche"}     # ohne Inhalt
+MAILS = {"postfach", "mail_eine", "mails", "mails_kurz"}
 FREMD = {"nachrichten", "wikipedia", "recherche", "was_laeuft"}      # Texte aus dem Netz: Danach löst die KI vorerst keine Aktionen aus
 
 OHNE_GEHIRN = {
@@ -451,6 +452,8 @@ class Assistent(Begleiter):
 
         async def computer(befehl: str):
             a = await b.ausfuehren(befehl)             # beantwortet nie eine Rückfrage
+            if a and b.zuletzt in FREMD | MAILS | {"wissen_suche"}:
+                rechner.fremd = True                    # Absender und Betreff schreibt jemand anderes: danach keine Aktionen mehr
             if a is None:
                 return "Diesen Befehl kenne ich nicht. Formuliere ihn wie in den Beispielen."
             if a.stimmung == "frage" or any(u["aktion"] in ("routine", "bildschirmfoto", "bildschirm") for u in a.ui):
@@ -477,7 +480,9 @@ class Assistent(Begleiter):
 
         frueher = Werkzeug("gespraeche", "Durchsucht frühere Gespräche mit dem Benutzer. Nutze es, wenn er sich auf etwas bezieht, das hier im Verlauf nicht steht.",
                            {"frage": "Stichworte und, wenn bekannt, die Zeit, zum Beispiel: gestern Drucker"}, gespraeche)
-        w = [Werkzeug("computer", "Führt einen Befehl am Computer des Benutzers aus.", {"befehl": "Ein deutscher Befehl"}, computer, wirkt=True, fremd=False),
+        rechner = Werkzeug("computer", "Führt einen Befehl am Computer des Benutzers aus.", {"befehl": "Ein deutscher Befehl"}, computer, wirkt=True, fremd=False)
+        d.gehirn.verbunden = await self._verbunden()
+        w = [rechner,
              Werkzeug("merken", "Merkt sich dauerhaft eine Tatsache über den Benutzer. Nur wenn er etwas Bleibendes über sich erzählt oder darum bittet.",
                       {"text": "Die Tatsache als ganzer Satz"}, merken, wirkt=True)]
         if self.e.gespraeche_tage:
@@ -495,6 +500,15 @@ class Assistent(Begleiter):
         """Direkte Antworten kommen mit in den Zusammenhang. Private Inhalte bleiben hier, die KI erfährt nur, worum es ging."""
         if a.text and b.zuletzt and b.zuletzt not in OHNE_VERLAUF and a.stimmung != "frage":
             self.d.gehirn.merke_direkt(frage, "Vorgelesen. Der Inhalt steht hier nicht, du kannst ihn mit „computer“ abrufen." if b.zuletzt in PRIVAT else a.text, b.zuletzt in FREMD)
+
+    async def _verbunden(self) -> str:
+        """Was eingerichtet ist, ohne Adressen und Namen. Sonst sucht die KI ein Postfach, das längst verbunden ist."""
+        e = self.e
+        mail = bool(e.mail_server and e.mail_name and await asyncio.to_thread(schluessel.lies, "mail"))
+        stand = {"E-Mail-Postfach": mail, "Kalender": bool(self.d.befehle.kalender or self.kontext.termine or e.kalender_ziel != "friday"), "Spotify": bool(e.spotify_client),
+                 "Smartphone": bool(e.telefon_chat), "Ordner mit eigenen Dokumenten": bool(e.wissen_ordner)}
+        ja, nein = [k for k, v in stand.items() if v], [k for k, v in stand.items() if not v]
+        return (f"Mit dir verbunden und über „computer“ erreichbar: {', '.join(ja) or 'noch nichts'}." + (f" Nicht eingerichtet: {', '.join(nein)}. Das geht im Zahnrad unter Konten und Geräte." if nein else ""))
 
     def _themen(self) -> str:
         """Die letzten Fragen aus früheren Gesprächen, ohne die, die ohnehin im Verlauf stehen."""

@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from friday.befehle import Kontext
-from friday.befehle_neu import NeueBefehle
+from friday.befehle_klug import KlugeBefehle
 from friday.cloud import Claude
 from friday.extern import Extern
 from friday.gedaechtnis import Gedaechtnis
@@ -123,7 +123,7 @@ def db(tmp_path):
 @pytest.fixture
 def b(sys_, db):
     http = httpx.AsyncClient(transport=httpx.MockTransport(netz))
-    x = NeueBefehle(sys_, db, Freigaben(db), Wissen(http), Gehirn(http, Claude(Kosten(db), http)), Gedaechtnis(db), Routinen(db), Extern(http))
+    x = KlugeBefehle(sys_, db, Freigaben(db), Wissen(http), Gehirn(http, Claude(Kosten(db), http)), Gedaechtnis(db), Routinen(db), Extern(http))
     x.warte = .1
     return x
 

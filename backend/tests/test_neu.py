@@ -331,7 +331,7 @@ def test_bildschirm_ton_energie(frag, sys_):
     assert "HyperX" in frag("Stelle den Ton auf Kopfhörer um").text and sys_.aktionen == [("audio", "b")]
     assert "finde ich nicht" in frag("Wechsle die Ausgabe auf Fernseher").text
     assert frag("Computer in den Energiesparmodus").stimmung == "frage"
-    assert frag("Mach einen Screenshot").ui == [{"aktion": "bildschirmfoto"}]
+    assert frag("Mach einen Screenshot").ui[0]["aktion"] == "bildschirmfoto"
 
 
 def test_sicherung(frag, b, db):
