@@ -3,8 +3,8 @@ const test=require('node:test'),eq=require('node:assert/strict'),fs=require('nod
 const lies=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),q=lies('app/tag.js'),kk=lies('app/kacheln.js')
 const teil=(t,a,b)=>{const i=t.indexOf(a),j=t.indexOf(b,i);eq.ok(i>=0&&j>i,a);return t.slice(i,j)}
 function welt(mehr={}){
- const k=vm.createContext({URL,cfg:{mode:0,events:[],tasks:[],city:''},icons:{},window:{},console,FL:()=>k.live,OHNE:'Gibt es im installierten Friday.',leiste(){},setTimeout,clearTimeout,mode(i){k.cfg.mode=i},tag:{sicht:'tag',punkte:new Map(),leute:new Map(),zeige(w){k.tag.sicht=w},frisch(){}},...mehr})
- vm.runInContext(teil(kk,'const kreis=','// ============================================================ Katalog')+teil(q,'const uhr=','async function tagWetter')+teil(q,'const ROLLE=',"window.addEventListener('friday-nachricht'")+teil(q,'function tagBefehl','// ============================================================ Bedienung')+';this.kreis=kreis;this.uhr=uhr;this.liste=tagListe;this.daten=tagDaten;this.team=team;this.befehl=tagBefehl',k);return k
+ const k=vm.createContext({URL,cfg:{mode:0,events:[],tasks:[],city:''},icons:{},window:{},console,FL:()=>k.live,OHNE:'Gibt es im installierten Friday.',leiste(){},setTimeout,clearTimeout,mode(i){k.cfg.mode=i},ringZeige(w){k.cfg.mode=1;k.tag.sicht=w},tag:{sicht:'tag',punkte:new Map(),leute:new Map(),zeige(w){k.tag.sicht=w},frisch(){}},...mehr})
+ vm.runInContext(teil(kk,'const kreis=','// ============================================================ Katalog')+teil(q,'const uhr=','async function tagWetter')+teil(q,'const ROLLE=',"window.addEventListener('friday-nachricht'")+teil(q,'function tagBefehl','// ============================================================ Bedienung')+';this.kreis=kreis;this.uhr=uhr;this.liste=tagListe;this.daten=tagDaten;this.team=team;this.befehl=tagBefehl;this.leer=tagLeer;this.feiertag=feiertag',k);return k
 }
 const {uhr,kreis}=welt(),H=3600000
 test('Zeitskala: vorn ist jetzt, rechts kommt, links war, ohne Knick',()=>{
@@ -12,7 +12,7 @@ test('Zeitskala: vorn ist jetzt, rechts kommt, links war, ohne Knick',()=>{
  let a=uhr.winkel(-uhr.ZURUECK),va=null;for(let h=-uhr.ZURUECK+.01;h<=uhr.VOR;h+=.01){const w=uhr.winkel(h),v=a-w;eq.ok(v>0);if(va!==null)eq.ok(Math.abs(v-va)<.00002,'Knick bei '+h);va=v;a=w}
  eq.ok(uhr.winkel(-uhr.ZURUECK)-uhr.winkel(uhr.VOR)<Math.PI*2*.72,'hinter dem Kopf bleibt frei');eq.equal(uhr.sicht(0),1);eq.equal(uhr.sicht(uhr.VOR),0);eq.equal(uhr.sicht(-uhr.ZURUECK),0)
 })
-test('Bahn liegt in jedem Fenster zwischen Kopfleiste und Begrüßung',()=>{for(const [b,h] of [[1100,700],[1500,910],[1920,1080],[2560,1440],[3440,1440]]){const m=kreis.mass(b,h,300);for(let u=0;u<Math.PI*2;u+=.05){const p=kreis.punkt(m,u);eq.ok(p.x>20&&p.x<b-20&&p.y>h*.3&&p.y<h*.705)}}})
+test('Bahn liegt in jedem Fenster zwischen Kopfleiste und Begrüßung',()=>{for(const [b,h] of [[1100,700],[1500,910],[1920,1080],[2560,1440],[3440,1440]]){const m=kreis.mass(b,h,300);for(let u=0;u<Math.PI*2;u+=.05){const p=kreis.punkt(m,u);eq.ok(p.x>20&&p.x<b-20&&p.y>h*.3&&p.y<h*.69)}}})
 test('Kärtchen verdecken sich nie, Überzähliges bleibt ein Punkt',()=>{
  for(let n=1;n<40;n++){const l=Array.from({length:n},(_,i)=>({x:1300+(i*97)%420,y:700-(i*31)%200,b:220,h:70,rang:i,stufe:i%5}));uhr.stapel(l,960,1920,130);const da=l.filter(k=>k.neu!==null).map(k=>({x0:k.x-110,x1:k.x+110,y1:k.y-k.neu*78,y0:k.y-k.neu*78-70}));eq.ok(da.length>0);da.forEach((a,i)=>da.slice(0,i).forEach(b=>eq.ok(a.x1<=b.x0||b.x1<=a.x0||a.y1<=b.y0||b.y1<=a.y0)))}
  const l=[{x:960,y:700,b:200,h:70,rang:0},{x:970,y:700,b:200,h:70,rang:1},{x:980,y:700,b:200,h:70,rang:2}];uhr.stapel(l,960,1920,130);eq.deepEqual(l.map(k=>k.neu),[0,1,null],'vor Fridays Gesicht wird nicht gestapelt')
@@ -44,7 +44,16 @@ test('Befehle: Mein Tag und Team, anderes bleibt unberührt',()=>{
  for(const [t,w] of [['Mein Tag','tag'],['Zeig mir meinen Tag','tag'],['Orbit','tag'],['Zeige den Tagesring','tag'],['Zeig mir mein Team','team'],['Team anzeigen','team']]){const k=welt();eq.equal(typeof k.befehl(t),'string',t);eq.equal(k.cfg.mode,1,t);eq.equal(k.tag.sicht,w,t)}
  for(const t of ['Team, plane meinen Umzug','Team abbrechen','Wie wird mein Tag morgen','Was steht heute an?','Timer auf 5 Minuten'])eq.equal(welt().befehl(t),null,t)
 })
+test('Leerer Ring: Felder zum Anklicken, mit Einträgen nicht, Kalender nur wenn keiner verbunden ist',()=>{
+ const j=+new Date('2026-12-25T15:08'),k=welt();eq.deepEqual([...k.leer([],j).map(x=>x.txt)],['Termin eintragen','Erinnerung anlegen']);k.live={status:{schluessel:{}}};const l=k.leer([{art:'regen',t:j+H}],j);eq.deepEqual([...l.map(x=>x.tu)],['termin','erinnerung','kalender']);eq.equal(l[0].unter,'17:00 · noch frei');l.forEach(x=>eq.ok(x.t>j&&new Date(x.t).getMinutes()===0))
+ k.live.status.schluessel.outlook=true;eq.equal(k.leer([],j).length,2);eq.equal(k.leer([{art:'termin',t:j+3*H}],j).length,0);eq.equal(k.leer([{art:'termin',t:j-3*H}],j).length,2)
+})
+test('Tag und Nacht: Sonnenzeiten stimmen ungefähr für Deutschland',()=>{
+ for(const [d,a,b] of [['2026-12-21',8.3,16.3],['2026-06-21',5.1,21.5]]){const [x,y]=uhr.sonne(+new Date(d+'T12:00'),0,0)[0],h=t=>new Date(t).getHours()+new Date(t).getMinutes()/60,ort=Intl.DateTimeFormat().resolvedOptions().timeZone;if(!/Berlin/.test(ort))continue;eq.ok(Math.abs(h(x)-a)<.5&&Math.abs(h(y)-b)<.5,d)}
+ const s=[[10*H,18*H]];eq.equal(uhr.hell(14*H,s),1);eq.equal(uhr.hell(3*H,s),0);eq.equal(uhr.hell(10*H,s),.5);let v=0;for(let t=8*H;t<12*H;t+=60000){const x=uhr.hell(t,s);eq.ok(x>=v&&x-v<.05);v=x}
+})
+test('Feiertage, auch die beweglichen',()=>{const k=welt();for(const [d,n] of [['2026-12-25','1. Weihnachtstag'],['2026-04-03','Karfreitag'],['2026-04-05','Ostersonntag'],['2027-03-29','Ostermontag'],['2026-05-14','Christi Himmelfahrt'],['2026-05-25','Pfingstmontag'],['2026-12-27','']])eq.equal(k.feiertag(+new Date(d+'T10:00')),n,d)})
 test('Eingebunden, Fremdtext maskiert, keine Fenster über dem Ring',()=>{
- const h=lies('app/index.html'),b=lies('app/friday-bridge.js');eq.ok(h.indexOf('<script src="kacheln.js">')<h.indexOf('<script src="tag.js">'));eq.match(lies('main.cjs'),/executeJavaScript\(fs\.readFileSync\(path\.join\(__dirname,'app','friday-bridge\.js'/);eq.match(h,/orbit\.zeichne\?\.\(ctx/);eq.match(h,/setInterval\(\(\)=>clock\(\),15000\)/)
+ const h=lies('app/index.html'),b=lies('app/friday-bridge.js');eq.ok(h.indexOf('<script src="kacheln.js">')<h.indexOf('<script src="tag.js">'));eq.match(lies('main.cjs'),/executeJavaScript\(fs\.readFileSync\(path\.join\(__dirname,'app','friday-bridge\.js'/);for(const x of [/nav \[data-w\]/,/data-w=team/])eq.match(q,x);eq.ok(!/kschalter/.test(q),'kein Schalter mehr unten links');eq.ok(!/max-width:1000px\)\{nav button span/.test(h),'Reiter behalten ihre Namen');eq.match(h,/orbit\.zeichne\?\.\(ctx/);eq.match(h,/setInterval\(\(\)=>clock\(\),15000\)/)
  eq.match(b,/if\(neu&&!tag\.geht\(\)\|\|/);eq.match(b,/rechercheZu===n\.thema\|\|tag\.geht\(\)/);for(const x of ['x.txt','x.name','k.name','k.text','cfg.city'])for(const m of q.matchAll(new RegExp("'\\+([\\w(]*"+x.replace('.','\\.')+")\\b[^']*\\+'<",'g')))eq.ok(m[1].startsWith('esc(')||/^I\(/.test(m[1]),m[0])
 })

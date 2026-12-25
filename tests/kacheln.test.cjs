@@ -25,7 +25,7 @@ test('Umzug von 0.4.9: aus zwei Kachellisten wird eine, eigene Kacheln bleiben',
  eq.equal(p({l:[0,2],r:[3,7]},[2,1,0,3,4,5,14]),JSON.stringify({l:[0,2,14],r:[3,7]})) // Zentrale angepasst: Entferntes bleibt weg, Extras aus dem Orbit kommen dazu
  const einmal=k.pruefe({zentrale:std,orbit:[8]});eq.equal(JSON.stringify(k.pruefe(einmal)),JSON.stringify(einmal))
 })
-test('Einstellungen: Namen der Bereiche bleiben auch im schmalen Fenster sichtbar',()=>{eq.match(lies('app/index.html'),/max-width:1000px\)\{nav button span/);eq.match(lies('app/friday-bridge.js'),/@media\(min-width:681px\)\{#einst nav button span\{display:inline\}\}/)})
+test('Einstellungen: Namen der Bereiche bleiben auch im schmalen Fenster sichtbar',()=>{eq.match(lies('app/friday-bridge.js'),/@media\(min-width:681px\)\{#einst nav button span\{display:inline\}\}/)})
 test('Designs stehen mit Vorschau in den Einstellungen unter „Design“, nicht mehr unten links',()=>{
  const h=lies('app/index.html'),b=lies('app/friday-bridge.js');eq.ok(!/id=themes|id=themeName|class=thumb/.test(h));eq.match(h,/designWahl\(\)\+'<div id=mon>/);eq.match(b,/\['aussehen','Design','blend'\]/);eq.match(b,/x\.id==='designs'\)\$\('#ausD'\)/);eq.ok(!/>Aussehen</.test(h+b))
 })

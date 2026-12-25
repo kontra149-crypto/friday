@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.14 – 25.12.2026
+
+- „Mein Tag“ ist jetzt eine richtige Uhr: große Zeitanzeige mit Datum und Feiertag, gut lesbare Stunden, Tag und Nacht in Farbe, Sonnenauf- und -untergang, Sekunden am Zeiger
+- Ist nichts geplant, stehen Felder zum Anklicken auf dem Ring: Termin eintragen, Erinnerung anlegen, Kalender verbinden
+- „Team“ ist ein eigener Reiter oben, der Schalter unten links ist weg
+- Die Reiter oben behalten ihre Namen auch im schmalen Fenster, „Mikro an“ verdeckt keinen Text mehr
+
 ## 0.4.13 – 25.12.2026
 
 - In den Einstellungen stehen die Namen der Bereiche wieder links, auch wenn das Fenster schmal ist

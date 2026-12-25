@@ -41,14 +41,20 @@ const uhr=(()=>{
   const aus=[];h.forEach((x,i)=>{if(!nass(x.code,x.p))return;const l=aus.at(-1),schnee=x.code>=71&&x.code<=77||x.code===85||x.code===86;if(l&&x.t-l.bis<=STUNDE*1.01){l.bis=x.t+STUNDE;l.p=Math.max(l.p,x.p||0);l.gewitter||=x.code>=95}else aus.push({von:x.t,bis:x.t+STUNDE,p:x.p||0,schnee,gewitter:x.code>=95})})
   return aus
  }
+ /** Sonnenauf- und -untergang für Deutschland, grob, solange kein Wetterort bekannt ist */
+ function sonne(jetzt,von=-2,bis=8){
+  return Array.from({length:bis-von+1},(_,i)=>{const d=new Date(jetzt);d.setHours(12,0,0,0);d.setDate(d.getDate()+von+i);const n=(d-new Date(d.getFullYear(),0,1))/864e5,halb=6.1-2.1*Math.cos(TAU*(n+10)/365),winter=-new Date(d.getFullYear(),0,1).getTimezoneOffset(),mitte=12.4+(-d.getTimezoneOffset()-winter)/60,um=h=>{const x=new Date(d);x.setHours(0,Math.round(h*60),0,0);return +x};return [um(mitte-halb),um(mitte+halb)]})
+ }
+ /** 0 Nacht, 1 Tag, dazwischen Dämmerung */
+ const hell=(t,liste)=>{let x=0;for(const [a,b] of liste)x=Math.max(x,Math.min(weich((t-a)/2400000+.5),weich((b-t)/2400000+.5)));return x}
  /** Plätze für das Team: gleichmäßig verteilt, vorn in der Mitte bleibt Friday frei */
  function plaetze(n){const m=n<2?2:n+n%2,schritt=m===2?1.25:m===4?.98:Math.min(.78,3.9/(m-1));return Array.from({length:n},(_,j)=>VORN+((m-1)/2-j)*schritt)}
- return {VOR,ZURUECK,STUNDE,winkel,sicht,groesse,stapel,hm,tagNr,tagName,abstand,wiederholt,regen,plaetze,rad:s0}
+ return {VOR,ZURUECK,STUNDE,winkel,sicht,groesse,stapel,hm,tagNr,tagName,abstand,wiederholt,regen,sonne,hell,plaetze,rad:s0}
 })()
 
 // ============================================================ Was ansteht
 const tagDaten={timer:[],routinen:[],wetter:null,ort:null}
-const TAGART={termin:['calendar-days','#ffd08a'],kalender:['calendar-days','#ffd08a'],timer:['timer','#d5a6ff'],erinnerung:['bell','#d5a6ff'],routine:['repeat','#8ff0c8'],regen:['cloud-rain','#7cc4ff'],schnee:['cloud-snow','#dcecff'],gewitter:['cloud-lightning','#ffe08a']}
+const TAGART={leer:['plus','#a5dbff'],termin:['calendar-days','#ffd08a'],kalender:['calendar-days','#ffd08a'],timer:['timer','#d5a6ff'],erinnerung:['bell','#d5a6ff'],routine:['repeat','#8ff0c8'],regen:['cloud-rain','#7cc4ff'],schnee:['cloud-snow','#dcecff'],gewitter:['cloud-lightning','#ffe08a']}
 /** Alle Einträge mit Uhrzeit, aus Terminen, Kalendern, Timern, Routinen und Wetter */
 function tagListe(jetzt=Date.now()){
  const aus=[],zeit=x=>+new Date(x);cfg.events.forEach(o=>{const t=zeit(o.at);if(t)aus.push({id:'t'+o.at+o.txt,art:'termin',t,txt:o.txt,o})})
@@ -57,6 +63,19 @@ function tagListe(jetzt=Date.now()){
  for(const r of tagDaten.routinen)for(const t of uhr.wiederholt(r.zeit,r.tage,jetzt)){const e=/^Erinnerung\s+(.+)/.exec(r.name);aus.push({id:'r'+r.id+'-'+uhr.tagNr(t),art:e?'erinnerung':'routine',t,txt:e?e[1]:r.name,nr:r.id})}
  for(const w of tagDaten.wetter?.regen||[]){if(w.bis<=jetzt)continue;const art=w.gewitter?'gewitter':w.schnee?'schnee':'regen',n={regen:'Regen',schnee:'Schnee',gewitter:'Gewitter'}[art],an=w.von<=jetzt,bis=new Date(w.bis).getHours()+' Uhr';aus.push({id:'w'+w.von,art,t:an?jetzt:w.von,txt:an?n+' bis etwa '+bis:n+' ab '+new Date(w.von).getHours()+' Uhr',unter:an?'laut Vorhersage':'bis etwa '+bis+(w.p?' · '+w.p+' %':'')})}
  return aus.sort((a,b)=>a.t-b.t)
+}
+const tagSonne=()=>{const w=tagDaten.wetter?.sonne;if(w)return w;const n=uhr.tagNr(tag.jetzt);if(tagDaten.sonneNr!==n){tagDaten.sonneNr=n;tagDaten.sonne=uhr.sonne(tag.jetzt)}return tagDaten.sonne}
+/** Ist in den nächsten Stunden nichts geplant, stehen Felder zum Anklicken auf dem freien Ring */
+function tagLeer(l,jetzt){
+ if(l.some(x=>x.t>jetzt&&x.t<jetzt+15*uhr.STUNDE&&!['regen','schnee','gewitter'].includes(x.art)))return []
+ const um=h=>{const d=new Date(jetzt+h*uhr.STUNDE);d.setMinutes(0,0,0);return +d},s=FL()?.status?.schluessel,x=[{id:'leer1',tu:'termin',txt:'Termin eintragen',unter:'noch frei',t:um(2)},{id:'leer2',tu:'erinnerung',txt:'Erinnerung anlegen',unter:'Friday sagt Bescheid',t:um(5)}]
+ if(s&&!s.kalender&&!s.google_kalender&&!s.outlook)x.push({id:'leer3',tu:'kalender',txt:'Kalender verbinden',unter:'Google, Outlook oder iCal',t:um(9)})
+ return x.map(o=>({...o,art:'leer',unter:o.tu==='kalender'?o.unter:uhr.hm(o.t)+' · '+o.unter}))
+}
+/** Bundesweite Feiertage */
+function feiertag(t){
+ const d=new Date(t),j=d.getFullYear(),a=j%19,b=j/100|0,c=j%100,e=(19*a+b-(b>>2)-((b-((b+8)/25|0)+1)/3|0)+15)%30,f=(32+2*(b%4)+2*(c>>2)-e-c%4)%7,m=(a+11*e+22*f)/451|0,o=Date.UTC(j,((e+f-7*m+114)/31|0)-1,(e+f-7*m+114)%31+1)/864e5
+ return {'1.1':'Neujahr','1.5':'Tag der Arbeit','3.10':'Tag der Deutschen Einheit','24.12':'Heiligabend','25.12':'1. Weihnachtstag','26.12':'2. Weihnachtstag','31.12':'Silvester'}[d.getDate()+'.'+(d.getMonth()+1)]||{[-2]:'Karfreitag',0:'Ostersonntag',1:'Ostermontag',39:'Christi Himmelfahrt',49:'Pfingstsonntag',50:'Pfingstmontag'}[uhr.tagNr(t)-o]||''
 }
 const tagGanz=t=>(window.fridayLive?.kalender||[]).filter(k=>k.ganz&&uhr.tagNr(new Date(k.at))===uhr.tagNr(t)).map(k=>k.txt)
 async function tagWetter(){
@@ -76,16 +95,17 @@ const tag={
  geht:()=>cfg.mode===1&&!mini&&innerWidth>900&&innerHeight>480,
  wach(){if(!this.raf&&orbit.an){this.letzte=0;this.raf=requestAnimationFrame(t=>this.schritt(t))}},
  beginne(){
-  orbit.an=true;this.auf=cfg.still?1:0;this.f=this.ziel=this.w=0;this.offen=null;this.sicht=team.aktiv?'team':'tag';this.selbst=false;this.teil=this.sicht==='team'?1:0;this.seit=performance.now()
+  orbit.an=true;this.auf=cfg.still?1:0;this.f=this.ziel=this.w=0;this.offen=null;this.sicht=this.wunsch||(team.aktiv?'team':'tag');this.selbst=!!this.wunsch;this.wunsch=null;this.teil=this.sicht==='team'?1:0;this.seit=performance.now()
   this.miss();this.hole();this.frisch();team.zeichne();if(cfg.still)orbit.mix=1;this.schritt(performance.now())
  },
- beende(){orbit.an=false;cancelAnimationFrame(this.raf);this.raf=0;this.zug=null;document.body.classList.remove('odreh');this.offen=null;for(const k of this.punkte.values())k.e.remove();this.punkte.clear();for(const k of this.leute.values())k.e.remove();this.leute.clear()},
+ beende(){orbit.an=false;delete st.dataset.ring;cancelAnimationFrame(this.raf);this.raf=0;this.zug=null;document.body.classList.remove('odreh');this.offen=null;for(const k of this.punkte.values())k.e.remove();this.punkte.clear();for(const k of this.leute.values())k.e.remove();this.leute.clear()},
  miss(){this.b=st.clientWidth;this.h=st.clientHeight;orbit.m=kreis.mass(this.b,this.h,300);for(const k of [...this.punkte.values(),...this.leute.values()]){k.b=k.karte.offsetWidth;k.hoch=k.karte.offsetHeight}},
  hole(){tagWetter();FL()?.sende({type:'kachel',was:'tag'})},
  /** Einträge neu einlesen. Gleiches bleibt stehen, Neues blendet ein. */
  frisch(){
   this.jetzt=Date.now();if(cfg.mode!==1)return;const l=tagListe(this.jetzt)
   if(!this.geht()){this.alsListe(l);this.sage(l);return}
+  if(this.sicht==='tag')l.push(...tagLeer(l,this.jetzt))
   const da=new Set();for(const x of l){
    if(Math.abs(x.t-this.jetzt)>9*864e5)continue;da.add(x.id);let k=this.punkte.get(x.id)
    if(!k){const e=document.createElement('div');e.className='tpunkt';e.innerHTML='<i class=tdot></i><i class=tstiel></i><div class=tkarte role=button tabindex=0></div>';e.dataset.id=x.id;tagFeld.append(e);k={e,karte:e.lastChild,stiel:e.children[1],ein:0,hub:0,stufe:0,deck:0};this.punkte.set(x.id,k)}
@@ -93,7 +113,7 @@ const tag={
    const unter=x.unter||(wann==='Heute'?'':wann+' · ')+uhr.hm(x.t)+' · '+(vorbei?'vorbei':x.art==='timer'&&h<.02?'gleich':h>20?(x.art==='kalender'?'Kalender':x.art==='routine'?'Routine':x.art==='erinnerung'?'Erinnerung':'Termin'):uhr.abstand(x.t,this.jetzt))
    const html='<div class=tkopf>'+I(i)+'<span><b>'+esc(x.txt)+'</b><small>'+esc(unter)+'</small></span></div>'+(this.offen===x.id?this.mehr(x):'')
    if(k.html!==html){k.html=html;k.karte.innerHTML=html;k.b=k.karte.offsetWidth;k.hoch=k.karte.offsetHeight}
-   k.e.style.setProperty('--f',vorbei?'#8fa3c0':farbe);k.e.classList.toggle('vorbei',vorbei);k.e.classList.toggle('offen',this.offen===x.id)
+   k.e.style.setProperty('--f',vorbei?'#8fa3c0':farbe);k.e.classList.toggle('vorbei',vorbei);k.e.classList.toggle('leer',x.art==='leer');k.e.classList.toggle('offen',this.offen===x.id)
   }
   for(const [id,k] of this.punkte)if(!da.has(id)){k.e.remove();this.punkte.delete(id);if(this.offen===id)this.offen=null}
   this.sage(l);this.wach()
@@ -106,19 +126,25 @@ const tag={
   if(was==='weg'){this.offen=null;if(x.art==='timer')kachelTu('timer',{weg:x.nr});else{const i=cfg.events.indexOf(x.o);if(i>=0)del('events',i)}}
   else if(was==='aendern')terminFenster(x.o);else if(was==='start')FL()?.sende({type:'routine',id:x.nr});else if(was==='routinen')FL()?.sende({type:'routinen'})
  },
- oeffne(id){this.offen=this.offen===id?null:id;const k=this.punkte.get(id);if(this.offen&&k){this.dreh((k.x.t-this.jetzt)/uhr.STUNDE)}this.frisch()},
+ oeffne(id){const leer=this.punkte.get(id)?.x;if(leer?.art==='leer')return leer.tu==='kalender'?settings('konten','kalender'):terminFenster(null,leer.t,leer.tu==='erinnerung');this.offen=this.offen===id?null:id;const k=this.punkte.get(id);if(this.offen&&k){this.dreh((k.x.t-this.jetzt)/uhr.STUNDE)}this.frisch()},
  /** Zeit nach vorn holen, in Stunden ab jetzt */
  dreh(h){this.ziel=Math.max(-24,Math.min(24*7,h));this.schwung=null;this.regung=performance.now();if(cfg.still){this.f=this.ziel;this.w=0}this.wach()},
  weiter(d){const l=tagListe(this.jetzt).map(x=>(x.t-this.jetzt)/uhr.STUNDE).filter(h=>d>0?h>this.ziel+.02:h<this.ziel-.02),h=d>0?l[0]:l.at(-1);if(h!==undefined&&h>-24)this.dreh(h)},
  zeige(was,hand=true){if(hand)this.selbst=true;if(this.sicht!==was){this.sicht=was;this.offen=null;if(cfg.still)this.teil=was==='team'?1:0}if(was==='tag')this.dreh(0);leiste();if(orbit.an){team.zeichne();this.frisch()}else if(cfg.mode===1)this.frisch()},
+ /** Große Uhr: zeigt die Zeit, die gerade vorn steht */
+ uhrzeit(){
+  const an=orbit.an&&this.sicht==='tag'&&cfg.mode===1;if(st.dataset.ring!==(an?'tag':this.sicht==='team'&&orbit.an?'team':'')){if(orbit.an)st.dataset.ring=an?'tag':'team';else delete st.dataset.ring}
+  if(!an)return;const echt=Math.abs(this.f)<.04,n=Date.now(),t=echt?n:Math.round((n+this.f*uhr.STUNDE)/300000)*300000,z=uhr.hm(t),g=$('#greet'),d=$('#tagDatum'),name=uhr.tagName(t,n),datum=new Date(t).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}),fest=feiertag(t),x=(['Morgen','Gestern'].includes(name)?name+' · ':'')+datum+(fest?' · '+fest:'')
+  if(g.textContent!==z)g.textContent=z;if(d.textContent!==x)d.textContent=x
+ },
  /** Ein Satz unter dem Gesicht, solange Friday nichts anderes sagt */
  sage(l){
   const F=window.fridayLive,a=$('#answer'),frei=a.textContent===this.letzterText||a.textContent==='Wie kann ich dir helfen?'||mood==='idle'&&Date.now()-(F?.textSeit||0)>9000
   const vorn=this.jetzt+this.f*uhr.STUNDE,anders=uhr.tagNr(vorn)!==uhr.tagNr(this.jetzt);clockRoh()
-  if(this.sicht==='team'){$('#greet').textContent=team.titel()}else if(anders)$('#greet').textContent=uhr.tagName(vorn,this.jetzt)
+  if(this.sicht==='team'){$('#greet').textContent=team.titel()}this.uhrzeit()
   if(!frei||st.dataset.antwort==='lang'||mini)return
   let t;if(this.sicht==='team')t=team.satz();else{
-   const echte=l.filter(x=>!['regen','schnee','gewitter'].includes(x.art)),n=anders?echte.filter(x=>uhr.tagNr(x.t)===uhr.tagNr(vorn)):echte.filter(x=>x.t>this.jetzt&&uhr.tagNr(x.t)===uhr.tagNr(this.jetzt)),g=tagGanz(vorn),offen=cfg.tasks.filter(x=>!x.done&&!/^einkauf:/i.test(x.txt)).length
+   const echte=l.filter(x=>!['leer','regen','schnee','gewitter'].includes(x.art)),n=anders?echte.filter(x=>uhr.tagNr(x.t)===uhr.tagNr(vorn)):echte.filter(x=>x.t>this.jetzt&&uhr.tagNr(x.t)===uhr.tagNr(this.jetzt)),g=tagGanz(vorn),offen=cfg.tasks.filter(x=>!x.done&&!/^einkauf:/i.test(x.txt)).length
    t=anders?(n.length?(n.length===1?'Ein Eintrag: ':n.length+' Einträge, zuerst ')+n[0].txt+' um '+uhr.hm(n[0].t)+' Uhr.':'An diesem Tag ist noch nichts eingetragen.'):n.length?'Als Nächstes: '+n[0].txt+', '+uhr.abstand(n[0].t,this.jetzt)+'.':'Heute steht nichts mehr an.'
    if(g.length)t+=' Ganztägig: '+g.slice(0,2).join(', ')+'.';if(!anders&&offen)t+=offen===1?' Eine Aufgabe ist offen.':' '+offen+' Aufgaben sind offen.'
   }
@@ -163,7 +189,7 @@ const tag={
   }
   const weit=Math.abs(this.ziel)>.3&&this.sicht==='tag';if(this.weit!==weit){this.weit=weit;$('#tagJetzt').hidden=!weit}
   const t=uhr.tagNr(this.jetzt+this.f*uhr.STUNDE);if(this.tagVorn!==t){this.tagVorn=t;this.sage(tagListe(this.jetzt))}
-  if(regt)this.raf=requestAnimationFrame(t=>this.schritt(t))
+  this.uhrzeit();if(regt)this.raf=requestAnimationFrame(t=>this.schritt(t))
  }
 }
 const clockRoh=clock;clock=function(){clockRoh();if(cfg.mode===1&&!mini)tag.frisch()}
@@ -174,27 +200,43 @@ Object.assign(orbit,{
  punkt(u,f){return kreis.punkt(this.m,u,f)},perlen:()=>[],
  zeichne(c,{proj,unit,kraft,color,glow,point,t}){
   const auf=kreis.sanft(tag.auf),f=tag.f,jetzt=tag.jetzt,W=uhr.winkel,k=kraft*(1-kreis.weich(tag.teil*1.15)),{weich}=kreis
+  const B=tag.b,jetztH=-f,sonne=tagSonne(),mitte=orbit.m.cx,schrift=Math.max(13,Math.min(27,B/88))
+  const farbeUm=h=>{const x=uhr.hell(jetzt+(h+f)*uhr.STUNDE,sonne),m=(a,b)=>Math.round(a+(b-a)*x);return 'rgb('+m(108,255)+','+m(158,234)+','+m(255,192)+')'}
   const bogen=(a,b,farbe,dick,al)=>{ // a, b in Stunden zur Zeit vorn
-   a=Math.max(-uhr.ZURUECK,a);b=Math.min(uhr.VOR,b);if(b<=a||al<.01)return;const u0=W(a),n=Math.max(2,Math.ceil(Math.abs(W(b)-u0)/.07));c.strokeStyle=farbe;c.lineCap='round';let vor=proj(u0)
-   for(let i=1;i<=n;i++){const h=a+(b-a)*i/n,p=proj(W(h)),o=al*uhr.sicht(h)*p[3];if(o>.01){c.globalAlpha=o;c.lineWidth=dick*unit*(1+.42*p[2]);c.beginPath();c.moveTo(vor[0],vor[1]);c.lineTo(p[0],p[1]);c.stroke()}vor=p}
+   a=Math.max(-uhr.ZURUECK,a);b=Math.min(uhr.VOR,b);if(b<=a||al<.01)return;const u0=W(a),n=Math.max(2,Math.ceil(Math.abs(W(b)-u0)/.035));c.lineCap='butt';let vor=proj(u0)
+   for(let i=1;i<=n;i++){const h=a+(b-a)*i/n,p=proj(W(h)),o=al*uhr.sicht(h)*p[3];if(o>.01){c.strokeStyle=farbe||farbeUm(h);c.globalAlpha=o;c.lineWidth=dick*unit*(1+.42*p[2]);c.beginPath();c.moveTo(vor[0],vor[1]);c.lineTo(p[0]+(p[0]-vor[0])*(al>.9?.12:0),p[1]+(p[1]-vor[1])*(al>.9?.12:0));c.stroke()}vor=p}
   }
-  c.save()
-  bogen(-uhr.ZURUECK*auf,-f,'#ffffff',3.4,.17*k)
-  c.globalCompositeOperation='lighter';bogen(-f,uhr.VOR*auf,color(1),9,.12*k);c.globalCompositeOperation='source-over';bogen(-f,uhr.VOR*auf,color(1),3.4,.95*k)
-  for(const r of tagDaten.wetter?.regen||[]){const a=(r.von-jetzt)/uhr.STUNDE-f,b=(r.bis-jetzt)/uhr.STUNDE-f;if(b>-uhr.ZURUECK&&a<uhr.VOR*auf)bogen(Math.max(a,-f),Math.min(b,uhr.VOR*auf),r.schnee?'#ffffff':'#3f9dff',5.4,.9*k)}
-  // Stundenstriche und Uhrzeiten
-  const st0=Math.ceil((jetzt+(f-uhr.ZURUECK)*uhr.STUNDE)/uhr.STUNDE)*uhr.STUNDE,schrift=Math.max(12.5,Math.min(21,11*unit)),mitte=orbit.m.cx
-  c.textAlign='center';c.textBaseline='middle'
-  for(let z=st0;z<jetzt+(f+uhr.VOR)*uhr.STUNDE;z+=uhr.STUNDE){
+  const text=(x,y,s,g,fett)=>{c.font=(fett?'600 ':'')+g.toFixed(1)+"px 'Segoe UI',Arial,sans-serif";c.fillText(s,x,y)}
+  c.save();c.textAlign='center';c.textBaseline='middle'
+  // Zifferblatt: dunkle Schiene, darauf Tag und Nacht. Vergangenes ist gedämpft.
+  bogen(-uhr.ZURUECK*auf,uhr.VOR*auf,'#061129',13,.62*k)
+  bogen(-uhr.ZURUECK*auf,jetztH,null,4.6,.3*k)
+  c.globalCompositeOperation='lighter';bogen(jetztH,uhr.VOR*auf,null,15,.13*k);c.globalCompositeOperation='source-over';bogen(jetztH,uhr.VOR*auf,null,5.6,.96*k)
+  for(const r of tagDaten.wetter?.regen||[]){const a=(r.von-jetzt)/uhr.STUNDE-f,b=(r.bis-jetzt)/uhr.STUNDE-f;if(b>-uhr.ZURUECK&&a<uhr.VOR*auf)bogen(Math.max(a,jetztH),Math.min(b,uhr.VOR*auf),r.schnee?'#ffffff':'#1f7dff',8.4,.95*k)}
+  // Jede Stunde ein Strich, dazu so viele Zahlen, wie lesbar Platz haben
+  for(let z=Math.ceil((jetzt+(f-uhr.ZURUECK)*uhr.STUNDE)/uhr.STUNDE)*uhr.STUNDE;z<jetzt+(f+uhr.VOR)*uhr.STUNDE;z+=uhr.STUNDE){
    const h=(z-jetzt)/uhr.STUNDE-f,s=uhr.sicht(h)*weich(auf*2.2-Math.abs(h)/uhr.VOR*1.4),u=W(h),p=proj(u);if(s<.02||!p[3])continue
-   const st=new Date(z).getHours(),gross=st%3===0,a=orbit.punkt(u,1.012),b=orbit.punkt(u,gross?1.052:1.034),dx=p[0]-orbit.punkt(u).x,dy=p[1]-orbit.punkt(u).y,hell=tagDaten.wetter?.sonne.some(([x,y])=>z>=x&&z<y),o=k*s*p[3]*(.8+.2*p[2])
-   c.globalAlpha=o*(gross?1:.62);c.strokeStyle=hell?'#ffe3ae':'#c3d6f5';c.lineWidth=unit*(gross?1.6:.9);c.beginPath();c.moveTo(a.x+dx,a.y+dy);c.lineTo(b.x+dx,b.y+dy);c.stroke()
-   if(!gross)continue;const l=orbit.punkt(u,1.115),g=uhr.groesse(p[2]),neu=st===0,vorn=weich((Math.abs(h+f)-.55)/.5);c.globalAlpha=o*vorn*(z<jetzt?.7:1);c.fillStyle=neu?'#fff':'#d3e0f4';c.font=(neu?'600 ':'')+(schrift*g).toFixed(1)+"px 'Segoe UI',Arial,sans-serif"
-   const x=Math.max(38,Math.min(tag.b-38,l.x+dx)),y=l.y+dy+4;c.fillText(neu?uhr.tagName(z+1,jetzt):st+' Uhr',x,y);const gr=tagDaten.wetter?.grad.get(z);if(gr!==undefined&&z>=jetzt-uhr.STUNDE){c.globalAlpha*=.72;c.font=(schrift*g*.9).toFixed(1)+"px 'Segoe UI',Arial,sans-serif";c.fillText(gr+'°',x,y+schrift*g*1.2)}
+   const std=new Date(z).getHours(),gross=std%3===0,basis=orbit.punkt(u),dx=p[0]-basis.x,dy=p[1]-basis.y,a=orbit.punkt(u,1.017),b=orbit.punkt(u,gross?1.062:1.042),o=k*s*p[3]*(.82+.18*p[2])*(z<jetzt?.62:1)
+   c.globalAlpha=o*(gross?1:.7);c.strokeStyle='#e4edff';c.lineWidth=unit*(gross?2:1.1);c.beginPath();c.moveTo(a.x+dx,a.y+dy);c.lineTo(b.x+dx,b.y+dy);c.stroke()
+   const l=orbit.punkt(u,1.128),n=orbit.punkt(W(h+.5),1.128),m=orbit.punkt(W(h-.5),1.128),platz=Math.hypot(n.x-m.x,n.y-m.y),g=schrift*(.76+.24*(p[2]+1)/2),da=gross?1:weich((platz-schrift*2.1)/(schrift*.8));if(da<.02)continue
+   const x=Math.max(schrift*1.3,Math.min(B-schrift*1.3,l.x+dx)),y=l.y+dy+schrift*.18;c.globalAlpha=o*da*(gross?1:.72);c.fillStyle='#fff'
+   if(std===0){const name=uhr.tagName(z+1,jetzt),breit=(c.font='600 '+(g*.92).toFixed(1)+"px 'Segoe UI',Arial,sans-serif",c.measureText(name).width)+g*1.1,x1=Math.max(breit/2+6,Math.min(B-breit/2-6,x));c.fillStyle='#a5dbff';c.beginPath();c.roundRect(x1-breit/2,y-g*.78,breit,g*1.56,g*.78);c.fill();c.fillStyle='#0b1b38';c.fillText(name,x1,y+g*.04)}
+   else text(x,y,String(std),gross?g*1.28:g*.96,gross)
+   const gr=tagDaten.wetter?.grad.get(z);if(gross&&gr!==undefined&&z>=jetzt-uhr.STUNDE){c.globalAlpha=o*.8;c.fillStyle='#a9d4ff';text(x,y+g*1.22,gr+'°',g*.86)}
   }
-  // Jetzt
-  if(-f>-uhr.ZURUECK&&-f<uhr.VOR){const p=proj(W(-f)),o=k*auf*p[3]*uhr.sicht(-f),g=uhr.groesse(p[2]);if(o>.02){c.globalAlpha=1;glow(p[0],p[1],34*unit*g,o*.8);c.globalAlpha=o;c.fillStyle='#fff';c.beginPath();c.arc(p[0],p[1],6.4*unit*g,0,Math.PI*2);c.fill();c.strokeStyle='#ffffff90';c.lineWidth=1.1*unit;c.beginPath();c.arc(p[0],p[1],(11.5+.9*Math.sin(t*2.2))*unit*g,0,Math.PI*2);c.stroke()
-   c.fillStyle='#fff';c.font='600 '+(schrift*1.12*g).toFixed(1)+"px 'Segoe UI',Arial,sans-serif";c.fillText(uhr.hm(Date.now()),p[0],p[1]+24*unit*g)}}
+  // Sonnenaufgang und Sonnenuntergang, innen am Ring
+  for(const paar of sonne)for(const [i,z] of paar.entries()){
+   const h=(z-jetzt)/uhr.STUNDE-f;if(h<-uhr.ZURUECK||h>uhr.VOR)continue;const u=W(h),p=proj(u),q=orbit.punkt(u,.885),basis=orbit.punkt(u),x=q.x+p[0]-basis.x,y=q.y+p[1]-basis.y,g=schrift*(.7+.2*(p[2]+1)/2),R=g*.36,o=k*uhr.sicht(h)*weich(auf*2-1)*p[3]*(z<jetzt?.45:.9)*weich((Math.abs(x-mitte)/B-.1)*14);if(o<.02)continue
+   c.globalAlpha=o;c.strokeStyle=c.fillStyle=i?'#b9cbff':'#ffe08a';c.lineWidth=Math.max(1.1,unit);c.beginPath()
+   if(i){c.arc(x,y,R*1.25,.7,Math.PI*2-.35);c.quadraticCurveTo(x-R*.1,y+R*.15,x+R*.95,y+R*.8);c.fill()}else{c.arc(x,y,R*.8,0,Math.PI*2);c.fill();for(let a=0;a<8;a++){const e=a*Math.PI/4;c.moveTo(x+Math.cos(e)*R*1.25,y+Math.sin(e)*R*1.25);c.lineTo(x+Math.cos(e)*R*1.75,y+Math.sin(e)*R*1.75)}c.stroke()}
+   c.fillStyle='#d6e2f8';text(x,y+g*1.2,uhr.hm(z),g*.8)
+  }
+  // Zeiger auf jetzt, der kleine Kreis füllt sich mit den Sekunden
+  if(jetztH>-uhr.ZURUECK&&jetztH<uhr.VOR){const u=W(jetztH),p=proj(u),o=k*auf*p[3]*uhr.sicht(jetztH),g=.7+.3*(p[2]+1)/2;if(o>.02){
+   const i=orbit.punkt(u,.8),basis=orbit.punkt(u),x0=i.x+p[0]-basis.x,y0=i.y+p[1]-basis.y,v=c.createLinearGradient(x0,y0,p[0],p[1]);v.addColorStop(0,'rgba(255,255,255,0)');v.addColorStop(1,'#fff');c.globalAlpha=o;c.strokeStyle=v;c.lineWidth=2.6*unit*g;c.beginPath();c.moveTo(x0,y0);c.lineTo(p[0],p[1]);c.stroke()
+   c.globalAlpha=1;glow(p[0],p[1],38*unit*g,o*.85);c.globalAlpha=o;c.fillStyle='#fff';c.beginPath();c.arc(p[0],p[1],6.8*unit*g,0,Math.PI*2);c.fill()
+   const sek=(Date.now()/1000)%60,R=13.5*unit*g;c.lineWidth=2.4*unit*g;c.strokeStyle='#ffffff38';c.beginPath();c.arc(p[0],p[1],R,0,Math.PI*2);c.stroke();c.strokeStyle='#fff';c.beginPath();c.arc(p[0],p[1],R,-Math.PI/2,-Math.PI/2+Math.PI*2*(cfg.still?Math.floor(sek):sek)/60);c.stroke()
+   const weg=weich((Math.abs(f)-.12)/.3);if(weg>.02){c.globalAlpha=o*weg;c.fillStyle='#fff';text(p[0],p[1]-R-schrift*.8,'Jetzt '+uhr.hm(Date.now()),schrift*g*1.02,true)}}}
   // Verbindungen vom Team zu Friday
   if(tag.teil>.02)for(const n of tag.leute.values()){
    if(!n.p||!(n.deck>.02))continue;const herzY=orbit.m.cy+orbit.m.ry*.62,x=n.p.x,y=n.p.y,qx=mitte+(x-mitte)*.38,qy=Math.max(y,herzY)+tag.h*.05,an=n.status==='läuft';c.strokeStyle=n.farbe;c.lineCap='round'
@@ -262,24 +304,28 @@ window.addEventListener('friday-nachricht',({detail:n})=>{
  else if(cfg.mode===1&&(['antwort','routinen'].includes(n.type)||n.type==='kachel'&&n.was==='timer'))setTimeout(()=>tag.hole(),500)
 })
 const listenTag=lists;lists=function(){listenTag();if(cfg.mode===1)tag.frisch()}
-setInterval(()=>{if(cfg.mode===1&&!document.hidden&&!mini)tag.hole()},60000)
+setInterval(()=>{if(cfg.mode===1&&!document.hidden&&!mini)tag.hole()},60000);setInterval(()=>tag.uhrzeit(),1000)
 setInterval(()=>{if(orbit.an&&Math.abs(tag.ziel)>.3&&!tag.offen&&!tag.zug&&!$('#panel').open&&performance.now()-tag.regung>45000&&!tagFeld.querySelector(':hover'))tag.dreh(0) // von selbst zurück zu jetzt
  if(cfg.mode===1&&!mini&&!document.hidden&&$('#answer').textContent!==tag.letzterText)tag.sage(tagListe(tag.jetzt))},2500) // Friday hat ausgeredet: der Satz zum Tag kommt zurück
 
 // ============================================================ Knöpfe
-function terminFenster(o){
- const d=o?new Date(o.at):new Date(Math.ceil((Date.now()+Math.max(0,tag.ziel||0)*uhr.STUNDE+60000)/900000)*900000),wert=d.getFullYear()+'-'+[d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'T'+uhr.hm(d)
- panel(o?'Termin ändern':'Neuer Termin','<form id=terminForm><input required maxlength=90 name=txt autocomplete=off placeholder="Titel" aria-label=Titel value="'+esc(o?.txt||'')+'"><input type=datetime-local required name=at aria-label="Tag und Uhrzeit" value="'+wert+'"><button class=cta>Speichern</button></form>')
+function terminFenster(o,wann,erinnern){
+ const d=o?new Date(o.at):wann?new Date(wann):new Date(Math.ceil((Date.now()+Math.max(0,tag.ziel||0)*uhr.STUNDE+60000)/900000)*900000),wert=d.getFullYear()+'-'+[d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')+'T'+uhr.hm(d)
+ panel(o?'Termin ändern':erinnern?'Neue Erinnerung':'Neuer Termin','<form id=terminForm><input required maxlength=90 name=txt autocomplete=off placeholder="'+(erinnern?'Woran soll ich dich erinnern?':'Titel')+'" aria-label=Titel value="'+esc(o?.txt||'')+'"><input type=datetime-local required name=at aria-label="Tag und Uhrzeit" value="'+wert+'"><button class=cta>Speichern</button></form>')
  $('#terminForm').onsubmit=e=>{e.preventDefault();const n=Object.fromEntries(new FormData(e.target));if(o){Object.assign(o,n);delete o.notified;delete o.gesagt}else cfg.events.push(n);$('#panel').close();lists();save();if(cfg.mode===1){tag.offen=null;tag.dreh((new Date(n.at)-tag.jetzt)/uhr.STUNDE);tag.frisch()}}
 }
-document.querySelector('footer').insertAdjacentHTML('afterbegin','<div id=tagleiste class=row hidden><div class="kwahl kschalter" role=group aria-label="Was der Ring zeigt">'+[['tag','calendar-days','Mein Tag','calendar'],['team','cpu','Team']].map(([w,s,n],i)=>'<button type=button data-a='+i+' data-w='+w+'>'+I(s)+'<span>'+n+'</span></button>').join('')+'</div><button type=button id=tagJetzt hidden>'+I('rotate-ccw')+'<span>Jetzt</span></button><button type=button id=teamStopp title="Auftrag abbrechen" hidden>'+I('x')+'<span>Abbrechen</span></button></div>')
+document.querySelector('footer').insertAdjacentHTML('afterbegin','<div id=tagleiste class=row hidden><button type=button id=tagJetzt hidden>'+I('rotate-ccw')+'<span>Jetzt</span></button><button type=button id=teamStopp title="Auftrag abbrechen" hidden>'+I('x')+'<span>Abbrechen</span></button></div>')
+$('nav [data-m="1"]').insertAdjacentHTML('afterend','<button data-m=1 data-w=team title="Dein Team" aria-label="Team">'+I('cpu')+'<span>Team</span></button>');$('nav [data-m="1"]').dataset.w='tag'
+/** Reiter „Mein Tag“ und „Team“: derselbe Ring, anderer Inhalt */
+function ringZeige(w){if(cfg.mode!==1||!orbit.an&&tag.geht()){tag.wunsch=tag.sicht=w;tag.selbst=true;mode(1)}else tag.zeige(w);leiste()}
+$('#answer').parentNode.insertAdjacentHTML('afterbegin','<div id=tagDatum></div>')
 $('#edit').insertAdjacentHTML('beforebegin','<button type=button class=icon id=tagNeu hidden title="Termin eintragen" aria-label="Termin eintragen">'+I('plus')+'</button>')
-all('#tagleiste [data-w]').forEach(b=>b.onclick=()=>tag.zeige(b.dataset.w));on('#tagJetzt',()=>tag.dreh(0));on('#teamStopp',()=>team.abbrechen());on('#tagNeu',()=>terminFenster())
-function leiste(){const da=cfg.mode===1&&!mini;$('#tagleiste').hidden=!da;$('#tagNeu').hidden=!da||tag.sicht!=='tag';if(!da||tag.sicht!=='tag')$('#tagJetzt').hidden=true;tag.weit=null;$('#teamStopp').hidden=!(da&&tag.sicht==='team'&&team.aktiv);all('#tagleiste [data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===tag.sicht))}
+all('nav [data-w]').forEach(b=>b.onclick=()=>ringZeige(b.dataset.w));on('#tagJetzt',()=>tag.dreh(0));on('#teamStopp',()=>team.abbrechen());on('#tagNeu',()=>terminFenster())
+function leiste(){const da=cfg.mode===1&&!mini;$('#tagleiste').hidden=!da;$('#tagNeu').hidden=!da||tag.sicht!=='tag';if(!da||tag.sicht!=='tag')$('#tagJetzt').hidden=true;tag.weit=null;$('#teamStopp').hidden=!(da&&tag.sicht==='team'&&team.aktiv);all('nav [data-w]').forEach(b=>{b.classList.toggle('active',cfg.mode===1&&b.dataset.w===tag.sicht);b.classList.toggle('laeuft',b.dataset.w==='team'&&team.aktiv)})}
 /** „Zeig mir mein Team“, „Zeig mir meinen Tag“. null, wenn es etwas anderes ist. */
 function tagBefehl(q){
  q=q.toLowerCase().replace(/[.,!?„“"]+/g,' ').replace(/\s+/g,' ').trim();const m=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:mir\s+)?(?:(mein(?:en|em)? tag|(?:den |zum )?tagesring|(?:den |der |zum )?orbit)|((?:mein|das|dein|zum|meinem) team|team))(?: (?:an|zeigen|anzeigen|öffnen))?$/.exec(q);if(!m)return null
- if(cfg.mode!==1)mode(1);tag.zeige(m[2]?'team':'tag');return m[2]?(team.aktiv?'Hier siehst du, woran dein Team arbeitet.':'Das ist dein Team.'):'Das ist dein Tag.'
+ ringZeige(m[2]?'team':'tag');return m[2]?(team.aktiv?'Hier siehst du, woran dein Team arbeitet.':'Das ist dein Team.'):'Das ist dein Tag.'
 }
 
 // ============================================================ Bedienung
@@ -305,7 +351,7 @@ function tagBefehl(q){
 const modusTag=mode;mode=function(i,c=true){
  const vor=cfg.mode;modusTag(i,c)
  if(i===1&&tag.geht()){if(vor!==1||!orbit.an){tag.beende();tagFeld.innerHTML='';tag.beginne()}}
- else{if(orbit.an){const l=[...tagFeld.children];orbit.an=false;cancelAnimationFrame(tag.raf);tag.raf=0;tag.punkte.clear();tag.leute.clear();for(const e of l)cfg.still?e.remove():e.animate([{opacity:e.style.opacity},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>e.remove()}else if(i!==1)tagFeld.innerHTML='';if(i===1)tag.frisch();else{clockRoh();const a=$('#answer');if(tag.letzterText&&a.textContent===tag.letzterText)a.textContent='Wie kann ich dir helfen?'}}
+ else{if(orbit.an){const l=[...tagFeld.children];orbit.an=false;delete st.dataset.ring;cancelAnimationFrame(tag.raf);tag.raf=0;tag.punkte.clear();tag.leute.clear();for(const e of l)cfg.still?e.remove():e.animate([{opacity:e.style.opacity},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>e.remove()}else if(i!==1)tagFeld.innerHTML='';if(i===1)tag.frisch();else{clockRoh();const a=$('#answer');if(tag.letzterText&&a.textContent===tag.letzterText)a.textContent='Wie kann ich dir helfen?'}}
  leiste()
 }
 document.head.insertAdjacentHTML('beforeend',`<style>
@@ -319,10 +365,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .tteam .tkarte{width:15.5em;cursor:default;overflow:hidden}.tteam[data-start] .tkarte{cursor:pointer}.tteam .tstiel{height:18px}.tteam .tkopf span{flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:.6em}.tteam em{font-style:normal;font-size:.82em;color:var(--f);display:inline-flex;align-items:center;gap:.25em;white-space:nowrap}.tteam em svg{width:1em;height:1em}
 .tteam p{margin:.45em 0 0;font-size:.9em;line-height:1.38;color:#c9d6ea;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.tteam[data-stand=wartet] .tkarte,.tteam[data-stand=fehler] .tkarte,.tteam[data-stand=abgebrochen] .tkarte{opacity:.74}
 .tlauf{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;background:#ffffff14}[data-stand=an] .tlauf{display:block}.tlauf:after{content:'';position:absolute;inset:0;width:38%;background:linear-gradient(90deg,transparent,var(--f),transparent);animation:tlauf 1.7s cubic-bezier(.5,.1,.5,.9) infinite}@keyframes tlauf{from{transform:translateX(-110%)}to{transform:translateX(290%)}}#stage[data-still=true] .tlauf:after{animation:none;width:100%}
-#tagleiste{gap:.6em}#tagleiste[hidden],#tagJetzt[hidden],#teamStopp[hidden],#tagNeu[hidden]{display:none}#tagleiste .kwahl{margin:0;padding:.22em;border:1px solid #ffffff1f;background:#0a142c8c}#tagleiste .kwahl:before{inset:.22em 50% .22em .22em}#tagleiste .kwahl button{padding:.42em .95em;font-size:.93em}#tagleiste>button{border:1px solid #ffffff2b;background:#0a142cb8;padding:.5em 1em;font-size:.93em;border-radius:3em}#tagleiste>button:hover{background:#ffffff1c}
+#tagleiste{gap:.6em}#tagleiste[hidden],#tagJetzt[hidden],#teamStopp[hidden],#tagNeu[hidden]{display:none}#tagleiste>button{border:1px solid #ffffff2b;background:#0a142cb8;padding:.5em 1em;font-size:.93em;border-radius:3em}#tagleiste>button:hover{background:#ffffff1c}
 #stage[data-mode="1"]{touch-action:pan-y}
-#stage[data-mode="1"][data-mood=idle] #state{visibility:hidden}
-@media(max-width:1250px){#tagleiste>button span{display:none}#tagleiste>button{padding:.55em}}
+#stage[data-mode="1"][data-mood=idle] #state{display:none}#tagDatum{display:none;font-size:1.02em;font-weight:600;color:#cfe0fa;letter-spacing:.01em}#stage[data-ring=tag][data-mood=idle]:not([data-antwort=lang]) #tagDatum{display:block}
+#stage[data-ring=tag] #greet{font-size:clamp(34px,min(4.1vw,7.2vh),96px);font-weight:300;letter-spacing:-.025em;line-height:1.02;font-variant-numeric:tabular-nums;margin:.02em 0 .06em}
+@media(min-width:901px){#stage[data-mode="1"]:not([data-antwort=lang]) #identity{bottom:max(9.6%,74px)!important;padding-bottom:.2em}#stage[data-mode="1"]:not([data-antwort=lang]) #answer{max-height:none;overflow:visible;margin:.1em 0 .35em}}
+.leer .tkarte{border-style:dashed;background:rgb(8 17 40/.62)}
+nav .laeuft{position:relative}nav .laeuft:not(.active):before{content:'';position:absolute;top:.35em;right:.45em;width:.5em;height:.5em;border-radius:50%;background:#ffd08a;box-shadow:0 0 9px #ffd08a}
 @media(max-width:900px),(max-height:480px){#stage[data-mode="1"] #tagring{position:static;pointer-events:auto;padding:0 4%}.tliste{background:#0a142cd9;border-radius:1.2em;padding:.8em 1.1em}.tliste .line span b{display:block;font-weight:550}}
 </style>`)
 leiste();if(cfg.mode===1&&tag.geht())tag.beginne();else if(cfg.mode===1)tag.frisch()

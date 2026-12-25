@@ -9,7 +9,7 @@ const kreis=(()=>{
  const kurz=x=>x-TAU*Math.round(x/TAU)
  /** Bahn für eine Fläche: vorn unter Fridays Kinn, hinten hinter ihrem Kopf. */
  function mass(b,h,kachel){
-  const vorn=.7*h,hinten=.305*h,p=1/(1-.16),q=1/(1+.16),ry=(vorn-hinten)/(p+q),rx=Math.max(240,Math.min(b/2-kachel*.42-22,h*.86))
+  const vorn=.685*h,hinten=.305*h,p=1/(1-.16),q=1/(1+.16),ry=(vorn-hinten)/(p+q),rx=Math.max(240,Math.min(b/2-kachel*.42-22,h*.86))
   return {cx:b/2,cy:vorn-ry*p,rx,ry}
  }
  /** Punkt auf der Bahn. d: 1 ganz vorn, −1 ganz hinten. f: Abstand zur Hauptbahn */

@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.13
+# F.R.I.D.A.Y. 0.4.14
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.13.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.14.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -81,9 +81,9 @@ Ist dein Handy über Telegram verbunden, kommt die Nummer auch dort an. Kontakte
 Unten rechts öffnet der Knopf mit den vier Feldern die **Kacheln**. Ein Klick fügt eine hinzu oder entfernt sie. Es gibt 16 Stück. Per Stimme: „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“.
 *Anordnen* schaltet das Bearbeiten ein: Kacheln lassen sich dann frei ziehen, das rote X entfernt sie. Mit dem Regler-Symbol oder Escape beendest du es.
 
-**Mein Tag** macht aus dem Lichtring eine Uhr: Vorn ist jetzt, rechts kommt, links war. Darauf stehen Termine, verbundene Kalender, Timer, Erinnerungen, Routinen mit Uhrzeit und Regen oder Schnee. Ziehen, Mausrad oder die Pfeiltasten drehen den Ring bis zu sieben Tage weiter, *Jetzt* bringt dich zurück. Ein Klick auf einen Eintrag öffnet ihn, das Plus unten rechts trägt einen Termin ein.
+**Mein Tag** macht aus dem Lichtring eine Uhr: Vorn ist jetzt, rechts kommt, links war. Darauf stehen Termine, verbundene Kalender, Timer, Erinnerungen, Routinen mit Uhrzeit und Regen oder Schnee. Ziehen, Mausrad oder die Pfeiltasten drehen den Ring bis zu sieben Tage weiter, *Jetzt* bringt dich zurück. Ein Klick auf einen Eintrag öffnet ihn, das Plus unten rechts trägt einen Termin ein. Helles Gold auf dem Ring ist Tag, Blau ist Nacht. Die große Uhr zeigt die Zeit, die gerade vorn steht.
 
-Läuft ein Auftrag, zeigt derselbe Ring das **Team**: wer arbeitet, wartet oder fertig ist. Danach kommt der Tag von selbst zurück. Von Hand wechselst du unten links oder mit „Zeig mir mein Team“ und „Zeig mir meinen Tag“. Ohne Auftrag stehen dort die KIs, die du eingerichtet hast.
+Läuft ein Auftrag, zeigt derselbe Ring das **Team**: wer arbeitet, wartet oder fertig ist. Danach kommt der Tag von selbst zurück. **Team** ist auch ein eigener Reiter. Per Stimme geht es mit „Zeig mir mein Team“ und „Zeig mir meinen Tag“. Ohne Auftrag stehen dort die KIs, die du eingerichtet hast.
 
 ## Temperaturen
 
