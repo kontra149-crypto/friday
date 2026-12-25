@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.5.2
+# F.R.I.D.A.Y. 0.5.3
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.5.2.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.5.3.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).

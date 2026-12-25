@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.5.3 – 25.12.2026
+
+- Friday versteht dich auch bei normaler und leiser Stimme: Sie schneidet den Satzanfang nicht mehr ab, „Hey“ ging dadurch oft verloren
+- Leise Sprache wird vor der Erkennung angehoben
+- Der Mikrofontest erkennt, wenn dein Mikrofon zu laut eingestellt ist und übersteuert oder viel Nebengeräusch mitkommt
+
 ## 0.5.2 – 25.12.2026
 
 - Natürlichere Lippenbewegung: Betonte Silben öffnen den Mund deutlich weiter, unbetonte bleiben klein, bei n, t, d und s ist er fast zu

@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 
+import numpy as np
 import pytest
 
 from friday.config import Einstellungen
@@ -104,3 +105,62 @@ def test_gesprochen_ohne_striche():
     laut = aussprache(gesprochen(t))
     assert not re.search(r"[-–—*•→/\\\[\]]|https?|\.de", laut), laut
     assert ohne_belege("Gut ([a.de](https://a.de/x)).") == "Gut."
+
+
+@pytest.mark.parametrize("gesagt,befehl", [("A Friday, wie wird das Wetter?", "wie wird das Wetter"), ("Okay Friday.", ""), ("Frede macht die Musik leiser.", "macht die Musik leiser")])
+def test_halb_gehoerte_ansprache_zaehlt(gesagt, befehl):
+    assert nach_aktivierung(gesagt, W) == befehl
+
+
+@pytest.mark.parametrize("gesagt", ["Okay, Freitag passt mir gut.", "A Freitag geht auch.", "Okay, das machen wir so.", "Frieda macht die Musik leiser."])
+def test_alltag_weckt_nicht(gesagt):
+    assert nach_aktivierung(gesagt, W) is None
+
+
+class _Vad:
+    """Meldet einen Abschnitt von 1,5 bis 2,5 Sekunden, sobald er ganz da ist."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.n, self.offen = 0, True
+
+    def accept_waveform(self, x):
+        self.n += len(x)
+
+    def empty(self):
+        return not (self.offen and self.n >= 3 * 16000)
+
+    @property
+    def front(self):
+        return type("A", (), {"start": 24000, "samples": [0.0] * 16000})
+
+    def pop(self):
+        self.offen = False
+
+
+def test_satzanfang_vor_dem_erkannten_beginn_geht_mit():
+    from friday.hoeren import NACHLAUF, VORLAUF, Sprachabschnitte
+    s = Sprachabschnitte.__new__(Sprachabschnitte)
+    s._vad, s._rest = _Vad(), np.zeros(0, dtype=np.float32)
+    s._leeren()
+    ton = np.full(4 * 16000, .5, dtype=np.float32)
+    ton[24000 - VORLAUF:24000] = .6
+    for _ in range(2):                       # nach dem Leeren beginnt die Zählung von vorn
+        stuecke = []
+        pcm = (ton * 32767).astype("<i2").tobytes()
+        for i in range(0, len(pcm), 2048):
+            stuecke += s.fuettere(pcm[i:i + 2048])
+        assert len(stuecke) == 1 and len(stuecke[0]) == VORLAUF + 16000 + NACHLAUF
+        assert np.allclose(stuecke[0][:VORLAUF], .6, atol=1e-3) and abs(stuecke[0][VORLAUF] - .5) < 1e-3
+        s.leere()
+
+
+def test_leise_sprache_wird_angehoben_laute_nicht():
+    from friday.hoeren import angehoben
+    leise = np.sin(np.arange(16000) / 5).astype(np.float32) * .01
+    assert .25 < np.abs(angehoben(leise)).max() < .4
+    laut = leise * 60
+    assert angehoben(laut) is laut
+    assert np.abs(angehoben(np.zeros(100, dtype=np.float32))).max() == 0

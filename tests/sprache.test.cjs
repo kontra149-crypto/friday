@@ -41,3 +41,8 @@ test('Gruß lächelt, Meldung bleibt ruhig, Frage hebt die Brauen',()=>{
  eq.ok(spitze('Was kann ich heute für dich tun?','frage')>.9);eq.equal(spitze('Das ist fertig.','frage'),0)
 })
 test('Jede Äußerung bekommt eigene Kurven',()=>{const a=L.rechne({text:'Alles klar, das mache ich gern für dich.',salz:1}),b=L.rechne({text:'Alles klar, das mache ich gern für dich.',salz:2});eq.notDeepEqual([...a.k],[...b.k]);eq.equal(a.art,'stumm')})
+test('Mikrofontest: übersteuert, Nebengeräusch und gut werden am rohen Ton unterschieden',()=>{
+ const q=require('node:fs').readFileSync(require('node:path').join(__dirname,'../app/friday-bridge.js'),'utf8').replace(/\r/g,''),a=q.indexOf('F.rohBlock='),b=q.indexOf('async function rohAn');const F={};new Function('F',q.slice(a,b))(F)
+ const bl=(l,g=.002)=>F.rohBlock(Float32Array.from({length:4096},(_,i)=>Math.max(-1,Math.min(1,l*Math.sin(i/9)+g*Math.sin(i*2.7))))),z=(l,g)=>[...Array(12)].map((_,i)=>bl(i%3?l:0,g))
+ eq.equal(F.rohUrteil(z(.4)),'gut');eq.equal(F.rohUrteil(z(1.6)),'laut');eq.equal(F.rohUrteil(z(.4,.06)),'rauschen');eq.equal(F.rohUrteil(z(1.6).slice(0,5)),'')
+})

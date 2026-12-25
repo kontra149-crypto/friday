@@ -435,9 +435,30 @@ navigator.mediaDevices.addEventListener('devicechange',()=>{if(mikro.strom?.getA
 const STUMM=1e-4,LEISE=.004 // Effektivwert: darunter kommt gar nichts beziehungsweise kaum etwas an
 const mikroName=()=>mikro.strom?.getAudioTracks()[0]?.label||'Dein Mikrofon'
 const stummText=()=>/quadcast/i.test(mikroName())?'Dein QuadCast liefert keinen Ton. Tippe oben auf das Mikrofon, bis es leuchtet: Dunkel heißt stumm.':'„'+mikroName()+'“ liefert keinen Ton. Ist es am Gerät oder in Windows stummgeschaltet?'
+/** Nur im Mikrofontest: der unbearbeitete Ton daneben. Übersteuern sieht man nach Echofilter und Pegelautomatik nicht mehr. */
+const roh=F.roh={strom:null,ctx:null,uhr:0,bloecke:[]}
+/** Ein Block roher Ton: lauteste Stelle, Effektivwert und wie viele Proben am Anschlag kleben */
+F.rohBlock=x=>{let s=0,m=0,n=0;for(const v of x){const a=Math.abs(v);if(a>m)m=a;if(a>=.985)n++;s+=v*v}return {spitze:m,rms:Math.sqrt(s/x.length),anschlag:n}}
+F.rohUrteil=(bloecke)=>{ // letzte Sekunden: zu laut, viel Nebengeräusch oder in Ordnung
+ if(bloecke.length<10)return ''
+ if(bloecke.filter(b=>b.anschlag>=3).length>=2)return 'laut'
+ const still=bloecke.map(b=>b.rms).sort((a,b)=>a-b)[Math.floor(bloecke.length*.1)]
+ return still>.02?'rauschen':'gut'
+}
+async function rohAn(){
+ rohAus();const d=mikro.strom?.getAudioTracks()[0]?.getSettings().deviceId
+ try{
+  const strom=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,...(d?{deviceId:{exact:d}}:{})}})
+  if(!F.test)return strom.getTracks().forEach(t=>t.stop())
+  const ctx=new AudioContext(),a=ctx.createAnalyser(),x=new Float32Array(a.fftSize=8192);ctx.createMediaStreamSource(strom).connect(a)
+  Object.assign(roh,{strom,ctx,bloecke:[],uhr:setInterval(()=>{a.getFloatTimeDomainData(x);roh.bloecke.push(F.rohBlock(x));if(roh.bloecke.length>40)roh.bloecke.shift()},150)})
+ }catch{} // geht das nicht, bleibt es beim einfachen Urteil
+}
+function rohAus(){clearInterval(roh.uhr);roh.strom?.getTracks().forEach(t=>t.stop());roh.ctx?.close();roh.strom=roh.ctx=null;roh.bloecke=[]}
+const zuLaut=()=>'Dein Mikrofon ist zu laut eingestellt und übersteuert. Dadurch verstehe ich dich schlechter. '+(/quadcast/i.test(mikroName())?'Dreh den Regler unten am QuadCast zurück':'Stell es in Windows oder am Gerät leiser')+', bis diese Meldung bei normalem Sprechen verschwindet.'
 function pruefeTest(p){
  F.testMax=Math.max((F.testMax||0)*.992,p);const e=$('#mikrourteil');if(!e||performance.now()-(F.testZeit||0)<400)return;F.testZeit=performance.now()
- e.textContent=performance.now()-F.testStart<1500?'Sprich jetzt …':F.testMax<STUMM?stummText():F.testMax<LEISE?'Ich höre fast nichts. '+(/quadcast/i.test(mikroName())?'Leuchtet dein QuadCast nicht, ist es stumm: oben antippen. Sonst dreh unten am Regler auf.':'Geh näher heran oder dreh die Empfindlichkeit am Mikrofon hoch.'):'Ich höre dich gut.'
+ e.textContent=performance.now()-F.testStart<1500?'Sprich jetzt …':F.testMax<STUMM?stummText():F.testMax<LEISE?'Ich höre fast nichts. '+(/quadcast/i.test(mikroName())?'Leuchtet dein QuadCast nicht, ist es stumm: oben antippen. Sonst dreh unten am Regler auf.':'Geh näher heran oder dreh die Empfindlichkeit am Mikrofon hoch.'):{laut:zuLaut(),rauschen:'Ich höre dich, aber auch viel Nebengeräusch. Geh näher ans Mikrofon oder dreh es etwas leiser.'}[F.rohUrteil(roh.bloecke)]||'Ich höre dich gut.'
 }
 
 // ------------------------------------------------------------ Tonausgabe
@@ -626,7 +647,7 @@ settings=function(seite,konto){
 function setze(k,v){sende({type:'einstellung',werte:{[k]:v}})}
 F.setze=setze;F.sende=sende;F.empfange=empfange;F.willkommen=()=>{cfg.willkommen=false;willkommen()}
 F.anhoeren=()=>{$('#panel').close();sende({type:'sag',text:'So klinge ich. Na, wie findest du mich?'})}
-F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.gehoert=[];F.testStart=performance.now();if(F.test)try{await mikroAn()}catch{F.test=false}sende({type:'hoerprobe',an:F.test});clearTimeout(F.testEnde);if(F.test)F.testEnde=setTimeout(()=>F.test&&F.mikrotest(),90000);else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
+F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.gehoert=[];F.testStart=performance.now();if(F.test)try{await mikroAn();rohAn()}catch{F.test=false}else rohAus();sende({type:'hoerprobe',an:F.test});clearTimeout(F.testEnde);if(F.test)F.testEnde=setTimeout(()=>F.test&&F.mikrotest(),90000);else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
 /** Was die Erkennung beim Test verstanden hat, mit einem Klick als Aktivierungswort übernehmbar */
 function zeigeGehoert(){const e=$('#gehoert');if(!e)return;if(F.gehoert?.length)setTimeout(()=>e.scrollIntoView({block:'nearest',behavior:'smooth'}),30);e.innerHTML=(F.gehoert||[]).map((x,i)=>'<div class=reihe><span>'+(x.treffer?'✓ ':'')+'„'+esc(x.text)+'“<small>'+(x.treffer?'Darauf reagiere ich.':'Darauf reagiere ich noch nicht.')+'</small></span>'+(!x.treffer&&x.text.split(/\s+/).length<4?'<button onclick="fridayLive.wort('+i+')">Als Aktivierungswort</button>':'')+'</div>').join('')}
 const wortGlatt=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
@@ -689,7 +710,7 @@ desk?.sensorenNeu?.(x=>{F.gradStand={...F.gradStand,...x};if($('#live'))zeichneE
 F.hintergrund=an=>{cfg.hintergrund=an;save();desk?.infobereich?.(an)}
 F.verknuepfung=async()=>notify(await desk?.verknuepfung?.()?'Das Symbol liegt auf deinem Desktop.':'Das geht nur unter Windows.')
 F.zeigeTeam=()=>agenten({...(F.team||{auftrag:'',schritte:[],aktiv:false}),zeigen:true})
-$('#panel').addEventListener('close',()=>{if(F.test){F.test=false;clearTimeout(F.testEnde);sende({type:'hoerprobe',an:false});if(F.modus==='aus')mikroAus()}})
+$('#panel').addEventListener('close',()=>{if(F.test){F.test=false;rohAus();clearTimeout(F.testEnde);sende({type:'hoerprobe',an:false});if(F.modus==='aus')mikroAus()}})
 // Postfächer: Anbieter, Server, Adressen, Hinweis zur Anmeldung
 const POST=[
  ['gmx','GMX','imap.gmx.net',/@gmx\.(?:de|net|at|ch)$/i,'Einmal bei GMX im Browser erlauben: E-Mail → Einstellungen → POP3/IMAP Abruf → „POP3 und IMAP Zugriff erlauben“. Danach gilt dein normales GMX-Passwort. Nur mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort von GMX.'],

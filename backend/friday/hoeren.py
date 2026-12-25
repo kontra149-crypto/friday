@@ -11,6 +11,8 @@ from . import modelle
 
 RATE = 16000
 FENSTER = 512
+VORLAUF = int(.5 * RATE)     # so viel Ton vor dem erkannten Beginn geht mit: Leise Anfänge wie „Hey“ fallen sonst weg
+NACHLAUF = int(.15 * RATE)
 
 STOPP = re.compile(r"^(?:(?:hey |hallo )?(?:friday|freitag)\s*)?(?:stopp?|halt|sei (?:kurz |mal )?(?:ruhig|still|leise)|"
                    r"ruhe|abbrechen|abbruch|warte(?: kurz| mal)?|moment(?: mal)?|genug|not ?aus)(?:\s+(?:friday|freitag|bitte))?$")
@@ -55,6 +57,12 @@ class Erkenner:
             return s.result.text.strip()
 
 
+def angehoben(ton: np.ndarray) -> np.ndarray:
+    """Leise Sprache auf normale Lautstärke bringen, laute bleibt unverändert."""
+    spitze = float(np.percentile(np.abs(ton), 99.5)) if len(ton) else 0
+    return np.clip(ton * min(30, .35 / spitze), -1, 1) if 1e-4 < spitze < .35 else ton
+
+
 class Sprachabschnitte:
     """Zerlegt den Mikrofonstrom in gesprochene Abschnitte."""
 
@@ -70,17 +78,29 @@ class Sprachabschnitte:
         c.sample_rate = RATE
         self._vad = so.VoiceActivityDetector(c, buffer_size_in_seconds=40)
         self._rest = np.zeros(0, dtype=np.float32)
+        self._leeren()
+
+    def _leeren(self) -> None:
+        self._alt = np.zeros(0, dtype=np.float32)      # der letzte Ton, nur im Arbeitsspeicher
+        self._ab = self._ende = 0                      # erste Probe darin, Ende des letzten Abschnitts
 
     def fuettere(self, pcm16: bytes) -> list[np.ndarray]:
         neu = np.frombuffer(pcm16[: len(pcm16) // 2 * 2], dtype="<i2").astype(np.float32) / 32768
         self._rest = np.concatenate([self._rest, neu])
         while len(self._rest) >= FENSTER:
             self._vad.accept_waveform(self._rest[:FENSTER])
+            self._alt = np.concatenate([self._alt, self._rest[:FENSTER]])
             self._rest = self._rest[FENSTER:]
         fertig = []
         while not self._vad.empty():
-            fertig.append(np.array(self._vad.front.samples, dtype=np.float32))
+            beginn, laenge = self._vad.front.start, len(self._vad.front.samples)
+            von, bis = max(beginn - VORLAUF, self._ende, self._ab), beginn + laenge + NACHLAUF
+            fertig.append(angehoben(self._alt[von - self._ab:bis - self._ab]))
+            self._ende = beginn + laenge
             self._vad.pop()
+        zu_viel = len(self._alt) - 24 * RATE
+        if zu_viel > RATE:
+            self._alt, self._ab = self._alt[zu_viel:], self._ab + zu_viel
         return fertig
 
     @property
@@ -90,12 +110,14 @@ class Sprachabschnitte:
     def leere(self) -> None:
         self._vad.reset()
         self._rest = np.zeros(0, dtype=np.float32)
+        self._leeren()
 
 
 # So schreibt die Erkennung „Friday“, wenn es deutsch, schnell oder leise gesprochen ist: Freide, Fide, Fry die, Free day, Fi Day …
 NAME = re.compile(r"f(?:r[aeiyäj]{1,3}|[aeiy]{1,2})d[aeiyäj]{1,3}")
 NAMEN = {"friede", "frieda", "frida"}         # gibt es wirklich, zählen allein nur als Anrede mit Komma oder Punkt
 GRUSS = {"hey": {"hey", "hei", "he", "ey", "hi", "hay", "ei", "eh", "heey"}, "hallo": {"hallo", "hello", "halo", "hal", "hall", "alo"}}
+GRUSS_FRIDAY = {"a", "ay", "hej", "okay", "ok"}      # „A Friday“: halb gehörtes „Hey“, zählt nie vor „Freitag“
 
 
 def _wie(a: str, b: str) -> float:
@@ -133,9 +155,9 @@ def nach_aktivierung(text: str, woerter: list[str]) -> str | None:
             ist = gesagt[start:start + len(soll)]
             if len(soll) == 1 and ist and ist[0] in NAMEN and not pause_nach(start + 1):
                 continue
-            if len(ist) == len(soll) and all(a == b or (len(b) >= 4 and _wie(a, b) >= .8) or a in GRUSS.get(b, ()) for a, b in zip(ist, soll)):
+            if len(ist) == len(soll) and all(a == b or (len(b) >= 4 and _wie(a, b) >= .8) or a in GRUSS.get(b, ()) or b == "hey" and soll[-1] == "friday" and a in GRUSS_FRIDAY for a, b in zip(ist, soll)):
                 return rest(start + len(soll))
-            if soll[-1] != "friday" or len(gesagt) <= start + len(soll) - 1 or len(soll) > 1 and gesagt[start] not in GRUSS.get(soll[0], {soll[0]}):
+            if soll[-1] != "friday" or len(gesagt) <= start + len(soll) - 1 or len(soll) > 1 and gesagt[start] not in GRUSS.get(soll[0], {soll[0]}) | (GRUSS_FRIDAY if soll[0] == "hey" else set()):
                 continue
             ab = start + len(soll) - 1
             for n in (2, 1):                 # „Fry die“ kommt als zwei Wörter an
@@ -145,7 +167,7 @@ def nach_aktivierung(text: str, woerter: list[str]) -> str | None:
                 if len(soll) > 1:
                     treffer = bool(NAME.fullmatch(name)) or n == 1 and name != "freitag" and _wie(name, "friday") >= .65
                 else:
-                    treffer = bool(NAME.fullmatch(name)) and pause_nach(ab + n) and (name not in NAMEN or len(gesagt) <= 8)
+                    treffer = bool(NAME.fullmatch(name)) and (pause_nach(ab + n) or n == 1 and name[1] == "r" and name not in NAMEN) and (name not in NAMEN or len(gesagt) <= 8)
                 if treffer:
                     return rest(ab + n)
     if "friday" in (glatt(w) for w in woerter) and 2 < len(gesagt) <= 14 and gesagt[-1] == "friday" and gesagt[-2] != "black":
