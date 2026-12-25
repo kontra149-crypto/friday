@@ -73,7 +73,10 @@ class AlleBefehle(Befehle):
             x = letzte
         else:
             x = hauptsatz(m["x"]) if m["d"] else m["x"]
-        self.gedaechtnis.merke(x)
+        davor = {e["id"] for e in self.gedaechtnis.alle()}
+        nr = self.gedaechtnis.merke(x)
+        if nr not in davor:
+            self.merke_schritt("die Erinnerung", lambda: [] if self.gedaechtnis.vergiss(nr) else None)
         self.freigaben.protokoll("erinnerung", "gespeichert", True)
         return Antwort("Gemerkt.")
 

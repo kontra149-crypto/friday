@@ -67,6 +67,8 @@ class Einstellungen(BaseModel):
     tempo: float = Field(1.03, ge=0.7, le=1.4)
     lautstaerke: float = Field(1.0, ge=0, le=1)
 
+    absenken_vorher: int = Field(1, ge=0, le=3)   # Windows-Wert, bevor Friday ihn auf Wunsch geändert hat
+
     wake_woerter: list[str] = ["hey friday", "hallo friday", "hey freitag", "hallo freitag", "hey lina", "hallo lina", "friday"]
     folgefenster: int = Field(8, ge=0, le=30)
     empfindlichkeit: float = Field(0.5, ge=0.2, le=0.9)

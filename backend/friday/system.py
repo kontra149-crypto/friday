@@ -57,6 +57,8 @@ class System:
     def verschiebe(self, f: Fenster, monitor: int) -> bool: self._fehlt()
     def lautstaerke(self, prozent: int | None = None) -> int: self._fehlt()
     def stumm(self, an: bool) -> bool: self._fehlt()
+    def eigener_ton_bleibt(self, eigene: set[int] | None = None) -> int: return 0     # nimmt Fridays Ton vom Absenken bei offenem Mikrofon aus, Zahl der Tonspuren
+    def absenken(self, wert: int | None = None) -> int | None: return None      # Windows: 0 stumm, 1 um 80 %, 2 um 50 %, 3 nichts tun
     def medientaste(self, taste: str) -> None: self._fehlt()
     async def medien_aktuell(self) -> dict | None: return None   # was gerade läuft, egal in welchem Programm
     def sperren(self) -> bool: self._fehlt()
@@ -400,6 +402,44 @@ class WindowsSystem(System):
         if prozent is not None:
             r.SetMasterVolumeLevelScalar(max(0, min(100, prozent)) / 100, None)
         return round(r.GetMasterVolumeLevelScalar() * 100)
+
+    def eigener_ton_bleibt(self, eigene: set[int] | None = None) -> int:
+        """Chromium öffnet das Mikrofon wie ein Telefonat. Windows macht dann andere Töne leiser, auch Fridays eigene Stimme."""
+        import comtypes
+        import psutil
+        from pycaw.pycaw import AudioUtilities, IAudioSessionControl2
+
+        comtypes.CoInitialize()
+        if eigene is None:
+            eltern = [p for p in psutil.Process().parents() if re.sub(r"\.exe$", "", p.name().lower()) in ("friday", "electron")]
+            if not eltern:
+                return 0
+            eigene = {eltern[-1].pid, *(p.pid for p in eltern[-1].children(recursive=True))}
+        n = 0
+        for geraet in AudioUtilities.GetAllDevices(0, 1):       # Ausgaben, nur angeschlossene
+            try:
+                liste = geraet.AudioSessionManager.GetSessionEnumerator()
+                for i in range(liste.GetCount()):
+                    s = liste.GetSession(i).QueryInterface(IAudioSessionControl2)
+                    if s.GetProcessId() in eigene:
+                        s.SetDuckingPreferences(True)
+                        n += 1
+            except (OSError, AttributeError, comtypes.COMError):      # ein Gerät ohne Tonverwaltung darf die anderen nicht aufhalten
+                continue
+        return n
+
+    def absenken(self, wert: int | None = None) -> int | None:
+        import winreg
+
+        pfad, name = r"Software\Microsoft\Multimedia\Audio", "UserDuckingPreference"
+        if wert is not None:
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, pfad) as k:
+                winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, wert)
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, pfad) as k:
+                return int(winreg.QueryValueEx(k, name)[0])
+        except OSError:
+            return 1            # nichts eingetragen: Windows senkt um 80 %
 
     def stumm(self, an: bool) -> bool:
         r = self._regler()

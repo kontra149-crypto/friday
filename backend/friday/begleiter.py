@@ -23,7 +23,7 @@ from .warnungen import STUFE, hole, ort, satz, sprechname
 from .wissen import Nichts
 
 DWD = [{"titel": "Deutscher Wetterdienst", "url": "https://www.dwd.de/warnungen"}]
-FUER_DASHBOARD = ("termin", "termin_weg", "termin_aendern", "aufgabe", "medien", "musik", "ansicht", "neu_laden", "notizen_neu")
+FUER_DASHBOARD = ("termin", "termin_weg", "termin_aendern", "aufgabe", "aufgabe_weg", "stimme_laut", "medien", "musik", "ansicht", "neu_laden", "notizen_neu")
 
 
 class Begleiter:

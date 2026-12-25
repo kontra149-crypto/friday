@@ -30,6 +30,8 @@ Python (backend/friday/)
  ├─ kosten.py       Preistabelle, Buchung vor jeder Anfrage, hartes Limit
  ├─ agenten.py      Team: planen, verteilen, prüfen, zusammenfassen
  ├─ befehle_klug.py Bildschirm ansehen, auf einen Tag vorbereiten, Gewohnheiten
+ ├─ befehle_denken.py rechnen, rückgängig, eigene Sätze, Fridays eigene Lautstärke
+ ├─ rechnen.py      sicherer Rechner ohne eval, versteht auch „15 Prozent von 80 Euro“
  ├─ redefluss.py    gibt fertige Sätze frei, während die KI noch schreibt
  ├─ gewohnheiten.py welche Programme oft zusammen aufgehen, nur lokal
  ├─ gespraeche.py   frühere Gespräche: speichern, finden, ablaufen lassen, löschen; Zeitangaben wie „letzte Woche“
@@ -85,6 +87,16 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 - m, b und p schließen beide Lippen ganz, f und w legen die Unterlippe an die oberen Schneidezähne, o und u runden, i wird breiter.
 - Ein Lidschlag für beide Augen (83, 9 und 159 ms), unregelmäßig, beim Sprechen lieber in Pausen. Die Augen erfassen den Mauszeiger zuerst, der Kopf folgt gedämpft. Die Ringe hängen an keinem von beiden.
 - `cfg.gesicht==='klassisch'` zeichnet den Mund von 0.4.x mit denselben Lauten.
+
+## Gleichbleibende Lautstärke
+
+- `tonAusgleich()` in `voice.js` misst jeden Satz (nur dort, wo gesprochen wird) und bringt ihn auf −20 dB, ohne zu übersteuern. Der Regler wirkt danach.
+- Chromium öffnet das Mikrofon unter Windows als Telefonat. Windows macht dann andere Töne leiser, oft auch Fridays eigene. `eigener_ton_bleibt()` in `system.py` nimmt ihre Tonspuren kurz nach Beginn der Wiedergabe davon aus.
+- Für alle Programme gilt nur der Schalter in den Einstellungen (`UserDuckingPreference`), nie von selbst. Der alte Wert wird gemerkt.
+
+## Zurücknehmen
+
+Wer etwas anlegt, ruft `merke_schritt(Beschreibung, Funktion)` auf. „Mach das rückgängig“ nimmt den jüngsten Schritt zurück, höchstens 15 Minuten alt.
 
 ## Bildrate
 

@@ -60,6 +60,14 @@ class NeueBefehle(DienstBefehle):
         at = ziel.strftime("%Y-%m-%dT%H:%M")
         wann = f"{tag_text(ziel, jetzt)}" + (", ganztägig" if ganz else f" um {ziel:%H:%M} Uhr")
         zusatz = await self._extern_eintragen(ziel_art, was, ziel, at, minuten, ganz)
+
+        async def zurueck():
+            for f in self.db.extern(was, at):
+                await self.kalenderziel.loesche(f["ziel"], f["kennung"])
+                self.db.extern_weg(was, at, f["ziel"])
+            return [{"aktion": "termin_weg", "txt": was, "at": at}]
+        if not ziel_art.endswith("_link"):          # was im Browser gespeichert wurde, kann Friday nicht zurücknehmen
+            self.merke_schritt(f"der Termin „{was}“", zurueck)
         return Antwort(f"Eingetragen: {was}, {wann}.{zusatz}", karte=ZENTRALE["kalender"], ui=[{"aktion": "termin", "txt": was, "at": at}])
 
     def _dauer_aus(self, r: str) -> tuple[str, int]:

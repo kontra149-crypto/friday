@@ -69,7 +69,7 @@ def test_fremde_texte_sperren_aktionen_und_verschwinden_wieder(db, monkeypatch):
     los(ablauf())
 
 
-@pytest.mark.parametrize("frage", ["Was ist 17 mal 23?", "Was ist der Unterschied zwischen TCP und UDP?", "Wer ist mein Hausarzt?"])
+@pytest.mark.parametrize("frage", ["Was ist ein Quasar?", "Was ist der Unterschied zwischen TCP und UDP?", "Wer ist mein Hausarzt?"])
 def test_was_ist_fragen_beantwortet_die_ki(db, monkeypatch, frage):
     w = Welt(db, [claude(text("Antwort der KI."))], monkeypatch)
     assert los(w.sag(frage))["text"] == "Antwort der KI." and len(w.anfragen) == 1

@@ -32,8 +32,15 @@ test('Atem hat echte Ruhephasen und tritt beim Sprechen zurück',()=>{const a=ne
 function werk(){
  const uhr={t:0};class AC{constructor(){this.state='running';this.outputLatency=.04;this.destination={}}get currentTime(){return uhr.t}createGain(){return{gain:{setTargetAtTime(){}},connect(){}}}async decodeAudioData(b){return{duration:1,sampleRate:16000,getChannelData:()=>new Float32Array(16000)}}createBufferSource(){const q={connect(){},start(){},stop(){},onended:null};uhr.q=q;return q}}
  const lauf=[],k=vm.createContext({window:{addEventListener(){}},document:{getElementById(){}},console,setTimeout,clearTimeout,performance:{now:()=>uhr.t*1000},AudioContext:AC,Float32Array,mimik:{rechne:a=>new Promise(ja=>lauf.push({a,ja}))}})
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/voice.js'),'utf8')+';this.st=sprachTon',k);return {uhr,lauf,st:k.st}
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/voice.js'),'utf8')+';this.st=sprachTon;this.ausgleich=tonAusgleich',k);return {uhr,lauf,st:k.st,ausgleich:k.ausgleich}
 }
+test('Jeder Satz klingt gleich laut: laute werden leiser, leise lauter, nichts übersteuert',()=>{
+ const {ausgleich}=werk(),sr=44100,satz=(h,pause=0)=>Float32Array.from({length:sr*(1+pause)},(_,i)=>i<sr?h*Math.sin(i*.05):0),laut=(x,g)=>g*Math.sqrt(x.slice(0,sr).reduce((a,v)=>a+v*v,0)/sr)
+ for(const h of [.06,.12,.3,.38]){const x=satz(h),g=ausgleich(x,sr);eq.ok(Math.abs(laut(x,g)-.1)<.004,h+': '+laut(x,g))}
+ eq.ok(Math.abs(ausgleich(satz(.2,3),sr)-ausgleich(satz(.2),sr))<.03,'Pausen zählen nicht')
+ const knall=satz(.05);for(let i=0;i<9;i++)knall[i*4000]=.9;eq.ok(ausgleich(knall,sr)*.9<=.951)
+ eq.equal(ausgleich(new Float32Array(sr),sr),1);eq.equal(ausgleich(new Float32Array(3),sr),1);eq.ok(ausgleich(satz(.001),sr)<=2.5)
+})
 const gleich=()=>new Promise(r=>setImmediate(r)),kurve={dauer:1}
 test('Verspätete Lautkurven einer abgebrochenen Antwort werden verworfen',async()=>{
  const {uhr,lauf,st}=werk(),alt=st.spiele(new ArrayBuffer(8),{text:'alt'});await gleich();eq.equal(lauf.length,1);st.stopp();lauf[0].ja({...kurve,name:'alt'});eq.equal(await alt,false);eq.equal(st.lage(),null);eq.equal(st.aktiv,false)

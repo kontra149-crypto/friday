@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.8.0 – 25.12.2026
+
+- Behoben: Die erste Begrüßung war laut, danach wurde Friday leiser. Windows regelt Töne herunter, sobald das Mikrofon offen ist. Fridays Stimme nimmt sie jetzt davon aus, und jeder Satz wird auf dieselbe Lautstärke gebracht
+- Neu: „Sprich leiser“, „Du bist zu laut“ und „Stell deine Stimme auf 60 Prozent“ ändern nur Fridays Stimme, nicht den Computer
+- Neu unter Sprache und Ton: ein Schalter, damit Windows auch Musik und Spiele nicht mehr herunterregelt. Er ist aus, bis du ihn einschaltest
+- Genau rechnen: „Was sind 200 Euro minus 19 Prozent?“ beantwortet sie sofort und ohne KI-Kosten. Auch die KI rechnet damit, statt zu schätzen, zum Beispiel Tage zwischen zwei Daten
+- „Mach das rückgängig“: für Termine, Aufgaben, Notizen, Timer, Erinnerungen und Lautstärke der letzten 15 Minuten
+- Eigene Sätze: „Wenn ich Feierabend sage, schließe Discord“. Heikles fragt weiter nach
+- Gedächtnis: Neues ersetzt Überholtes, statt beides zu behalten. Zur Frage passende Erinnerungen kommen immer mit, auch alte
+- Sie denkt einen Schritt mit, fragt bei echter Unklarheit kurz nach und führt nach „Nein, ich meinte …“ gleich das Richtige aus
+
 ## 0.7.1 – 25.12.2026
 
 - Behoben: Bei „Öffne mein Postfach“ suchte Friday ein Programm, statt deine Mails zu zeigen. Sie versteht jetzt viele Arten, danach zu fragen

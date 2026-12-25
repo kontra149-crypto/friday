@@ -28,6 +28,7 @@ from .gespraeche import Gespraeche, als_text, wann, zeitraum
 from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
 from .platten import Platten
+from .rechnen import rechne_text
 from .redefluss import Redefluss
 from .routinen import Routinen
 from .sicherheit import Freigaben
@@ -131,6 +132,7 @@ class Assistent(Begleiter):
         self._medien_alt: tuple = (None,)
         self.ansagen: list[Antwort] = []   # warten, bis niemand spricht und kein Vollbild läuft
         self.gesagt: set[str] = set()
+        self._ton_frei = 0.0           # wann Fridays Ton zuletzt vom Absenken ausgenommen wurde
         self.team = Team(d.gehirn, dokumente(), sende)
         d.befehle.team_starten, d.befehle.team_abbrechen = self._team_starten, self.team.abbrechen
         d.befehle.fremd_starten = self._fremd_starten
@@ -180,7 +182,7 @@ class Assistent(Begleiter):
                 "kosten": self.d.kosten.uebersicht(), "agenten_da": {k: bool(await asyncio.to_thread(finde, k)) for k in AGENTEN},
                 "telefon": {"bot": self.telefon.bot, "wartet": self.telefon.wartet_auf_code}, "kontakte": len(self.d.db.kontakte()),
                 "mcp_fehler": dict(self.d.befehle.mcp.fehler), "laedt": bool(self._laden and not self._laden.done()), "einstellungen": self.e.model_dump(),
-                "programmnamen": self.d.db.aliase(), "fehlend": [m.zweck for k, m in modelle.MODELLE.items() if not modelle.vorhanden(k)]}
+                "programmnamen": {**self.d.db.aliase(), **self.d.db.eigene_saetze()}, "absenken": await asyncio.to_thread(self.d.system.absenken), "fehlend": [m.zweck for k, m in modelle.MODELLE.items() if not modelle.vorhanden(k)]}
 
     # --- Nachrichten vom Dashboard ------------------------------------
     async def nachricht(self, n: dict) -> None:
@@ -190,7 +192,8 @@ class Assistent(Begleiter):
             gpu = k.get("gpu")
             self.kontext = Kontext(str(k.get("stadt") or "")[:80], [t for t in (k.get("termine") or [])[:200] if isinstance(t, dict)],
                                    [a for a in (k.get("aufgaben") or [])[:200] if isinstance(a, dict)],
-                                   int(gpu) if isinstance(gpu, (int, float)) else None)
+                                   int(gpu) if isinstance(gpu, (int, float)) else None,
+                                   float(laut) if isinstance(laut := k.get("stimmlaut"), (int, float)) and 0 <= laut <= 1 else None)
         if art == "befehl":
             await self.befehl(str(n.get("text", ""))[:2000])
         elif art == "sag":
@@ -228,7 +231,10 @@ class Assistent(Begleiter):
             await self.sende(await self.status())
         elif art == "name_loeschen":
             self.d.db.alias_weg(str(n.get("name")))
+            self.d.db.satz_weg(str(n.get("name")))
             await self.sende(await self.status())
+        elif art == "absenken":             # Schalter in den Einstellungen: eine Windows-Einstellung, deshalb nur per Klick
+            await self._absenken(bool(n.get("aus")))
         elif art == "notiz_loeschen":       # Klick auf das X neben genau dieser Notiz ist die Bestätigung
             self.d.db.notiz_weg(int(n.get("id", 0)))
             await self.sende({"type": "notizen", "liste": self.d.db.notizen()})
@@ -444,7 +450,7 @@ class Assistent(Begleiter):
     def _kontext(self) -> Kontext:
         k = self.kontext
         eigene = {(str(t.get("txt", "")).lower(), str(t.get("at"))) for t in k.termine}      # selbst eingetragen und per Abo zurückgekommen
-        return Kontext(k.stadt, [*k.termine, *(t for t in self.d.befehle.kalender if (t["txt"].lower(), t["at"]) not in eigene)], k.aufgaben, k.gpu)
+        return Kontext(k.stadt, [*k.termine, *(t for t in self.d.befehle.kalender if (t["txt"].lower(), t["at"]) not in eigene)], k.aufgaben, k.gpu, k.stimmlaut)
 
     # --- Gehirn -------------------------------------------------------
     async def _werkzeuge(self, b: KlugeBefehle, frage: str) -> list[Werkzeug]:
@@ -462,10 +468,21 @@ class Assistent(Begleiter):
                 await self.sende({"type": "ui", "ui": [u for u in a.ui if u["aktion"] != "ergebnis"], "karte": a.karte, "quellen": a.quellen})
             return a.text or "Erledigt."
 
-        async def merken(text: str):
-            d.gedaechtnis.merke(text)
+        async def merken(text: str, ersetzt: str = ""):
+            g = d.gedaechtnis
+            if alt := g.ersetze(ersetzt, text) if ersetzt.strip() else None:
+                b.merke_schritt("die geänderte Erinnerung", lambda: [] if g.aendere(alt["id"], alt["text"]) else None)
+                await self.sende({"type": "hinweis", "text": f"Geändert: {text[:120]} (vorher: {alt['text'][:80]})"})
+                return "Die alte Tatsache ist ersetzt."
+            davor = {x["id"] for x in g.alle()}
+            nr = g.merke(text)
+            if nr not in davor:
+                b.merke_schritt("die Erinnerung", lambda: [] if g.vergiss(nr) else None)
             await self.sende({"type": "hinweis", "text": f"Gemerkt: {text[:120]}"})
-            return "Gespeichert."
+            return "Gespeichert." + (" Die alte Tatsache habe ich nicht gefunden, sie steht noch da." if ersetzt.strip() else "")
+
+        async def rechnen(ausdruck: str):
+            return rechne_text(ausdruck)
 
         async def dokumente_suchen(frage: str):
             t = await asyncio.to_thread(d.gedaechtnis.finde, frage, 5)
@@ -484,7 +501,11 @@ class Assistent(Begleiter):
         d.gehirn.verbunden = await self._verbunden()
         w = [rechner,
              Werkzeug("merken", "Merkt sich dauerhaft eine Tatsache über den Benutzer. Nur wenn er etwas Bleibendes über sich erzählt oder darum bittet.",
-                      {"text": "Die Tatsache als ganzer Satz"}, merken, wirkt=True)]
+                      {"text": "Die Tatsache als ganzer Satz",
+                       "ersetzt": "Die gespeicherte Tatsache, die dadurch nicht mehr stimmt, im genauen Wortlaut. Sonst leer."}, merken, wirkt=True),
+             Werkzeug("rechnen", "Rechnet genau, auch mit Daten. Nutze es für jede Rechnung, die über das kleine Einmaleins hinausgeht, statt im Kopf zu rechnen.",
+                      {"ausdruck": "Ein Ausdruck mit + - * / // % ** und Klammern, Punkt als Dezimalzeichen. Dazu wurzel(x), runde(x, stellen), abs, min, max, summe(...), log(x), ln(x), sin, cos, tan (Grad), pi. "
+                                   "Daten als Text: tage('2026-12-25', '2027-03-01'), datum('2026-12-25', 90), wochentag('2027-03-01'). Heute ist heute()."}, rechnen)]
         if self.e.gespraeche_tage:
             w.append(frueher)
         if self.e.bildschirm:
@@ -617,7 +638,7 @@ class Assistent(Begleiter):
 
     async def _gehirn(self, text: str) -> None:
         g = self.d.gehirn
-        wissen = "\n".join(f"- {x['text']}" for x in self.d.gedaechtnis.alle()[:40])
+        wissen = "\n".join(f"- {x['text']}" for x in self.d.gedaechtnis.passend(text))
         hinweis = ""
         if await g.cloud_bereit(self.e):
             fluss = self._fluss()
@@ -852,7 +873,33 @@ class Assistent(Begleiter):
         await self.sende({"type": "mikrofon", "modus": "wach" if self.wach else "einmal" if offen > 0 or self.gespraech_bis > jetzt else "aus",
                           "offen": max(0, round(offen, 1))})
 
+    async def _absenken(self, aus: bool) -> None:
+        s = self.d.system
+        try:
+            jetzt = await asyncio.to_thread(s.absenken)
+            if aus and jetzt not in (None, 3):
+                self.e = self.d.db.speichere_einstellungen({"absenken_vorher": jetzt})
+            ist = await asyncio.to_thread(s.absenken, 3 if aus else self.e.absenken_vorher if self.e.absenken_vorher != 3 else 1)
+            ok = (ist == 3) == aus
+        except OSError:
+            ok = False
+        self.d.freigaben.protokoll("absenken", "aus" if aus else "wie vorher", ok)
+        await self.sende({"type": "hinweis", "text": "Gespeichert. Starte Friday einmal neu, damit es sicher wirkt." if ok else "Windows hat die Änderung nicht angenommen."})
+        await self.sende(await self.status())
+
+    async def _ton_schuetzen(self) -> None:
+        """Kurz nach Beginn der Wiedergabe: Erst dann kennt Windows Fridays Tonspur. Das Mikrofon öffnet danach."""
+        try:
+            await asyncio.sleep(.2)
+            if not await asyncio.to_thread(self.d.system.eigener_ton_bleibt):
+                self._ton_frei = 0.0
+        except Exception as f:
+            self.d.db.protokolliere("fehler:absenken", 1, f"{type(f).__name__}: {f}")
+
     async def _wiedergabe(self, an: bool, lauf) -> None:
+        if an and time.monotonic() - self._ton_frei > 60 or an and not self._ton_frei:
+            self._ton_frei = time.monotonic()
+            self._nebenher(self._ton_schuetzen())
         if lauf != self.lauf:
             return
         self.spielt = an

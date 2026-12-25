@@ -1,10 +1,10 @@
 # Roadmap
 
-| Phase | Stand in 0.7.1 | Offen |
+| Phase | Stand in 0.8.0 | Offen |
 |---|---|---|
 | 0 bis 2 Fundament und Sprache | fertig | |
 | 3 PC-Steuerung | fertig |  |
-| 4 KI-Gehirn | Claude, GPT, Gemini, Ollama, ein gemeinsames Kostenlimit, schwere Fragen an ein stärkeres Modell | |
+| 4 KI-Gehirn | Claude, GPT, Gemini, Ollama, ein gemeinsames Kostenlimit, schwere Fragen an ein stärkeres Modell, genauer Rechner, eigene Sätze, Rückgängig | |
 | 5 Recherche | drei Modi mit Quellen, mit jedem Anbieter | |
 | 6 Gedächtnis | fertig, auch frühere Gespräche | |
 | 7 Organisation | Termine lesen und eintragen (Google, Outlook), Aufgaben, Notizen, Smartphone über Telegram |  |

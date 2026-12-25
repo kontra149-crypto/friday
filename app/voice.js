@@ -2,6 +2,16 @@
 // Namen wie voicePlayer, silence, speakLine und voicePanel benutzt das Dashboard selbst.
 let voiceRun=0, voicePlayer=null, voicePending=false, voiceInfo=null
 
+// ------------------------------------------------------------ Gleiche Lautstärke für jeden Satz
+/** Faktor, der einen Satz auf die übliche Sprechlautstärke bringt. Gemessen wird nur, wo gesprochen wird: Pausen zählen nicht. */
+function tonAusgleich(pcm,sr){
+ const n=Math.round(sr*.05),b=[];let spitze=0
+ for(let i=0;i+n<=pcm.length;i+=n){let s=0;for(let k=i;k<i+n;k++){const v=pcm[k];s+=v*v;const a=v<0?-v:v;if(a>spitze)spitze=a}b.push(s/n)}
+ const max=b.reduce((a,x)=>Math.max(a,x),0);if(!(max>1e-6))return 1 // Stille bleibt Stille
+ const laut=b.filter(x=>x>max*.03),rms=Math.sqrt(laut.reduce((a,x)=>a+x,0)/laut.length)
+ return Math.min(Math.max(.35,Math.min(2.5,.1/rms)),.95/spitze) // −20 dB, ohne zu übersteuern
+}
+
 // ------------------------------------------------------------ Ein Tonwerk für alle Stimmen
 // Jede Äußerung bringt ihre eigenen Laut- und Mimikkurven mit (laute.js). Gezeigt wird immer der Wert an der Stelle,
 // die gerade aus dem Lautsprecher kommt. Pausen, Sprünge und ausgelassene Bilder brauchen deshalb keine Sonderbehandlung.
@@ -31,7 +41,7 @@ const sprachTon=(()=>{
   const fertig=mimik.rechne({pcm:b.getChannelData?.(0)?.slice()||null,sr:b.sampleRate||48000,dauer:b.duration,zeiten,text,salz:x.id}).then(k=>{if(g===generation)x.kurven=k},e=>console.warn('Lautkurven:',e))
   await Promise.race([fertig,new Promise(r=>setTimeout(r,450))])
   if(g!==generation)return false
-  const q=c.createBufferSource(),laut=c.createGain();laut.gain.value=lautstaerke;q.buffer=b;q.connect(laut);laut.connect(c.destination)
+  const q=c.createBufferSource(),laut=c.createGain();laut.gain.value=lautstaerke*tonAusgleich(b.getChannelData(0),b.sampleRate);q.buffer=b;q.connect(laut);laut.connect(c.destination)
   x.q=q;x.laut=laut;x.start=Math.max(c.currentTime+.03,naechste);x.ende=x.start+b.duration;naechste=x.ende+pause;spur.push(x);stummSeit=0
   return new Promise(fertig=>{
    x.fertig=fertig;quellen.add(x)

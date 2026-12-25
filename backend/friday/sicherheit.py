@@ -14,7 +14,7 @@ STUFEN = {
     "herunterfahren": 3, "neustart": 3, "energiesparen": 3, "erinnerung": 2, "erinnerung_loeschen": 3, "routine": 1,
     "entwurf": 1, "helligkeit": 1, "audiogeraet": 1, "bildschirmfoto": 1, "sicherung": 2, "wiederherstellen": 3,
     "fremdagent": 3, "spotify": 1, "termin_extern": 2, "termin_loeschen": 3, "termin_verschieben": 2,
-    "anruf": 3, "kontakt": 2, "kontakt_loeschen": 3, "handy": 2, "mcp": 3, "mcp_frei": 1,
+    "anruf": 3, "kontakt": 2, "kontakt_loeschen": 3, "handy": 2, "mcp": 3, "mcp_frei": 1, "rueckgaengig": 2, "eigener_satz": 3, "absenken": 1,
 }
 GUELTIG = 40.0  # Sekunden, bis eine offene Rückfrage verfällt
 

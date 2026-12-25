@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from .datenbank import Datenbank
@@ -32,6 +33,19 @@ class Gedaechtnis:
     def alle(self) -> list[dict]:
         return [dict(id=i, text=t, erstellt=z) for i, t, z in
                 self.db._alle("SELECT id, text, erstellt FROM erinnerungen ORDER BY id DESC")]
+
+    def ersetze(self, alt: str, neu: str) -> dict | None:
+        """Eine überholte Tatsache austauschen. Gibt den alten Eintrag zurück, None wenn keiner eindeutig passt."""
+        glatt = lambda t: " ".join(re.findall(r"\w+", t.lower()))
+        beste = max(((SequenceMatcher(None, glatt(alt), glatt(e["text"])).ratio(), e) for e in self.alle()), key=lambda x: x[0], default=(0, None))
+        if not glatt(alt) or beste[0] < .85:
+            return None
+        return beste[1] if self.aendere(beste[1]["id"], neu) else None
+
+    def passend(self, frage: str, anzahl: int = 40) -> list[dict]:
+        """Was zur Frage passt zuerst, dann das Neueste."""
+        aus = {e["id"]: e for e in [*self.suche(frage)[:15], *self.alle()]}
+        return list(aus.values())[:anzahl]
 
     def aendere(self, nr: int, text: str) -> bool:
         return bool(text.strip()) and self.db._tu("UPDATE erinnerungen SET text=? WHERE id=?", text.strip()[:500], nr).rowcount > 0

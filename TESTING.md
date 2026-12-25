@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-525 automatische Tests (429 Backend, 96 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+580 automatische Tests (483 Backend, 97 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen
@@ -24,6 +24,9 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Mach den Computer etwas leiser“
 - [ ] „Fahre meinen Computer in 30 Minuten herunter“, dann „Nein“
 - [ ] Während sie spricht: „Stopp“
+- [ ] Friday neu starten, „Hey Friday“ ist an: Klingt die Begrüßung genauso laut wie die nächste Antwort? Danach „Sprich leiser“
+- [ ] „Setze Milch auf die Einkaufsliste“, dann „Mach das rückgängig“
+- [ ] „Wenn ich Feierabend sage, schließe Discord“, „Ja“, dann „Feierabend“
 - [ ] „Öffne WhatsApp“, „Öffne Spotify“, „Schließe Spotify“
 - [ ] Mini-Modus, dann „Hey Friday, wie spät ist es?“
 - [ ] „Stelle den Ton auf …“, „Mach einen Screenshot“, „Starte den Arbeitsmodus“

@@ -10,6 +10,7 @@ import asyncio
 import random
 import re
 import time
+from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from urllib.parse import quote_plus
@@ -46,6 +47,7 @@ class Kontext:
     termine: list[dict] = field(default_factory=list)
     aufgaben: list[dict] = field(default_factory=list)
     gpu: int | None = None
+    stimmlaut: float | None = None        # wie laut Fridays Stimme gerade eingestellt ist, 0 bis 1
 
 
 _BEFEHLE: list[tuple[re.Pattern, str]] = []
@@ -102,6 +104,7 @@ class Befehle:
         self.diktat = False
         self._roh = ""
         self.k = Kontext()
+        self.schritte: deque = deque(maxlen=12)     # was sich zurücknehmen lässt: (Zeit, Beschreibung, Funktion)
         self.warte = 6.0  # Sekunden, in denen ein gestartetes Programm ein Fenster zeigen soll
 
     # --- Einstieg -----------------------------------------------------
@@ -130,6 +133,8 @@ class Befehle:
     async def ausfuehren(self, text: str) -> Antwort | None:
         """Führt einen Befehl aus, ohne je eine Rückfrage zu beantworten. Für KI und Routinen."""
         self._roh, t = " ".join(text.split()), saeubere(text)
+        if eigener := self.db.eigene_saetze().get(t.lower()):
+            self._roh, t = eigener, saeubere(eigener)
         for muster, name in _BEFEHLE:
             if m := muster.match(t):
                 a = await self._sicher(lambda: getattr(self, name)(m), name)
@@ -137,6 +142,10 @@ class Befehle:
                     self.zuletzt = name
                     return a
         return None
+
+    def merke_schritt(self, was: str, zurueck) -> None:
+        """zurueck: Funktion, die den Schritt aufhebt. Gibt Anweisungen fürs Dashboard zurück, None heißt: geht nicht mehr."""
+        self.schritte.append((time.monotonic(), was, zurueck))
 
     def wortlaut(self, x: str) -> str:
         """Der Teil x, wie der Benutzer ihn wirklich geschrieben hat, mit Satzzeichen."""
@@ -213,7 +222,8 @@ class Befehle:
             sek = int((ziel - datetime.now()).total_seconds())
         if sek > 7 * 86400:
             return Antwort("Timer gehen bis sieben Tage. Für länger nimm besser einen Termin.", "fehler")
-        self.db.timer_neu(dauer_text(sek), time.time() + sek)
+        nr = self.db.timer_neu(dauer_text(sek), time.time() + sek)
+        self.merke_schritt(f"der Timer über {dauer_text(sek)}", lambda: [] if self.db.timer_weg(nr) else None)
         return Antwort(f"Timer läuft: {dauer_text(sek)}.")
 
     @befehl(r"(?:(?:lösche|stoppe?|beende|brich) )?(?:alle |den |die |meinen )?timer (?:ab|abbrechen|stoppen|löschen|beenden|aus)",
@@ -239,6 +249,8 @@ class Befehle:
             return Antwort("Für wann genau? Sag zum Beispiel: Erinnere mich morgen um 15 Uhr an den Zahnarzt.", "fehler")
         was = re.sub(r"^(?:(?:bitte|daran|dass ich|dass|an|ans|am|für|zum|zur|den|die|das|meinen?|dem)\s+)+", "", rest, flags=re.I).strip()
         was = (was[:1].upper() + was[1:])[:90] or "Erinnerung"
+        at = ziel.strftime("%Y-%m-%dT%H:%M")
+        self.merke_schritt(f"der Eintrag „{was}“", lambda: [{"aktion": "termin_weg", "txt": was, "at": at}])
         return Antwort(f"Eingetragen: {was}, {tag_text(ziel, jetzt)} um {ziel:%H:%M} Uhr.", karte=ZENTRALE["kalender"],
                        ui=[{"aktion": "termin", "txt": was, "at": ziel.strftime("%Y-%m-%dT%H:%M")}])
 
@@ -285,6 +297,7 @@ class Befehle:
         einkauf = "einkauf" in m[0].lower()
         teile = [x.strip() for x in re.split(r",| und ", m["x"]) if x.strip()] if einkauf else [m["x"].strip()]
         teile = [(x[:1].upper() + x[1:])[:90] for x in teile]
+        self.merke_schritt(f"{aufzaehlung(teile)} auf der Liste", lambda: [{"aktion": "aufgabe_weg", "txt": ("Einkauf: " if einkauf else "") + x} for x in teile])
         return Antwort(f"{aufzaehlung(teile)} {'steht' if len(teile) == 1 else 'stehen'} auf der Liste.",
                        karte=ZENTRALE["aufgaben"], ui=[{"aktion": "aufgabe", "txt": ("Einkauf: " if einkauf else "") + x} for x in teile])
 
@@ -304,7 +317,8 @@ class Befehle:
 
     def _notiz(self, text: str) -> Antwort:
         text = text.strip()[:2000]
-        self.db.notiz_neu(text[:1].upper() + text[1:])
+        nr = self.db.notiz_neu(text[:1].upper() + text[1:])
+        self.merke_schritt("die Notiz", lambda: [{"aktion": "notizen_neu"}] if self.db.notiz_weg(nr) else None)
         self.freigaben.protokoll("notiz", "gespeichert", True)
         return Antwort("Notiert.", ui=[{"aktion": "notizen_neu"}])
 
@@ -353,13 +367,16 @@ class Befehle:
     # --- Lautstärke und Musik ----------------------------------------
     @befehl(r"(?:(?:stelle?|setze?|mach(?:e)?|dreh(?:e)?) )?(?:die |den )?(?:lautstärke|ton|computer|pc|musik)(?: \w+)?? auf " + _ZAHL + r"(?: ?%| prozent)?(?: lautstärke)?")
     async def laut_auf(self, m):
+        alt = await asyncio.to_thread(self.system.lautstaerke)
         ist = await asyncio.to_thread(self.system.lautstaerke, int(zahl(m[1])))
+        self.merke_schritt("die Lautstärke", lambda: [] if self.system.lautstaerke(alt) == alt else None)
         return Antwort(f"Lautstärke {ist} %.")
 
     @befehl(r"(?:mach(?:e)?|stelle?|dreh(?:e)?)?\s*(?:den |die |das |es )?(?:computer|pc|ton|musik|lautstärke|rechner)?\s*(?P<v>etwas|ein bisschen|ein wenig|viel|deutlich)?\s*(?P<r>lauter|leiser)")
     async def laut_schritt(self, m):
         alt = await asyncio.to_thread(self.system.lautstaerke)
         schritt = 25 if (m["v"] or "").lower() in ("viel", "deutlich") else 10
+        self.merke_schritt("die Lautstärke", lambda: [] if self.system.lautstaerke(alt) == alt else None)
         ist = await asyncio.to_thread(self.system.lautstaerke, alt + (schritt if m["r"].lower() == "lauter" else -schritt))
         return Antwort(f"Lautstärke {ist} %.")
 

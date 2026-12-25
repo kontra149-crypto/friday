@@ -6,6 +6,7 @@ import re
 from datetime import date, datetime, timedelta
 
 from .befehle import _BEFEHLE, ZENTRALE, Antwort, befehl, saeubere
+from .befehle_denken import DenkBefehle
 from .befehle_neu import NeueBefehle
 from .cloud import CloudFehler
 from .gehirn import KeinGehirn
@@ -77,7 +78,7 @@ _ADJ = r"(?:(?:meine?[nmrs]?|die|das|de[nmr]|eine?n?|neuen?|neues|ungelesenen?|a
 _HER = r"(?:bekommen|erhalten|da|gekommen|angekommen|eingegangen|drin|im postfach|für mich)"
 
 
-class KlugeBefehle(NeueBefehle):
+class KlugeBefehle(DenkBefehle, NeueBefehle):
     gewohnheiten: Gewohnheiten | None = None        # setzt Dienste
     vom_handy = False
 

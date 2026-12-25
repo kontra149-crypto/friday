@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS einstellungen (schluessel TEXT PRIMARY KEY, wert TEXT
 CREATE TABLE IF NOT EXISTS notizen (id INTEGER PRIMARY KEY, text TEXT NOT NULL, erstellt TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS timer (id INTEGER PRIMARY KEY, name TEXT NOT NULL, faellig REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS aliase (name TEXT PRIMARY KEY, ziel TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS eigene_saetze (satz TEXT PRIMARY KEY, befehl TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS protokoll (id INTEGER PRIMARY KEY, zeit TEXT NOT NULL, aktion TEXT NOT NULL,
   stufe INTEGER NOT NULL, ergebnis TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kontakte (id INTEGER PRIMARY KEY, name TEXT NOT NULL, nummer TEXT NOT NULL);
@@ -93,6 +94,16 @@ class Datenbank:
 
     def alias_weg(self, name: str) -> bool:
         return self._tu("DELETE FROM aliase WHERE name=?", name.lower()).rowcount > 0
+
+    # Eigene Sätze: „Feierabend“ → „Schließe Discord“ -----------------------
+    def satz_neu(self, satz: str, befehl: str) -> None:
+        self._tu("INSERT OR REPLACE INTO eigene_saetze VALUES (?,?)", satz.lower(), befehl)
+
+    def eigene_saetze(self) -> dict[str, str]:
+        return dict(self._alle("SELECT satz, befehl FROM eigene_saetze ORDER BY satz"))
+
+    def satz_weg(self, satz: str) -> bool:
+        return self._tu("DELETE FROM eigene_saetze WHERE satz=?", satz.lower()).rowcount > 0
 
     # Protokoll ---------------------------------------------------------
     def protokolliere(self, aktion: str, stufe: int, ergebnis: str) -> None:
