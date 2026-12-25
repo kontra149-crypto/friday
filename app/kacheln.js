@@ -15,7 +15,10 @@ const kreis=(()=>{
  /** Punkt auf der Bahn. d: 1 ganz vorn, −1 ganz hinten. f: Abstand zur Hauptbahn */
  function punkt(m,u,f=1){const d=Math.sin(u),p=1/(1-.16*d);return {x:m.cx+m.rx*f*Math.cos(u)*p,y:m.cy+m.ry*f*d*p,d}}
  const weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
- const groesse=(d,n)=>(.53+.47*Math.pow((d+1)/2,.92))*Math.min(1,.55+4.2/Math.max(1,n))
+ /** Kacheln behalten im Orbit ihre Größe aus der Zentrale und werden nur verkleinert gezeigt: kein neues Layout beim Wechsel */
+ const VORNE=.8,groesse=(d,n)=>VORNE*(.53+.47*Math.pow((d+1)/2,.92))*Math.min(1,.55+4.2/Math.max(1,n))
+ /** Sehr weicher Anlauf und Auslauf */
+ const sanft=x=>{x=Math.max(0,Math.min(1,x));return x*x*x*(x*(x*6-15)+10)}
  const deckung=d=>.46+.54*weich((d+1)/1.3)
  /** Kritisch gedämpfte Feder: kommt ohne Überschwingen an, unabhängig von der Bildrate */
  function feder(x,v,ziel,k,dt){const a=x-ziel,e=Math.exp(-k*dt),t=(v+k*a)*dt;return [ziel+(a+t)*e,(v-k*t)*e]}
@@ -25,7 +28,7 @@ const kreis=(()=>{
   let s=0,c=0;win.forEach((w,j)=>{if(w!=null){const x=w-j*TAU/n;s+=Math.sin(x);c+=Math.cos(x)}});const mitte=s||c?Math.atan2(s,c):0
   return win.map((w,j)=>{const z=mitte+j*TAU/n;return w==null?z:w+kurz(z-w)})
  }
- return {TAU,VORN,kurz,mass,punkt,weich,groesse,deckung,feder,plaetze}
+ return {TAU,VORN,VORNE,kurz,mass,punkt,weich,sanft,groesse,deckung,feder,plaetze}
 })()
 
 // ============================================================ Katalog
@@ -131,7 +134,8 @@ function ordne(){
 }
 /** Zu viele Kacheln in einer Spalte: erst enger, dann rollt die Spalte */
 function passe(){
- for(const s of all('#left,#right')){s.removeAttribute('data-dicht');s.removeAttribute('data-voll');if(cfg.mode!==0||innerWidth<=900)continue
+ if(cfg.mode!==0)return // im Orbit bleibt alles, wie es war
+ for(const s of all('#left,#right')){s.removeAttribute('data-dicht');s.removeAttribute('data-voll');if(innerWidth<=900)continue
   const zuviel=()=>{const k=[...s.children].filter(a=>!a.hidden&&getComputedStyle(a).position!=='fixed');return k.reduce((x,a)=>x+Math.max(a.offsetHeight,Math.min(a.scrollHeight,innerHeight*.4))+innerHeight*.0145,0)>s.clientHeight+8}
   if(zuviel()){s.dataset.dicht=1;if(zuviel())s.dataset.voll=1}}
 }
@@ -139,21 +143,25 @@ function gleiteKacheln(alt,neu=true){
  if(cfg.still||innerWidth<=900)return
  sichtbare().forEach((a,j)=>{
   a.getAnimations().filter(x=>x.id==='kachel').forEach(x=>x.cancel());const n=a.getBoundingClientRect(),v=alt.get(a);if(!n.width)return
-  if(v){const k=v.width/n.width,dx=v.x+v.width/2-n.x-n.width/2,dy=v.y+v.height/2-n.y-n.height/2;if(Math.abs(dx)+Math.abs(dy)>1||Math.abs(k-1)>.01)a.animate([{translate:dx+'px '+dy+'px',scale:String(k),zIndex:5},{translate:'0 0',scale:'1',zIndex:5}],{id:'kachel',duration:760,delay:Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.85,.2,1)'})}
+  if(v){const k=v.width/n.width,dx=v.x+v.width/2-n.x-n.width/2,dy=v.y+v.height/2-n.y-n.height/2;if(Math.abs(dx)+Math.abs(dy)>1||Math.abs(k-1)>.01)a.animate([{translate:dx+'px '+dy+'px',scale:String(k)},{translate:'0 0',scale:'1'}],{id:'kachel',duration:760,delay:Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.85,.2,1)'})}
   else if(neu)a.animate([{opacity:0,scale:'.82',translate:'0 18px'},{opacity:1,scale:'1',translate:'0 0'}],{id:'kachel',duration:520,delay:90+Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.9,.25,1)'})})
 }
 let passeZeit;const passeBald=()=>{clearTimeout(passeZeit);passeZeit=setTimeout(passe,120)}
-const wuchs=new ResizeObserver(()=>{if(cfg.mode===0)passeBald()});all('#stage article').forEach(a=>wuchs.observe(a))
+const wuchs=new ResizeObserver(()=>{if(cfg.mode===0&&!orbit.heim&&!orbit.an)passeBald()});all('#stage article').forEach(a=>wuchs.observe(a))
 
 const modusRoh=mode;mode=function(i,c=true){
- const alt=merke(),war=orbit.an;modusRoh(i,c);ordne()
- const an=orbitGeht();if(an&&!war)orbit.beginne(alt,c);else if(!an&&war)orbit.beende()
- if(i===0){passe();if(c)gleiteKacheln(alt)}
- knopfStand();kachelFrisch()
+ const vor=cfg.mode,alt=merke();st.classList.add('kruhe') // keine zweite Bewegung aus den Stilregeln
+ modusRoh(i,c);ordne();for(const k of kachelListe())ZEICHNE[k]?.()
+ const an=orbitGeht(),fliegt=c&&!cfg.still&&innerWidth>900&&!mini
+ if(an){if(orbit.an&&!orbit.heim&&vor===1)orbit.liste();else{const wo=orbit.heim?new Map([...orbit.karten.values()].filter(k=>k.jetzt).map(k=>[k.e,k.jetzt])):null;orbit.beende();ordne();orbit.beginne(alt,c,wo)}} // Umkehr mitten im Flug beginnt genau dort, wo die Kachel gerade ist
+ else if(orbit.an&&fliegt)orbit.zurueck(i)
+ else{orbit.beende();ordne();if(i===0){passe();if(c&&vor!==0)gleiteKacheln(alt)}}
+ knopfStand();ruheEnde();setTimeout(kachelFrisch,fliegt?1400:0) // neue Daten erst nach der Bewegung
 }
+let ruheZeit;function ruheEnde(){clearTimeout(ruheZeit);if(!orbit.heim)ruheZeit=setTimeout(()=>st.classList.remove('kruhe'),120)}
 const layoutRoh=layout;layout=function(){layoutRoh();if(orbit.an)orbit.vermiss();else if(cfg.mode===0)passe()}
 const bearbeitenRoh=toggleEdit;toggleEdit=function(){bearbeitenRoh();st.toggleAttribute('data-edit',edit);if(orbit.an)notify(edit?'Kachel ziehen ändert die Reihenfolge, das X entfernt sie':'Reihenfolge gespeichert')}
-window.addEventListener('resize',()=>{const an=orbitGeht();if(an!==orbit.an){an?orbit.beginne(new Map(),false):orbit.beende();layout()}else if(an)orbit.vermiss();else passeBald()})
+window.addEventListener('resize',()=>{if(orbit.heim){orbit.beende();ordne()}const an=orbitGeht();if(an!==orbit.an){an?orbit.beginne(new Map(),false):orbit.beende();layout()}else if(an)orbit.vermiss();else passeBald()})
 
 /** Kachel in der Ansicht m zeigen oder entfernen */
 function kachelSchalte(i,an,m=cfg.mode===1?1:0){
@@ -199,22 +207,46 @@ function kachelBefehl(q){
 // ============================================================ Orbit
 function orbitGeht(){return cfg.mode===1&&!mini&&innerWidth>900&&innerHeight>480}
 Object.assign(orbit,{
- an:false,phi:0,w:0,mix:0,m:null,karten:new Map(),ziel:null,halteBis:0,hover:null,regung:0,zug:null,lesen:0,
+ an:false,phi:0,w:0,mix:0,m:null,karten:new Map(),ziel:null,halteBis:0,hover:null,regung:0,zug:null,lesen:0,heim:null,
  punkt(u,f){return kreis.punkt(this.m,u,f)},
  /** Für die Lichtbahn: Winkel und Stärke jeder Kachel */
  perlen(){return [...this.karten.values()].map(k=>[this.phi+k.win,k.auf*(k.ein),k.warm])},
- vermiss(){for(const k of this.karten.values())k.z=k.fest=null;const b=st.clientWidth,h=st.clientHeight,o=$('#left article:not([hidden]),#right article:not([hidden])');this.b=b;this.h=h;this.m=kreis.mass(b,h,o?.offsetWidth||b*.156);for(const k of this.karten.values()){k.b=k.e.offsetWidth;k.hoch=k.e.offsetHeight}},
- beginne(alt,c){
+ vermiss(){for(const k of this.karten.values())k.z=k.fest=null;const b=st.clientWidth,h=st.clientHeight,o=$('#left article:not([hidden]),#right article:not([hidden])');this.b=b;this.h=h;this.m=kreis.mass(b,h,(o?.offsetWidth||b*.23)*kreis.VORNE);for(const k of this.karten.values()){k.b=k.e.offsetWidth;k.hoch=k.e.offsetHeight}},
+ beginne(alt,c,wo){
   this.an=true;st.dataset.orbit='1';ordne();all('#stage article').forEach(a=>{a.getAnimations().filter(x=>x.id==='kachel').forEach(x=>x.cancel());for(const p of ['position','left','top','width','height','maxHeight','maxWidth','resize'])a.style[p]=''})
   this.karten.clear();this.ziel=null;this.w=0;this.zug=null;this.hover=null
   const n=cfg.kacheln.orbit.length;cfg.kacheln.orbit.forEach((i,j)=>{const e=kachelEl(i),v=alt.get(e);this.karten.set(i,this.karte(e,j*kreis.TAU/n,v,c&&!cfg.still,j))})
-  this.vermiss();for(const k of this.karten.values())if(k.von)k.von.s/=k.b||1
+  this.vermiss();for(const k of this.karten.values()){const j=wo?.get(k.e);if(j&&c)k.von={...j};else if(k.von)k.von.s/=k.b||1}
   {let best=Infinity,wahl=kreis.VORN+Math.PI/Math.max(1,n);const l=[...this.karten.values()].filter(k=>k.von);if(l.length)for(let g=0;g<72;g++){const f=g*kreis.TAU/72;let s=0;for(const k of l){const q=this.punkt(f+k.win);s+=(q.x-k.von.x)**2+(q.y-k.von.y)**2}if(s<best){best=s;wahl=f}}this.phi=wahl}
-  if(!c||cfg.still)this.mix=1;this.letzte=0;cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(t=>this.schritt(t))
+  if(!c||cfg.still)this.mix=1;this.letzte=0;cancelAnimationFrame(this.raf);this.schritt(performance.now()) // erstes Bild sofort, sonst blitzen die Kacheln oben links auf
   for(const k of this.karten.values())wuchsO.observe(k.e)
  },
- karte(e,win,v,sanft,j){return {e,win,wv:0,platz:win,auf:1,weg:false,warm:0,ein:sanft?0:1,ab:sanft?j*.055:0,t:0,von:v?{x:v.x+v.width/2,y:v.bottom,s:v.width}:null,b:0,hoch:0,z:null}},
- beende(){this.an=false;cancelAnimationFrame(this.raf);wuchsO.disconnect();delete st.dataset.orbit;for(const k of this.karten.values())this.raeume(k);this.karten.clear();document.body.classList.remove('odreh')},
+ karte(e,win,v,sanft,j){return {e,win,wv:0,platz:win,auf:1,weg:false,warm:0,ein:sanft?0:1,ab:sanft?j*.032:0,t:0,von:v?{x:v.x+v.width/2,y:v.bottom,s:v.width}:null,b:0,hoch:0,z:null}},
+ /** Zurück in die Zentrale: Ziele einmal messen, dann nur noch verschieben. Erst am Ende übernimmt das normale Layout. */
+ zurueck(ziel){
+  const da=new Map([...this.karten].filter(([,k])=>!k.weg).map(([i,k])=>[i,{...k.jetzt||{x:this.m.cx,y:this.m.cy,s:.3,o:0,dreh:0}}])),orte=new Map()
+  if(ziel===0){delete st.dataset.orbit;for(const a of all('#stage article'))for(const p of ['transform','opacity','zIndex','pointerEvents'])a.style[p]='';passe();for(const i of kachelListe(0)){const v=kachelEl(i).getBoundingClientRect();if(v.width)orte.set(i,{x:v.x+v.width/2,y:v.bottom,b:v.width})}st.dataset.orbit='1'}
+  for(const [i,k] of this.karten)if(k.weg){this.raeume(k);this.karten.delete(i)}else k.e.hidden=false
+  for(const i of orte.keys())if(!this.karten.has(i)){this.karten.set(i,this.karte(kachelEl(i),0,null,false,0));da.set(i,null)}
+  this.vermiss();let j=0;for(const [i,k] of this.karten){const z=orte.get(i);k.nach=z&&{x:z.x,y:z.y,s:z.b/(k.b||z.b)};k.ab0=da.get(i)||{x:z.x,y:z.y+14,s:k.nach.s*.9,o:0,dreh:0};k.spaet=z?j++*.032:0}
+  this.heim={t:0,ende:ziel===0?.95+j*.032:.38};this.zug=null;this.ziel=null;document.body.classList.remove('odreh');this.heimflug(0)
+ },
+ heimflug(dt){
+  const f=this.heim;f.t+=dt;this.mix+=(0-this.mix)*(1-Math.exp(-dt*4))
+  if(f.t>=f.ende){this.beende();ordne();if(cfg.mode===0)layout();ruheEnde();return}
+  for(const k of this.karten.values()){
+   const a=k.ab0,z=k.nach,q=kreis.sanft(z?(f.t-k.spaet)/.95:f.t/.36);let x=a.x,y=a.y,s=a.s,o=a.o,d=a.dreh
+   if(z){x+=(z.x-x)*q;y+=(z.y-y)*q-(a.o?Math.sin(Math.PI*q)*.03*this.h:0);s+=(z.s-s)*q;o+=(1-o)*(a.o?q:kreis.sanft(q*1.4));d*=1-q}else{o*=1-q;s*=1-.25*q}
+   this.male(k,x,y,s,o,d,z?6:1)
+  }
+ },
+ male(k,x,y,s,o,dreh,z){
+  const e=k.e.style;k.jetzt={x,y,s,o,dreh}
+  e.transform='translate3d('+(x-k.b/2).toFixed(2)+'px,'+(y-k.hoch).toFixed(2)+'px,0) scale('+s.toFixed(4)+') perspective(1100px) rotateX(var(--rx,0deg)) rotateY(calc('+dreh.toFixed(2)+'deg + var(--ry,0deg)))'
+  e.opacity=o.toFixed(3);if(k.z!==z){k.z=z;e.zIndex=z}
+  const fest=o<.2||!!this.heim;if(k.fest!==fest){k.fest=fest;e.pointerEvents=fest?'none':''}
+ },
+ beende(){this.heim=null;this.an=false;cancelAnimationFrame(this.raf);wuchsO.disconnect();delete st.dataset.orbit;for(const k of this.karten.values())this.raeume(k);this.karten.clear();document.body.classList.remove('odreh')},
  raeume(k){for(const p of ['transform','opacity','zIndex','pointerEvents'])k.e.style[p]='';k.e.classList.remove('ohinten')},
  /** Nach Hinzufügen, Entfernen oder Umsortieren: neue Plätze, alle gleiten dorthin */
  liste(){
@@ -230,6 +262,7 @@ Object.assign(orbit,{
  schritt(jetzt){
   if(!this.an)return;this.raf=requestAnimationFrame(t=>this.schritt(t));if(document.hidden||!this.m){this.letzte=0;return}
   const dt=this.letzte?Math.min(.05,Math.max(0,(jetzt-this.letzte)/1000)):1/120;this.letzte=jetzt
+  if(this.heim)return this.heimflug(dt)
   const {kurz,TAU,VORN,feder,weich}=kreis,n=cfg.kacheln.orbit.length||1,ruhig=cfg.still
   this.mix+=(1-this.mix)*(1-Math.exp(-dt*3.2));if(ruhig)this.mix=1
   // Drehung
@@ -244,17 +277,15 @@ Object.assign(orbit,{
   for(const [i,k] of this.karten){
    if(this.zug?.i===i&&this.zug.ordnet){}else if(ruhig)k.win=k.platz;else [k.win,k.wv]=feder(k.win,k.wv,k.platz,5.2,dt)
    k.auf=k.weg?Math.max(0,k.auf-dt/.34):1;if(k.weg&&(k.auf<=0||ruhig)){this.raeume(k);k.e.hidden=true;this.karten.delete(i);wuchsO.unobserve(k.e);continue}
-   if(k.ein<1){k.t+=dt;k.ein=Math.max(0,Math.min(1,(k.t-k.ab)/1.15))}
+   if(k.ein<1){k.t+=dt;k.ein=Math.max(0,Math.min(1,(k.t-k.ab)/1.05))}
    const heiss=this.hover===i&&schaut?1:0;k.warm+=(heiss-k.warm)*(1-Math.exp(-dt*9))
-   const u=this.phi+k.win,p=this.punkt(u),q=weich(k.ein),d=p.d;let s=kreis.groesse(d,n)*(1+.045*k.warm),x=p.x,y=p.y-9*s,o=kreis.deckung(d)
+   const u=this.phi+k.win,p=this.punkt(u),q=kreis.sanft(k.ein),d=p.d;let s=kreis.groesse(d,n)*(1+.045*k.warm),x=p.x,y=p.y-9*s,o=kreis.deckung(d)
    if(!ruhig)y+=Math.sin(jetzt*.00075+i*1.9)*3.2*s
    o=Math.max(o,k.warm*.96)*(1-(1-this.rueck)*(1-k.warm));if(this.lesen>.01)o*=1-this.lesen*.96*weich((d+.15)*2.2)*weich((.46-Math.abs(x-this.m.cx)/this.b)*9)
-   if(q<1){const v=k.von||{x:this.m.cx,y:this.m.cy+this.m.ry*.9,s:.12};x=v.x+(x-v.x)*q;y=v.y+(y-v.y)*q-Math.sin(Math.PI*q)*(k.von?.045:.1)*this.h;s=v.s+(s-v.s)*q;o=k.von?1+(o-1)*q:o*weich(k.ein*1.6)}
+   if(q<1){const v=k.von||{x:this.m.cx,y:this.m.cy+this.m.ry*.9,s:.12};x=v.x+(x-v.x)*q;y=v.y+(y-v.y)*q-Math.sin(Math.PI*q)*(k.von?.03:.1)*this.h;s=v.s+(s-v.s)*q;o=k.von?(v.o??1)+(o-(v.o??1))*q:o*weich(k.ein*1.6)}
    const a=weich(k.auf);s*=.35+.65*a;o*=a;y-=(1-a)*18
-   const dreh=ruhig?0:Math.cos(u)*17*q+Math.max(-13,Math.min(13,-this.w*11));const e=k.e.style
-   e.transform='translate3d('+(x-k.b/2).toFixed(2)+'px,'+(y-k.hoch).toFixed(2)+'px,0) scale('+s.toFixed(4)+') perspective(1100px) rotateX(var(--rx,0deg)) rotateY(calc('+dreh.toFixed(2)+'deg + var(--ry,0deg)))'
-   e.opacity=o.toFixed(3);const z=q<.6&&k.von?6:d<0&&k.warm<.5?0:4+Math.round((d+1)*3)+(k.warm>.5?1:0);if(k.z!==z){k.z=z;e.zIndex=z}
-   const fest=o<.2;if(k.fest!==fest){k.fest=fest;e.pointerEvents=fest?'none':''}
+   const dreh=ruhig?0:(k.von?.dreh||0)*(1-q)+Math.cos(u)*17*q+Math.max(-13,Math.min(13,-this.w*11))
+   this.male(k,x,y,s,o,dreh,q<.6&&k.von?6:d<0&&k.warm<.5?0:4+Math.round((d+1)*3)+(k.warm>.5?1:0))
   }
  }
 })
@@ -293,12 +324,11 @@ const wuchsO=new ResizeObserver(l=>{for(const x of l){const k=orbit.karten.get(k
 document.head.insertAdjacentHTML('beforeend',`<style>
 #stage article[hidden]{display:none!important}
 #stage[data-orbit] aside{display:contents}
-#stage[data-orbit] article{position:absolute!important;left:0!important;top:0!important;width:clamp(226px,16.6vw,460px)!important;height:auto!important;min-width:0;max-height:26.5vh!important;margin:0;padding:1.05em 1.3em;border-radius:1.8em;transform-origin:50% 100%;will-change:transform,opacity;resize:none!important;cursor:grab;touch-action:none;transition:border-color .3s,box-shadow .3s;animation:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px 1px #ffffff38,inset 0 -2px 8px #b4e5ff14,0 18px 34px #01041680}
-#stage[data-orbit] :is(article,#nie){background-color:rgb(8 17 40 / var(--opacity,.9))!important}#stage[data-orbit] article h3{margin-bottom:.5em}#stage[data-orbit] .metric{margin:.5em 0}#stage[data-orbit] .line{padding:.3em 0}#stage[data-orbit] #seek{margin:.9em 0 .5em}#stage[data-orbit] #track{max-width:9.5vw}
+#stage[data-orbit] article{position:absolute!important;left:0!important;top:0!important;width:23%!important;height:auto!important;max-height:35vh!important;margin:0;transform-style:flat;transform-origin:50% 100%;will-change:transform,opacity;resize:none!important;cursor:grab;touch-action:none;transition:border-color .3s,box-shadow .3s;animation:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:inset 0 1px 1px #ffffff38,inset 0 -2px 8px #b4e5ff14,0 18px 34px #01041680}
+#stage[data-orbit] :is(article,#nie){background-color:rgb(8 17 40 / var(--opacity,.9))!important}#stage.kruhe aside,#stage[data-orbit] aside,#stage.kruhe article,#stage.kruhe article:before,#stage.kruhe article:after{transition:none!important}#stage[data-orbit] article:after{animation:none}
 #stage[data-orbit] article.flash{animation:oleuchten 2.2s ease}@keyframes oleuchten{25%,65%{border-color:var(--t);box-shadow:0 0 0 1px var(--t),0 0 44px color-mix(in srgb,var(--t) 45%,transparent)}}
 body.odreh,body.odreh *{cursor:grabbing!important;user-select:none}
-@media(min-width:901px){#stage[data-orbit]:not([data-antwort=lang]) #identity{bottom:11.6%}#stage[data-orbit][data-antwort=lang] #identity{z-index:9;bottom:12%}}
-#stage[data-orbit] #identity h2{margin:.12em 0}
+@media(min-width:901px){#stage[data-mode="1"]:not([data-antwort=lang]) #identity{bottom:11.6%}#stage[data-mode="1"][data-antwort=lang] #identity{z-index:9;bottom:12%}}
 #stage aside[data-dicht]{gap:1vh}#stage aside[data-dicht] article{padding:.78em 1.2em}#stage aside[data-dicht] article h3{margin-bottom:.4em}#stage aside[data-dicht] .metric{margin:.42em 0}#stage aside[data-dicht] .line{padding:.24em 0}#stage aside[data-dicht] #clock{font-size:clamp(28px,2.6vw,58px)}#stage aside[data-dicht] #seek{margin:.8em 0 .4em}
 #stage aside[data-voll]{justify-content:flex-start;overflow:hidden auto;scrollbar-width:none;pointer-events:auto;padding:10px 0;mask-image:linear-gradient(transparent,#000 14px calc(100% - 26px),transparent)}#stage aside[data-voll] article{flex:none}#stage aside[data-voll] :is(article,#nie){background-color:rgb(8 17 40 / var(--opacity,.86))!important}
 .kweg{display:none!important;position:absolute;top:.55em;right:.6em;z-index:3;padding:.38em!important;border-radius:50%!important;background:#ff7d8c!important;color:#2a0710!important;font-size:.82em}.kweg:hover{background:#ffa3ad!important}#stage[data-edit] article .kweg{display:inline-flex!important}#stage[data-edit] article h3>button{visibility:hidden}

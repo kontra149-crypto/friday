@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.9 – 25.12.2026
+
+- Der Wechsel zwischen Zentrale und Orbit läuft jetzt ohne Sprung, in beide Richtungen und auch bei schnellem Hin und Her
+
 ## 0.4.8 – 25.12.2026
 
 - Orbit ist jetzt eine eigene Ansicht: Die Kacheln kreisen auf einer Lichtbahn um Friday, vorn groß, hinten hinter ihrem Kopf
