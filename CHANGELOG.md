@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.6.0 – 25.12.2026
+
+- Friday erinnert sich an frühere Gespräche: „Was hatten wir gestern wegen des Druckers besprochen?“ Nach einem Neustart redet sie weiter, wo ihr aufgehört habt
+- Zahnrad → Wissen: Gespräche durchsuchen, einzeln löschen, Dauer wählen oder ganz abschalten. Sie liegen nur auf deinem Computer
+- Rückfragen verstehen: Nach einer Wetter- oder Kalenderantwort weiß sie bei „Und was soll ich da anziehen?“, worum es geht
+- Schwere Fragen gehen an ein stärkeres Modell, abschaltbar im Zahnrad unter KI. „Denk gründlich nach“ erzwingt es
+- „Was ist …“ und „Wer ist …“ beantwortet jetzt die KI. Bisher landete auch „Was ist 17 mal 23?“ bei Wikipedia
+- Beim Vergessen einer Erinnerung löscht sie auf Wunsch auch die Gespräche dazu
+
 ## 0.5.3 – 25.12.2026
 
 - Friday versteht dich auch bei normaler und leiser Stimme: Sie schneidet den Satzanfang nicht mehr ab, „Hey“ ging dadurch oft verloren

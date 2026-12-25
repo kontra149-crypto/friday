@@ -13,17 +13,19 @@
 - **Downloads** der Sprachmodelle werden per SHA-256 geprüft.
 - **Kosten:** Vor jeder Cloud-Anfrage wird der teuerste Fall gebucht und danach korrigiert. ElevenLabs hat ein eigenes Zeichenlimit. Ein Limit gilt für alle Cloud-Anbieter zusammen. Setze zusätzlich ein Limit beim Anbieter.
 - **Entwürfe:** Mails und WhatsApp-Nachrichten öffnet Friday nur, absenden musst du.
-- **Sicherungen** enthalten Notizen und Erinnerungen unverschlüsselt, aber keine Schlüssel.
+- **Gespräche** mit der KI (Frage und Antwort als Text) speichert Friday 90 Tage in ihrer Datenbank auf diesem Computer, unverschlüsselt. Im Zahnrad unter Wissen änderst du die Dauer oder schaltest es ab, dann werden sie gelöscht. Einzelne löschst du in der Liste. Bereits erstellte Sicherungen bleiben davon unberührt.
+- **Direkte Antworten** wie Wetter oder Termine kennt die Cloud-KI bei der nächsten Frage. Mails, Notizen und Kontakte sind ausgenommen: Sie erfährt nur, dass du danach gefragt hast. Stehen Texte aus dem Netz im Zusammenhang, kann sie vorerst keine Aktionen auslösen.
+- **Sicherungen** enthalten Notizen, Erinnerungen und Gespräche unverschlüsselt, aber keine Schlüssel.
 
 ## Was den Computer verlässt
 
 | Wann | Wohin | Was |
 |---|---|---|
 | Wetter | Open-Meteo | Ortsname, Koordinaten |
-| „Was ist …“, Recherche | Wikipedia | Suchbegriff |
+| Recherche, „Was ist …“ ohne Cloud-KI | Wikipedia | Suchbegriff |
 | Google-Suche | dein Browser | Suchbegriff |
 | nur mit Schlüssel | ElevenLabs | der zu sprechende Satz |
-| nur mit Schlüssel | Claude, GPT oder Gemini, je nach Auswahl | deine Frage, das laufende Gespräch, bis zu 40 Erinnerungen über dich, bei Bedarf Auszüge aus Dokumenten oder Mails |
+| nur mit Schlüssel | Claude, GPT oder Gemini, je nach Auswahl | deine Frage, das laufende Gespräch mit direkten Antworten, deine letzten Fragen, bis zu 40 Erinnerungen über dich, bei Bedarf frühere Gespräche, bei Bedarf Auszüge aus Dokumenten oder Mails |
 | nur wenn verbunden | dein Kalender- und Mailanbieter | Abruf |
 | Nachrichten | der eingetragene Feed | Abruf |
 | nur verbunden, bei „Spiele …“ | Spotify | Suchbegriff, Wiedergabebefehl |

@@ -140,11 +140,12 @@ class Claude:
         return bool(await asyncio.to_thread(schluessel.lies, "anthropic"))
 
     async def frage(self, nachrichten: list[dict], system: str, modell: str, limit: float, zweck: str,
-                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None) -> Ergebnis:
+                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None,
+                    fremd: bool = False, muehe: str = "") -> Ergebnis:
         key = await asyncio.to_thread(schluessel.lies, "anthropic")
         if not key:
             raise CloudFehler("Für Claude ist kein Schlüssel hinterlegt.")
-        verlauf, quellen, usd, fremd, rest = list(nachrichten), {}, 0.0, False, suchen
+        verlauf, quellen, usd, rest = list(nachrichten), {}, 0.0, suchen
         tools: list[dict] = [{"name": w.name, "description": w.beschreibung, "input_schema": w.parameter} for w in werkzeuge]
         nach_name = {w.name: w for w in werkzeuge}
         text = ""
@@ -154,7 +155,7 @@ class Claude:
                 t.append({"type": "web_search_20250305", "name": "web_search", "max_uses": rest,
                           "user_location": {"type": "approximate", "country": "DE", "timezone": "Europe/Berlin"}})
             koerper = {"model": modell, "max_tokens": max_aus, "system": system, "messages": verlauf,
-                       "output_config": {"effort": "low" if modell.startswith("claude-haiku") else "medium"}}
+                       "output_config": {"effort": muehe or ("low" if modell.startswith("claude-haiku") else "medium")}}
             if t:
                 koerper["tools"] = t
             geschaetzt = len(json.dumps(koerper, ensure_ascii=False)) // 2 + 600   # großzügig: 2 Zeichen je Token

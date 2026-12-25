@@ -1,12 +1,12 @@
 # Roadmap
 
-| Phase | Stand in 0.5.3 | Offen |
+| Phase | Stand in 0.6.0 | Offen |
 |---|---|---|
 | 0 bis 2 Fundament und Sprache | fertig | |
 | 3 PC-Steuerung | fertig |  |
-| 4 KI-Gehirn | Claude, GPT, Gemini, Ollama, ein gemeinsames Kostenlimit | |
+| 4 KI-Gehirn | Claude, GPT, Gemini, Ollama, ein gemeinsames Kostenlimit, schwere Fragen an ein stärkeres Modell | |
 | 5 Recherche | drei Modi mit Quellen, mit jedem Anbieter | |
-| 6 Gedächtnis | fertig | |
+| 6 Gedächtnis | fertig, auch frühere Gespräche | |
 | 7 Organisation | Termine lesen und eintragen (Google, Outlook), Aufgaben, Notizen, Smartphone über Telegram |  |
 | 8 Multimedia, Kommunikation | Spotify mit Cover, gezieltes Abspielen, Mails lesen, Entwürfe, Anrufe vorbereiten | Automatisch wählen, eingehende Anrufe |
 | 9 Agenten | eigenes Team, Codex, Claude Code, Copilot, MCP-Server |  |

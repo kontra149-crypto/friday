@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.5.3
+# F.R.I.D.A.Y. 0.6.0
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.5.3.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.6.0.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -19,7 +19,7 @@ Zahnrad → **Sprache und Ton** → *Lina einstellen (ElevenLabs)*. Dort stehen 
 
 - Es spricht genau die gewählte Stimme oder keine. Fällt sie aus, siehst du den Grund als Text.
 - **Sprach-Cache:** Häufige, unpersönliche Sätze werden gespeichert und klingen dadurch exakt gleich, ohne neue Credits.
-  Persönliche Antworten werden nie auf der Festplatte gespeichert.
+  Die Tonaufnahmen persönlicher Antworten werden nie auf der Festplatte gespeichert.
 - **Stimmpaket:** 62 häufige Sätze auf einmal erzeugen, rund 1.400 Zeichen. Vor dem Laden fragt Friday nach.
 - **Verbindung prüfen** kostet nichts. Dafür braucht der Schlüssel neben *Text to Speech* auch Leserechte für *Voices*, *Models* und *User*.
 
@@ -117,6 +117,8 @@ veröffentlicht den Installer selbst (`.github/workflows/release.yml`). Selbst b
 - **Organisation:** „Erinnere mich jeden Tag um 9 Uhr an die Tabletten“ · „Was steht nächste Woche an?“ · „Timer auf 20 Minuten“ · „Notiz: …“
 - **Recherche:** „Recherchiere …“ · „Recherchiere ausführlich …“ · „Tiefenrecherche …“ · „Lies die Nachrichten“
 - **Gedächtnis:** „Merke dir, dass …“ · „Was weißt du über mich?“ · „Vergiss …“ · „Suche in meinen Dokumenten nach …“
+- **Frühere Gespräche:** „Worüber haben wir gestern gesprochen?“ · „Was hatten wir letzte Woche wegen des Druckers besprochen?“ · „Zeig mir unsere Gespräche“ · „Lösche unsere Gespräche von heute“
+- **Gründlich:** „Denk gründlich nach: …“ geht direkt an das stärkere Modell
 - **Team:** „Lass das Team ein Konzept für eine App erstellen“ · „Team abbrechen“
 - **Musik:** „Was läuft gerade?“ · „Nächstes Lied“ · „Spiele Musik von …“
 - **Termine:** „Trage einen Termin am Freitag um 10 Uhr Friseur ein“ · „Verschiebe den Termin Friseur auf 12 Uhr“ · „Lösche den Termin Friseur“

@@ -43,6 +43,7 @@ function empfange(n){
  case 'kalender':F.kalender=n.liste;lists();break
  case 'agenten':agenten(n);break
  case 'erinnerungen':erinnerungen(n.liste);break
+ case 'gespraeche':gespraeche(n.liste,n.suche);break
  case 'routinen':routinen(n.liste);break
  case 'sprich':elevenSprich(n);break
  case 'medien':laeuft(n.titel);break
@@ -108,7 +109,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#stage[data-antwort=lang] #
 #antwortTasten{display:none;gap:.5em;justify-content:center;margin-top:.6em;pointer-events:auto}#stage[data-antwort=lang] #antwortTasten{display:flex}#antwortTasten button{border:1px solid #ffffff2b;background:#0e1a33d9;padding:.42em .95em;font-size:.86em;text-shadow:none}
 #stage[data-mode="2"][data-antwort=lang] #identity{display:block!important;opacity:1!important}#stage[data-mode="4"][data-antwort=lang] #identity{bottom:28%;width:min(560px,38%)}#stage[data-mode="4"][data-antwort=lang] #answer{max-height:46vh}
 body.mini #stage[data-antwort=lang] #identity{width:92%;bottom:4%}body.mini #stage[data-antwort=lang] #answer{max-height:40vh;font-size:14px;padding:.7em .9em}
-#panel:has(.verlauf){width:min(760px,94vw)}.verlauf article{all:unset;display:block;border-top:1px solid #ffffff1c;padding:.8em 0;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere}.verlauf small{display:block;color:#b4c2d8;margin-bottom:.2em}
+#panel:has(.verlauf){width:min(760px,94vw)}#panel:has(#gliste){width:min(680px,94vw)}#gsuche{width:100%;box-sizing:border-box;margin:.2em 0 .6em}#gliste h3{margin:1.3em 0 .2em}#gliste .gespraech{align-items:flex-start;padding:.7em 0;gap:.8em}#gliste details{all:unset;display:block;flex:1;min-width:0}#gliste details:not([open])>p{display:none}#gliste summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:.8em;color:inherit;border:0;padding:0}#gliste summary::-webkit-details-marker{display:none}#gliste summary b{flex:1;font-weight:500;overflow-wrap:anywhere}#gliste summary small{color:#b4c2d8;white-space:nowrap}#gliste summary:hover b{color:#cfe2ff}#gliste details p{margin:.6em 0 .2em;padding-left:.9em;border-left:2px solid #8fb8ff66;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere;color:#d5deec}.verlauf article{all:unset;display:block;border-top:1px solid #ffffff1c;padding:.8em 0;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere}.verlauf small{display:block;color:#b4c2d8;margin-bottom:.2em}
 @media(max-width:900px){#stage[data-antwort=lang] #identity{width:94%}#stage[data-antwort=lang] #answer{max-height:120px}}</style>`)
 $('#identity').insertAdjacentHTML('beforeend','<div id=antwortTasten><button type=button onclick="fridayLive.verlauf()">Groß anzeigen</button><button type=button onclick="fridayLive.antwortZu()">Schließen</button></div>')
 F.antworten=[];const buchstaben=t=>String(t).toLowerCase().replace(/[^a-zäöüß0-9]/g,'')
@@ -164,6 +165,7 @@ function aktion(u,n){
  else if(u.aktion==='medien')medien(u.taste)
  else if(u.aktion==='notizen')notizen(u.liste)
  else if(u.aktion==='erinnerungen')erinnerungen(u.liste)
+ else if(u.aktion==='gespraeche')gespraeche(u.liste,'')
  else if(u.aktion==='routinen')sende({type:'routinen'})
  else if(u.aktion==='routine')sende({type:'routine',id:u.id})
  else if(u.aktion==='ansicht')ansicht(u.text)
@@ -209,6 +211,19 @@ function erinnerungen(liste){
  all('#content [data-w]').forEach(b=>b.onclick=()=>sende({type:'erinnerungen',loeschen:+b.dataset.w}))
  if($('#export'))$('#export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['# Erinnerungen\n\n'+liste.map(n=>'- '+n.text).join('\n')+'\n'],{type:'text/markdown'}));a.download='FRIDAY Erinnerungen.md';a.click()}
 }
+/** Frühere Gespräche: nach Tagen, neueste zuerst, durchsuchbar, einzeln löschbar */
+function gespraeche(liste,suche=''){
+ const da=$('#gsuche'),tippt=da&&document.activeElement===da;if(tippt&&da.value.trim()!==suche)return // Antwort auf eine ältere Eingabe
+ let tag='';const heute=new Date().toDateString(),gestern=new Date(Date.now()-864e5).toDateString()
+ const zeilen=liste.map(x=>{const z=new Date(x.zeit),t=z.toDateString(),kopf=t===tag?'':'<h3>'+(t===heute?'Heute':t===gestern?'Gestern':z.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))+'</h3>';tag=t
+  return kopf+'<div class="line gespraech"><details><summary><b>'+esc(x.frage)+'</b><small>'+z.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</small></summary><p>'+esc(x.antwort)+'</p></details><button title="Löschen" aria-label="Wortwechsel löschen" data-g="'+x.id+'">'+I('x')+'</button></div>'}).join('')
+ const inhalt=zeilen||'<p>'+(suche?'Nichts gefunden.':'Noch kein Gespräch gespeichert.')+'</p>'
+ if(da)$('#gliste').innerHTML=inhalt
+ else{panel('Frühere Gespräche','<input id=gsuche type=search maxlength=200 autocomplete=off placeholder="Suchen, zum Beispiel: gestern Drucker" aria-label="Gespräche durchsuchen"><div id=gliste>'+inhalt+'</div>')
+  $('#gsuche').value=suche;let uhr;$('#gsuche').oninput=e=>{clearTimeout(uhr);const q=e.target.value.trim();uhr=setTimeout(()=>sende({type:'gespraeche',suche:q}),250)}}
+ all('#gliste [data-g]').forEach(b=>b.onclick=()=>sende({type:'gespraeche',loeschen:+b.dataset.g,suche:$('#gsuche').value.trim()}))
+}
+F.gespraechTage=(v,feld)=>{if(+v===0&&!confirm('Dann lösche ich alle gespeicherten Gespräche. Fortfahren?')){zeichneEinstellungen();return}F.setze('gespraeche_tage',+v)}
 const WOCHE=['Mo','Di','Mi','Do','Fr','Sa','So']
 function routinen(liste){
  F.routinen=liste
@@ -776,6 +791,7 @@ async function zeichneEinstellungen(){
   +(e.ki_anbieter==='claude'?geheim('anthropic','Claude-API-Schlüssel')+wahl('claude_modell','Modell',[['claude-haiku-5-5','Haiku 5.5, sehr günstig'],['claude-sonnet-5-6','Sonnet 5.6, 20-mal teurer'],['claude-opus-5-6','Opus 5.6, 40-mal teurer']])
   :e.ki_anbieter==='gpt'?geheim('openai','OpenAI-API-Schlüssel')+wahl('gpt_modell','Modell',[['gpt-6-luna','GPT-6 Luna, sehr günstig'],['gpt-6.1-terra','GPT-6.1 Terra, 10-mal teurer'],['gpt-6.2-sol','GPT-6.2 Sol, 20-mal teurer']],'Ein ChatGPT-Abo zählt hier nicht, die API hat eigenes Guthaben.')
   :geheim('google','Gemini-API-Schlüssel')+wahl('gemini_modell','Modell',[['gemini-3.5-flash-lite','3.5 Flash-Lite, günstig'],['gemini-3.8-flash','3.8 Flash'],['gemini-4-hydrogen','4 Hydrogen']],'Im kostenlosen Kontingent darf Google deine Eingaben zur Verbesserung nutzen. Friday rechnet immer mit dem bezahlten Preis.'))
+  +haken('klug','Schwere Fragen an ein stärkeres Modell geben',({'claude-haiku-5-5':'Haiku gibt Kniffliges an Sonnet 5.6 ab.','gpt-6-luna':'Luna gibt Kniffliges an GPT-6.1 Terra ab.','gemini-3.5-flash-lite':'Flash-Lite gibt Kniffliges an 3.8 Flash ab.'}[e[e.ki_anbieter+'_modell']]||'Dein gewähltes Modell ist schon stark, es wird nicht gewechselt.')+' Dein Monatslimit gilt weiter.')
   +wahl('ki_modus','Betriebsart',[['hybrid','Hybrid'],['offline','Offline'],['cloud','Cloud']])
   +'<h3>Kosten</h3>'+dim('Heute '+geld(s.kosten.heute)+' · Monat '+geld(s.kosten.monat)+' · '+s.kosten.anfragen+' Anfragen · '+s.kosten.suchen+' Websuchen')+zahl('budget_usd','Höchstens $ im Monat',500,.5)+zahl('auftrag_usd','Höchstens $ je Team-Auftrag',20,.1)
   +'<h3>Kostenlos auf diesem Computer</h3>'+haken('ollama','Lokales Modell mit Ollama nutzen')+(s.gehirn.length?wahl('ollama_modell','Lokales Modell',s.gehirn.map(m=>[m,m])):dim('Ollama wurde nicht gefunden. Die Einrichtung steht in README.md.'))
@@ -808,6 +824,7 @@ async function zeichneEinstellungen(){
   +klappe('mcp','MCP-Server',dim((e.mcp_server.length?e.mcp_server.map(x=>esc(x.name)+(x.an?'':' (aus)')).join(' · ')+'. ':'')+'Neue Werkzeuge für Claude, GPT und Gemini. Vor jedem Aufruf frage ich, außer du erlaubst ein Werkzeug ausdrücklich.')+tasten(knopf('Verwalten','fridayLive.mcp()')),mcpAn?mcpAn+' aktiv':'Keiner aktiv',!!mcpAn)
 
  const wissen='<h3>Gedächtnis</h3>'+tasten(knopf('Was Friday über dich weiß',S({type:'erinnerungen'})),knopf('Notizen',S({type:'notizen'})))
+  +'<label>'+n_('Gespräche behalten','Damit sie weiß, worüber ihr gestern geredet habt. Sie liegen nur auf diesem Computer. Passende Auszüge gehen mit deiner Frage an die gewählte Cloud-KI.')+'<select onchange="fridayLive.gespraechTage(this.value)">'+[[0,'Nicht'],[30,'30 Tage'],[90,'90 Tage'],[365,'1 Jahr']].map(([v,t])=>'<option value='+v+(e.gespraeche_tage===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'+(e.gespraeche_tage?tasten(knopf('Frühere Gespräche',S({type:'gespraeche'}))):'')
   +'<h3>Eigene Dokumente</h3><div class=reihe>'+n_('Ordner',esc(e.wissen_ordner||'Noch keiner gewählt'))+knopf('Ordner wählen','fridayLive.ordner()')+(e.wissen_ordner?knopf('Entfernen','fridayLive.setze(\'wissen_ordner\',\'\')'):'')+'</div>'+dim('Markdown, Text und PDF. Fragst du danach, gehen nur die passenden Auszüge an die gewählte Cloud-KI.')
   +'<h3>Nachrichten</h3><label>'+n_('Quellen (RSS-Feeds)','Mit Komma trennen.')+'<input type=text data-k=feeds value="'+esc(e.feeds.join(', '))+'" onchange="fridayLive.setze(\'feeds\',this.value.split(\',\'))"></label>'
   +(Object.keys(s.programmnamen).length?'<h3>Gemerkte Programmnamen</h3>'+Object.entries(s.programmnamen).map(([a,z])=>'<div class=line><span>'+esc(a)+' = '+esc(z)+'</span><button title=Vergessen data-a="'+esc(a)+'">'+I('x')+'</button></div>').join(''):'')

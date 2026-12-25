@@ -107,7 +107,7 @@ class Befehle:
     # --- Einstieg -----------------------------------------------------
     async def verarbeite(self, text: str, kontext: Kontext) -> Antwort | None:
         """None heißt: kein lokaler Befehl, das Gehirn darf antworten."""
-        self.k = kontext
+        self.k, self.zuletzt = kontext, ""
         roh, t = " ".join(text.split()), saeubere(text)
         if r := self.freigaben.offen:
             if NEIN.match(t):
@@ -124,6 +124,9 @@ class Befehle:
             return self._notiz(roh)
         return await self.ausfuehren(text)
 
+    async def ki_da(self) -> bool:
+        return False
+
     async def ausfuehren(self, text: str) -> Antwort | None:
         """Führt einen Befehl aus, ohne je eine Rückfrage zu beantworten. Für KI und Routinen."""
         self._roh, t = " ".join(text.split()), saeubere(text)
@@ -131,6 +134,7 @@ class Befehle:
             if m := muster.match(t):
                 a = await self._sicher(lambda: getattr(self, name)(m), name)
                 if a is not None:
+                    self.zuletzt = name
                     return a
         return None
 
@@ -584,6 +588,8 @@ class Befehle:
     @befehl(r"(?:suche?|such|schau) (?:auf|bei|in) wikipedia (?:nach )?(?P<x>.+)", r"wikipedia(?:-?\s?suche)?(?: nach| zu)? (?P<x>.+)",
             r"(?:wer|was) (?:ist|war|sind|waren) (?:ein |eine |der |die |das )?(?P<x>[A-ZÄÖÜ0-9][^?]{1,60})")
     async def wikipedia(self, m):
+        if not re.search(r"wikipedia", m[0], re.I) and await self.ki_da():
+            return None                 # „Was ist …“ weiß die KI besser und versteht auch, worum es gerade ging
         w = await self.wissen.wikipedia(m["x"])
         kurz = ""
         for satz in re.split(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ])", w["text"]):

@@ -22,13 +22,14 @@ Python (backend/friday/)
  ├─ stimme.py       lokale Stimme und Windows-Stimme, ohne gegenseitigen Ersatz
  ├─ befehle_mehr.py Gedächtnis, Recherche, Team, Routinen, Mail, Bildschirm, Sicherung
  ├─ befehle_dienste.py  GPT, Gemini, Spotify, Codex, Claude Code
- ├─ gehirn.py       wählt Cloud-Anbieter oder Ollama; Ollama ohne Werkzeuge
+ ├─ gehirn.py       wählt Cloud-Anbieter oder Ollama; Ollama ohne Werkzeuge; Zusammenhang mit direkten Antworten; schwere Fragen an das stärkere Modell
  ├─ cloud.py        Claude-API: Websuche, Werkzeuge, Sperre für fremde Inhalte
  ├─ cloud_mehr.py   GPT (Responses API) und Gemini (generateContent), gleiche Regeln
  ├─ spotify.py      Web-API mit PKCE-Anmeldung
  ├─ fremdagenten.py startet und beendet Codex und Claude Code
  ├─ kosten.py       Preistabelle, Buchung vor jeder Anfrage, hartes Limit
  ├─ agenten.py      Team: planen, verteilen, prüfen, zusammenfassen
+ ├─ gespraeche.py   frühere Gespräche: speichern, finden, ablaufen lassen, löschen; Zeitangaben wie „letzte Woche“
  ├─ gedaechtnis.py  Erinnerungen, Wissensordner mit Volltextsuche (SQLite FTS5)
  ├─ routinen.py     Routinen und Zeitpläne
  ├─ extern.py       Kalender-Abos, Postfach (nur lesen), RSS

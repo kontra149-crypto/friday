@@ -23,6 +23,7 @@ from .extern import Extern
 from .fremdagenten import AGENTEN, AgentFehler, finde
 from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
+from .gespraeche import Gespraeche, als_text, wann, zeitraum
 from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
 from .platten import Platten
@@ -33,6 +34,11 @@ from .sprache_de import aussprache, gesprochen, ohne_belege, saetze
 from .stimme import Stimme, StimmFehler
 from .system import System, erkenne_system
 from .wissen import Nichts, Wissen
+
+# Wie direkte Antworten in den Zusammenhang für die Cloud-KI kommen
+OHNE_VERLAUF = {"ki_frage", "merken", "erinnerungen", "vergessen", "gespraeche_loeschen", "gespraeche_zeigen", "danke"}
+PRIVAT = {"mails", "mails_kurz", "entwurf", "notizen", "kontakte", "kontakt_zeigen", "kontakt_neu", "anrufen", "wissen_suche"}     # ohne Inhalt
+FREMD = {"nachrichten", "wikipedia", "recherche", "was_laeuft"}      # Texte aus dem Netz: Danach löst die KI vorerst keine Aktionen aus
 
 OHNE_GEHIRN = {
     "aus": "Das kann ich noch nicht. Für freie Gespräche schalte im Zahnrad mein Gehirn ein.",
@@ -59,6 +65,10 @@ class Dienste:
         self.extern = extern or Extern()
         self.stimme = stimme or Stimme(self.db)
         self.erkenner = erkenner or Erkenner()
+        self.gehirn.gespraeche = Gespraeche(self.db)
+        e = self.db.lade_einstellungen()
+        self.gehirn.gespraeche.raeume(e.gespraeche_tage)
+        self.gehirn.lade_verlauf(e)
         teile = (self.wissen, self.gehirn, self.gedaechtnis, self.routinen, self.extern)
         b = self.befehle = NeueBefehle(self.system, self.db, self.freigaben, *teile)
         # Eigene Befehle fürs Smartphone: Rückfragen von dort und vom Dashboard kommen sich so nie in die Quere
@@ -226,6 +236,14 @@ class Assistent(Begleiter):
             elif n.get("id"):
                 self.d.gedaechtnis.aendere(int(n["id"]), str(n.get("text", "")))
             await self.sende({"type": "erinnerungen", "liste": self.d.gedaechtnis.alle()})
+        elif art == "gespraeche":
+            g = self.d.gehirn.gespraeche
+            if n.get("loeschen"):           # Klick auf das X neben genau diesem Wortwechsel ist die Bestätigung
+                g.loesche(int(n["loeschen"]))
+                self.d.gehirn.vergiss()
+            suche = str(n.get("suche") or "").strip()[:200]
+            von, bis, rest = zeitraum(suche, datetime.now())
+            await self.sende({"type": "gespraeche", "suche": suche, "liste": g.finde(rest, von, bis, 60) if suche else g.alle()})
         elif art == "routinen":
             try:
                 if n.get("loeschen"):
@@ -305,6 +323,8 @@ class Assistent(Begleiter):
             await asyncio.to_thread(self.d.gedaechtnis.leere_wissen)
             n = await asyncio.to_thread(self.d.gedaechtnis.lies_ordner, self.e.wissen_ordner)
             await self.sende({"type": "hinweis", "text": f"{n} Dateien eingelesen." if n else "In diesem Ordner sind keine lesbaren Dokumente."})
+        if "gespraeche_tage" in werte:
+            self.d.gehirn.gespraeche.raeume(self.e.gespraeche_tage)
         if "empfindlichkeit" in werte:
             self.vad = None
         if werte.get("stimme") == "lokal":
@@ -399,6 +419,7 @@ class Assistent(Begleiter):
         await self.sende({"type": "zustand", "name": "recherche" if recherche else "denken"})
         a = await self.d.befehle.verarbeite(text, self._kontext())
         if a:
+            self._merke_direkt(self.d.befehle, text, a)
             if routine := next((u for u in a.ui if u["aktion"] == "routine"), None):
                 return await self._routine(routine["id"])
             await self._gib(a)
@@ -433,12 +454,47 @@ class Assistent(Begleiter):
             t = await asyncio.to_thread(d.gedaechtnis.finde, frage, 5)
             return "\n\n".join(f"{x['datei']}: {x['text']}" for x in t) or "Nichts gefunden."
 
+        async def gespraeche(frage: str):
+            jetzt = datetime.now()
+            von, bis, rest = zeitraum(frage, jetzt)
+            t = d.gehirn.gespraeche.finde(rest, von, bis) or (d.gehirn.gespraeche.alle(von, bis, 12) if von else [])
+            frueher.fremd = any(x["fremd"] for x in t)          # Antworten aus dem Web gelten weiter als fremd
+            return als_text(t, jetzt) or "Dazu ist kein Gespräch gespeichert."
+
+        frueher = Werkzeug("gespraeche", "Durchsucht frühere Gespräche mit dem Benutzer. Nutze es, wenn er sich auf etwas bezieht, das hier im Verlauf nicht steht.",
+                           {"frage": "Stichworte und, wenn bekannt, die Zeit, zum Beispiel: gestern Drucker"}, gespraeche)
         w = [Werkzeug("computer", "Führt einen Befehl am Computer des Benutzers aus.", {"befehl": "Ein deutscher Befehl"}, computer, wirkt=True, fremd=False),
              Werkzeug("merken", "Merkt sich dauerhaft eine Tatsache über den Benutzer. Nur wenn er etwas Bleibendes über sich erzählt oder darum bittet.",
                       {"text": "Die Tatsache als ganzer Satz"}, merken, wirkt=True)]
+        if self.e.gespraeche_tage:
+            w.append(frueher)
         if self.e.wissen_ordner:
             w.append(Werkzeug("dokumente", "Durchsucht die eigenen Dokumente des Benutzers.", {"frage": "Suchbegriffe"}, dokumente_suchen, fremd=True))
         return [*w, *await self._mcp_werkzeuge(b, frage)]
+
+    def _merke_direkt(self, b: NeueBefehle, frage: str, a: Antwort) -> None:
+        """Direkte Antworten kommen mit in den Zusammenhang. Private Inhalte bleiben hier, die KI erfährt nur, worum es ging."""
+        if a.text and b.zuletzt and b.zuletzt not in OHNE_VERLAUF and a.stimmung != "frage":
+            self.d.gehirn.merke_direkt(frage, "Vorgelesen. Der Inhalt steht hier nicht, du kannst ihn mit „computer“ abrufen." if b.zuletzt in PRIVAT else a.text, b.zuletzt in FREMD)
+
+    def _themen(self) -> str:
+        """Die letzten Fragen aus früheren Gesprächen, ohne die, die ohnehin im Verlauf stehen."""
+        if not self.e.gespraeche_tage:
+            return ""
+        jetzt, da = datetime.now(), {n["content"] for n in self.d.gehirn.verlauf}
+        return "\n".join(f"- {wann(x['zeit'], jetzt)}: {x['frage'][:90]}" for x in self.d.gehirn.gespraeche.alle(anzahl=16) if x["frage"] not in da)[:1200]
+
+    async def _ersatz(self, b: NeueBefehle, text: str) -> Antwort | None:
+        """Die Cloud-KI fällt aus und es gibt kein lokales Modell: „Was ist …“ beantwortet dann wieder Wikipedia."""
+        b.ohne_ki = True
+        try:
+            a = await b.ausfuehren(text)
+        finally:
+            b.ohne_ki = False
+        return a if a and a.stimmung == "fertig" else None
+
+    async def _gruendlicher(self) -> None:
+        await self.sende({"type": "zustand", "name": "denken", "text": "Da denke ich kurz gründlicher nach."})
 
     async def _gehirn(self, text: str) -> None:
         g = self.d.gehirn
@@ -446,7 +502,7 @@ class Assistent(Begleiter):
         hinweis = ""
         if await g.cloud_bereit(self.e):
             try:
-                r = await g.mit_cloud(text, self.e, wissen, await self._werkzeuge(self.d.befehle, text))
+                r = await g.mit_cloud(text, self.e, wissen, await self._werkzeuge(self.d.befehle, text), self._themen(), self._gruendlicher)
                 if isinstance(r.abbruch, Antwort):
                     if routine := next((u for u in r.abbruch.ui if u["aktion"] == "routine"), None):
                         return await self._routine(routine["id"])
@@ -455,6 +511,9 @@ class Assistent(Begleiter):
             except (CloudFehler, LimitErreicht) as f:
                 hinweis = str(f)
                 if self.e.ki_modus == "cloud" or not await g.modelle():
+                    if a := await self._ersatz(self.d.befehle, text):
+                        await self.sende({"type": "hinweis", "text": hinweis})
+                        return await self._gib(a)
                     return await self._gib(Antwort(hinweis, "fehler"))
                 await self.sende({"type": "hinweis", "text": f"{hinweis} Ich nutze das lokale Modell."})
         lauf, puffer, ganz, begonnen = self.lauf, "", "", False

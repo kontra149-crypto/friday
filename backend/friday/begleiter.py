@@ -168,7 +168,9 @@ class Begleiter:
             return await self.telefon.sende("Gestoppt.")
         async with self._handy_lock:
             try:
-                await self._handy_gib(await self.d.handy.verarbeite(text, self._kontext()) or await self._handy_gehirn(text))
+                if a := await self.d.handy.verarbeite(text, self._kontext()):
+                    self._merke_direkt(self.d.handy, text, a)
+                await self._handy_gib(a or await self._handy_gehirn(text))
             except TelefonFehler:
                 raise
             except Exception as f:
@@ -181,11 +183,11 @@ class Begleiter:
         try:
             if await g.cloud_bereit(self.e):
                 try:
-                    r = await g.mit_cloud(text, self.e, wissen, await self._werkzeuge(b, text))
+                    r = await g.mit_cloud(text, self.e, wissen, await self._werkzeuge(b, text), self._themen())
                     return r.abbruch if isinstance(r.abbruch, Antwort) else Antwort(r.text, quellen=r.quellen)
                 except (CloudFehler, LimitErreicht) as f:
                     if self.e.ki_modus == "cloud" or not await g.modelle():
-                        return Antwort(str(f), "fehler")
+                        return await self._ersatz(b, text) or Antwort(str(f), "fehler")
             return Antwort("".join([s async for s in g.antworte(text, self.e, wissen)]).strip() or self.OHNE_GEHIRN["fehler"])
         except KeinGehirn as f:
             return Antwort(self.OHNE_GEHIRN[str(f)], "fehler")

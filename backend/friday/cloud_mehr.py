@@ -112,9 +112,10 @@ class Gpt(_Basis):
         raise CloudFehler("Die Verbindung zu GPT ist abgebrochen.")
 
     async def frage(self, nachrichten: list[dict], system: str, modell: str, limit: float, zweck: str,
-                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None) -> Ergebnis:
+                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None,
+                    fremd: bool = False, muehe: str = "") -> Ergebnis:
         key = await self._key()
-        eingabe, quellen, usd, fremd, rest, text = [dict(n) for n in nachrichten], {}, 0.0, False, suchen, ""
+        eingabe, quellen, usd, rest, text = [dict(n) for n in nachrichten], {}, 0.0, suchen, ""
         tools = [{"type": "function", "name": w.name, "description": w.beschreibung, "strict": not w.schema,
                   "parameters": w.schema or {**w.parameter, "additionalProperties": False}} for w in werkzeuge]
         nach_name = {w.name: w for w in werkzeuge}
@@ -122,7 +123,7 @@ class Gpt(_Basis):
             t = list(tools)
             aus = max_aus + 1500           # Nachdenken zählt als Ausgabe
             k = {"model": modell, "instructions": system, "input": eingabe, "max_output_tokens": aus, "store": False,
-                 "include": ["reasoning.encrypted_content"], "reasoning": {"effort": "low"}}
+                 "include": ["reasoning.encrypted_content"], "reasoning": {"effort": muehe or "low"}}
             if rest > 0:
                 t.append({"type": "web_search", "user_location": {"type": "approximate", "country": "DE", "timezone": "Europe/Berlin"}})
                 k["max_tool_calls"] = rest
@@ -198,10 +199,10 @@ class Gemini(_Basis):
             raise CloudFehler("Die Verbindung zu Gemini ist abgebrochen.")
         return {**d, "candidates": [k]}
 
-    async def _los(self, inhalte, system, modell, max_aus, limit, zweck, tools, suchen, fortschritt=None):
+    async def _los(self, inhalte, system, modell, max_aus, limit, zweck, tools, suchen, fortschritt=None, muehe=""):
         aus = max_aus + 2000               # Nachdenken zählt als Ausgabe
         k = {"systemInstruction": {"parts": [{"text": system}]}, "contents": inhalte,
-             "generationConfig": {"maxOutputTokens": aus, "thinkingConfig": {"thinkingLevel": "LOW"}}}
+             "generationConfig": {"maxOutputTokens": aus, "thinkingConfig": {"thinkingLevel": (muehe or "low").upper()}}}
         if tools:
             k["tools"] = tools
         url = self.ADRESSE.format(modell)
@@ -220,15 +221,16 @@ class Gemini(_Basis):
         return inhalt, text, q, usd, gesucht
 
     async def frage(self, nachrichten: list[dict], system: str, modell: str, limit: float, zweck: str,
-                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None) -> Ergebnis:
+                    werkzeuge: list[Werkzeug] = (), suchen: int = 0, max_aus: int = 1500, runden: int = 5, fortschritt: Fortschritt | None = None,
+                    fremd: bool = False, muehe: str = "") -> Ergebnis:
         inhalte = [{"role": "model" if n["role"] == "assistant" else "user", "parts": [{"text": n["content"]}]} for n in nachrichten]
         if not werkzeuge:
-            _, text, q, usd, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, [{"google_search": {}}] if suchen else [], suchen, fortschritt)
+            _, text, q, usd, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, [{"google_search": {}}] if suchen else [], suchen, fortschritt, muehe)
             if not text:
                 raise CloudFehler("Gemini hat keine Antwort geliefert.")
             return Ergebnis(text, _liste(q), usd)
 
-        quellen, usd, fremd, rest, text = {}, 0.0, False, suchen, ""
+        quellen, usd, rest, text = {}, 0.0, suchen, ""
 
         # Google-Suche und eigene Werkzeuge lassen sich nicht bei jedem Modell mischen: die Suche läuft als eigene Anfrage
         async def websuche(frage: str) -> str:
@@ -245,7 +247,7 @@ class Gemini(_Basis):
         nach_name = {w.name: w for w in alle}
         tools = [{"functionDeclarations": [{"name": w.name, "description": w.beschreibung, "parametersJsonSchema": w.parameter} for w in alle]}]
         for _ in range(runden):
-            inhalt, neu, _, preis, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, tools, 0)
+            inhalt, neu, _, preis, _ = await self._los(inhalte, system, modell, max_aus, limit, zweck, tools, 0, muehe=muehe)
             usd += preis
             text = neu or text
             rufe = [p["functionCall"] for p in inhalt.get("parts") or [] if p.get("functionCall")]
