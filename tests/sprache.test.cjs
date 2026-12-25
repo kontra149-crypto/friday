@@ -29,7 +29,7 @@ test('O und U runden, I wird breit, die Rundung kommt schon vor dem Vokal',()=>{
  const y=baue('hatuuu',.1);eq.ok(bei(y,.27,'rund')>.25)
 })
 test('A öffnet weiter als E, E weiter als S',()=>{const g=(w,l)=>{const x=baue(w,.1),q=x.laute.find(y=>y.l===l);return bei(x,(q.von+q.bis)/2,'spalt')};eq.ok(g('sagen','A')>g('geben','e')+3);eq.ok(g('geben','e')>g('essen','s')+1)})
-test('Keine Sprünge zwischen Mundformen, Anfang und Ende in Ruhe',()=>{const x=baue('Guten Abend, Boss. Alle Systeme sind online.');for(let i=1;i<x.n;i++)for(const k of ['spalt','rund','breit','druck'])eq.ok(Math.abs(x.k[i*x.N+IX[k]]-x.k[(i-1)*x.N+IX[k]])<(k==='spalt'?2.6:.17),k);for(const i of [0,x.n-1])for(let k=0;k<x.N;k++)eq.ok(Math.abs(x.k[i*x.N+k])<.06)})
+test('Keine Sprünge zwischen Mundformen, Anfang und Ende in Ruhe',()=>{const x=baue('Guten Abend, Boss. Alle Systeme sind online.');for(let i=1;i<x.n;i++)for(const k of ['spalt','rund','breit','druck'])eq.ok(Math.abs(x.k[i*x.N+IX[k]]-x.k[(i-1)*x.N+IX[k]])<(k==='spalt'?2.6:.17),k);for(const i of [0,x.n-1])for(let k=0;k<(i?L.LANGSAM:x.N);k++)eq.ok(Math.abs(x.k[i*x.N+k])<.06)}) // Mimik und Kopf klingen erst danach aus, siehe gesicht.test.cjs
 test('Ausrichtung am Ton findet Silben und Pause',()=>{
  const pcm=ton([[.12,.004,120],[.09,.12,110],[.16,.5,700/5],[.09,.12,110],[.18,.5,700/5],[.5,.002,100],[.09,.12,110],[.2,.5,700/5],[.12,.004,120]]),x=L.rechne({pcm,sr:16000,dauer:pcm.length/16000,text:'Mama. Ma.'})
  eq.equal(x.art,'ton');eq.equal(x.pausen.length,1);const [a,b]=x.pausen[0];eq.ok(a>.58&&a<.78&&b>1.0&&b<1.22,a+' '+b);eq.ok(bei(x,(a+b)/2,'laut')<.05)

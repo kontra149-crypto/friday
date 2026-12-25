@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-580 automatische Tests (483 Backend, 97 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+584 automatische Tests (483 Backend, 101 Stimme, Laute, Gesicht, Bildtakt, Symbol, Temperaturen, Kacheln, Kachel-Animationen, Mein Tag und Team), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen
@@ -48,6 +48,7 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] Alle sieben Designs durchklicken, langsam und schnell
 - [ ] Länger sprechen lassen, Lippen beobachten, dann „Stopp“ sagen. „Mama bringt Papa Blumen“, „Fünf flinke Vögel“, „Iris und Udo“
 - [ ] Zahnrad → Design → Animation und Leistung → *Messen*, bei 2560 × 1440 im Vollbild
+- [ ] Friday eine Minute zusehen, ohne zu sprechen: kleine Regungen, Lidschlag, nichts ruckt
 - [ ] Ruhezustand und zurück: Das Gesicht lebt weiter
 - [ ] Musik in Spotify starten: Titel und Cover in der Musikkarte, Pause und Weiter
 - [ ] „Codex, erkläre mir dieses Projekt“

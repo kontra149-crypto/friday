@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.8.1 – 25.12.2026
+
+- Natürlichere Mimik beim Sprechen: Kopf, Brauen und Blick gehen mit der Stimme mit. Betonte Wörter bekommen ein Nicken, ein gehobenes Kinn oder eine kleine Kopfwendung
+- Vor dem ersten Wort holt sie sichtbar Luft, zwischen Satzteilen blinzelt sie, und das Lächeln klingt nach dem Satz aus, statt wegzufallen
+- Mund: Bei a und o ist er unten rund statt spitz, der Kiefer bleibt nicht mehr am Anschlag stehen, bei f und w liegt die Unterlippe an den Zähnen
+- Geschlossene Augen sehen rund und plastisch aus statt flach
+- In Ruhe huscht ab und zu eine kleine Regung über ihr Gesicht, beim Zuhören nickt sie gelegentlich
+
 ## 0.8.0 – 25.12.2026
 
 - Behoben: Die erste Begrüßung war laut, danach wurde Friday leiser. Windows regelt Töne herunter, sobald das Mikrofon offen ist. Fridays Stimme nimmt sie jetzt davon aus, und jeder Satz wird auf dieselbe Lautstärke gebracht

@@ -28,6 +28,29 @@ test('Beim Sprechen wartet der Lidschlag auf eine Pause',()=>{let inPause=0,alle
 test('Blick: Augen zuerst, Kopf folgt ohne Überschwingen, beide kommen an',()=>{for(const fps of [60,120]){const b=new M.Blick();let vor=0,max=0;for(let i=0;i<fps*2;i++){const {augen,kopf}=b.bild(.8,-.3,1/fps);if(i===Math.round(fps*.1)){eq.ok(augen[0]>.55&&kopf[0]<.2,augen[0]+' '+kopf[0])}max=Math.max(max,kopf[0],augen[0]);vor=kopf[0]}eq.ok(max<=.8001);eq.ok(Math.abs(vor-.8)<.01)}})
 test('Atem hat echte Ruhephasen und tritt beim Sprechen zurück',()=>{const a=new M.Atem(zz(7));let ruhe=0,max=0;for(let i=0;i<60*40;i++){const v=a.bild(1/60,false);max=Math.max(max,v);if(v<.01)ruhe++}eq.ok(max>.6&&ruhe/60>4);let v=1;for(let i=0;i<180;i++)v=a.bild(1/60,true);eq.ok(v<.02)})
 
+// Lebendigkeit: Kopf, Blick und Lächeln
+const lauf=(G,x,bis,fps,tu)=>{for(let i=0;i<=(bis+.25)*fps;i++){const t=-.25+i/fps;G.bild(1/fps,x&&t<x.dauer+.6?{id:1,kurven:x,t}:null,RUHE);tu(t,G)}}
+test('Beim Sprechen gehen Kopf, Brauen und Blick mit, ohne zu rucken und ohne auszureißen',()=>{
+ for(const [text,s] of [['Guten Abend. Schön, dass du da bist! Was kann ich heute für dich tun?',1],['Morgen wird es kalt, aber sonnig. Um drei hast du einen Termin, und danach ist noch genug Zeit für einen Kaffee.',2],['Leider hat das nicht geklappt. Die Verbindung wurde unterbrochen.',3]]){
+  const x=L.rechne({text,salz:s}),G=M.gesicht(zz(20+s)),m={drehen:[9,-9],nicken:[9,-9],neigen:[9,-9],brau:[9,-9]};let alt=null,blicke=0,bx=0
+  lauf(G,x,x.dauer,120,(t,g)=>{const p={...g.pose,brau:g.uniform[9]};for(const k in m)m[k]=[Math.min(m[k][0],p[k]),Math.max(m[k][1],p[k])]
+   if(alt)for(const k of ['drehen','nicken','neigen'])eq.ok(Math.abs(p[k]-alt[k])*120<.75,k+' ruckt bei '+t.toFixed(2)+': '+Math.abs(p[k]-alt[k])*120)
+   if(Math.abs(g.wort.blickX-bx)>.3){blicke++;bx=g.wort.blickX}alt=p})
+  const w=k=>m[k][1]-m[k][0];eq.ok(w('nicken')>.02&&w('drehen')>.03,text+' '+w('nicken')+' '+w('drehen'));eq.ok(w('brau')>.08);eq.ok(blicke>3)
+  eq.ok(Math.max(...m.drehen.map(Math.abs))<.11&&Math.max(...m.nicken.map(Math.abs))<.078&&Math.max(...m.neigen.map(Math.abs))<.07)
+ }
+})
+test('Nach dem Satz klingt das Lächeln aus, statt wegzufallen, und das Gesicht kommt zur Ruhe',()=>{
+ const x=L.rechne({text:'Schön, dass du da bist!',salz:1}),G=M.gesicht(zz(31));let alt=null,ende=0,spaet=0
+ lauf(G,x,x.dauer+4,120,(t,g)=>{const v=g.uniform[8];if(alt!==null&&t>x.dauer)eq.ok(Math.abs(v-alt)*120<2.2,'Sprung bei '+(t-x.dauer).toFixed(2)+': '+Math.abs(v-alt)*120);alt=v;if(Math.abs(t-x.dauer-.75)<.005)ende=v;if(t>x.dauer+3.5)spaet=Math.max(spaet,v)})
+ eq.ok(ende>.1,'0,75 s danach '+ende);eq.ok(spaet<ende,'später '+spaet)
+})
+test('In Ruhe schwebt der Kopf nur minimal, Zuhören nickt ab und zu, bei „Bewegung aus“ und im Schlaf steht er',()=>{
+ const spanne=(st,opt={})=>{const G=M.gesicht(zz(41));let a=9,b=-9,l=0;for(let i=0;i<60*150;i++){G.bild(1/60,null,{...RUHE,...st},opt);if(i>300){a=Math.min(a,G.pose.nicken);b=Math.max(b,G.pose.nicken)}l=Math.max(l,G.mund.laecheln)}return [b-a,l]}
+ const [r,l]=spanne({});eq.ok(r>.002&&r<.02,'Ruhe '+r);eq.ok(l>.2,'ein kleines Lächeln zwischendurch: '+l);eq.ok(spanne({zuhoeren:1})[0]>.018);eq.ok(spanne({},{ruhig:true})[0]<1e-6);eq.ok(spanne({schlaf:1})[0]<.001)
+})
+test('Mundöffnung läuft weich aus, statt am Anschlag stehen zu bleiben',()=>{const x=baue('Aaaaah ja'),v=[];for(let i=0;i<x.n;i++)v.push(x.k[i*x.N+IX.kiefer]);const m=Math.max(...v);eq.ok(m<1.37);eq.ok(v.filter(k=>k===m).length<4)})
+
 // Tonwerk mit nachgestellter Tonausgabe
 function werk(){
  const uhr={t:0};class AC{constructor(){this.state='running';this.outputLatency=.04;this.destination={}}get currentTime(){return uhr.t}createGain(){return{gain:{setTargetAtTime(){}},connect(){}}}async decodeAudioData(b){return{duration:1,sampleRate:16000,getChannelData:()=>new Float32Array(16000)}}createBufferSource(){const q={connect(){},start(){},stop(){},onended:null};uhr.q=q;return q}}

@@ -6,7 +6,7 @@ function lauteModul(){
 const RATE=200,VOR=.3,NACH=.6
 const KANAL=['kiefer','rundWeich','breitWeich','druck','spalt','hoehe','betont','kraft','reibung','fv','spitze','ruecken','vorschub','rund','breit','zahn',
  'traegSpalt','rundOben','rundUnten','kontakt','kieferMasse','kieferWange','wange','kinn','laut','atem','grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage']
-const N=KANAL.length,IX=Object.fromEntries(KANAL.map((k,i)=>[k,i]))
+const N=KANAL.length,IX=Object.fromEntries(KANAL.map((k,i)=>[k,i])),LANGSAM=IX.grinsen
 
 // ---- Laute. g Lippenspalt, r Rundung, w Breite: [Ziel, Durchsetzung]. z Zahnanteil, t Zungenspitze, d Zungenrücken, ms übliche Dauer
 const L={
@@ -229,28 +229,30 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  }
  for(let i=1,k=0;i<n;i++){k+=(laut[i]-k)*antwort(.32);kraft[i]=k}
  // Mimik aus dem Satz: Gruß lächelt, Frage hebt die Brauen, Sachliches bleibt ruhig
- const M=gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,puls,pausen,salz})
+ const M=gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,glatt})
  // Atem: Luftholen in längeren Pausen, dabei öffnen sich die Lippen minimal
  const atem=c(),luft=c();for(const p of pausen){const d=p.bis-p.von,a=p.von+.08,b=p.bis-.03;if(d<.34)continue;const st=Math.min(1,d/.55);for(let i=I(a);i<=I(b+.9);i++){const t=T(i);atem[i]=Math.max(atem[i],st*(quint(t,a,b)-quint(t,b+.06,b+.85)));luft[i]=Math.max(luft[i],st*2.9*(quint(t,a+.04,a+d*.5)-quint(t,b-.09,b+.02)))}}
+ const los=reihe.find(x=>x.l!=='_');if(los&&dauer>.8){const a=los.von-.27,b=los.von-.02;for(let i=I(a);i<=I(b+.5);i++){const t=T(i);atem[i]=Math.max(atem[i],.42*(quint(t,a,b)-quint(t,b+.05,b+.5)));luft[i]=Math.max(luft[i],1.9*(quint(t,a+.02,a+.16)-quint(t,b-.06,b+.03)))}} // vor dem ersten Wort öffnen sich die Lippen
  // Gedämpfte Nachläufer mit festem Zeitschritt
  const feder=w=>{let p=0,v=0;return z=>{const e=Math.exp(-w*dt),d=p-z,q=v+w*d;p=z+(d+q*dt)*e;v=(v-w*q*dt)*e;return p}}
  const fS=feder(68),fO=feder(91),fU=feder(55),fK=feder(72),fM=feder(48),fW=feder(33);let kiefer=0,rw=0,bw=0,druck=0,zahn=0,sp=0,ru=0,vo=0,wange=0,kinn=0
+ const satt=x=>x<.8?x:.8+.56*(1-Math.exp((.8-x)/.56)) // läuft weich aus, statt am Anschlag stehen zu bleiben
  for(let i=0;i<n;i++){
-  const spaeter=Math.min(n-1,i+Math.round(.042*RATE)),voll=.90+.1*(mk?.35*laut[i]+.65*kraft[i]:.6)-.07*reib[i]
+  const spaeter=Math.min(n-1,i+Math.round(.042*RATE)),voll=.86+.15*(mk?.35*laut[i]+.65*kraft[i]:.6)-.07*reib[i]
   const vorher=s.g[i]*voll,spalt=Math.max(vorher*(1+.07*s.r[i])*huelle[i],luft[i]*huelle[i]),rund=sat(s.r[i]),breit=s.w[i]
   const zielK=.52*spalt+.21*vorher+.27*s.g[spaeter]*voll;kiefer+=(zielK-kiefer)*antwort(zielK>kiefer?.43:.305)
   rw+=(rund-rw)*antwort(.39);bw+=(breit-bw)*antwort(.37);druck+=(druck0[i]-druck)*antwort(.62);zahn+=(sat(s.z[i]+.1*reib[i])-zahn)*antwort(.56)
   sp+=(s.t[i]-sp)*antwort(s.t[i]>sp?.74:.43);ru+=(.42*Math.max(0,breit)*.5+s.d[i]*.8+.2*reib[i]-ru)*antwort(.36);vo+=(.86*sp+.24*breit-.33*rund-vo)*antwort(.47)
-  const jaw=Math.min(1.25,kiefer/15),traeg=fS(spalt),oben=fO(rund),unten=fU(rund),kontakt=fK(druck*(1-weich(spalt/5.5))),masse=fM(jaw),unter=(.61*jaw+.39*masse)*(1-.2*druck),folge=fW(unter)
+  const jaw=satt(kiefer/15),traeg=fS(spalt),oben=fO(rund),unten=fU(rund),kontakt=fK(druck*(1-weich(spalt/5.5))),masse=fM(jaw),unter=(.61*jaw+.39*masse)*(1-.2*druck),folge=fW(unter)
   wange+=antwort(.19)*(.26*breit+.095*jaw+.105*kraft[i]-wange);kinn+=(druck+.23*rund-kinn)*antwort(.31)
   const o=i*N,w={kiefer:jaw,rundWeich:rw,breitWeich:bw,druck,spalt,hoehe:hoehe[i]*sat(laut[i]*2.7),betont:betont[i],kraft:kraft[i],reibung:reib[i],fv:fv[i],spitze:sp,ruecken:ru,vorschub:vo,rund,breit,zahn,traegSpalt:traeg,rundOben:oben,rundUnten:unten,kontakt,kieferMasse:masse,kieferWange:folge,wange,kinn,laut:laut[i],atem:atem[i]}
   for(const k in w)K[o+IX[k]]=w[k];for(const k in M)K[o+IX[k]]=M[k][i]
  }
  // Die letzten Werte müssen Ruhe sein, damit nach dem Satz nichts stehen bleibt
- const aus=Math.round(.12*RATE);for(let i=n-aus;i<n;i++){const f=1-weich((i-(n-aus))/(aus-1));for(let k=0;k<N;k++)K[i*N+k]*=f}
+ const aus=Math.round(.12*RATE);for(let i=n-aus;i<n;i++){const f=1-weich((i-(n-aus))/(aus-1));for(let k=0;k<N;k++)if(k<LANGSAM)K[i*N+k]*=f} // Mimik und Kopf lässt mimik.js danach langsam los
  return {k:K,n,N,rate:RATE,vor:VOR,dauer,art,laute:reihe.map(({l,von,bis,wort,zuVon,zuBis})=>({l,von,bis,wort,zuVon,zuBis})),pausen:pausen.map(p=>[p.von,p.bis])}
 }
-function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,puls,pausen,salz}){
+function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,glatt}){
  const M=Object.fromEntries(['grinsen','waerme','brauen','ernst','zuhoeren','loesen','vorbereiten','drehen','nicken','neigen','blickX','blickY','neigung','frage'].map(k=>[k,c()])),r=zufall(text,salz)
  const add=(k,m,a,b,d,e)=>{for(let i=I(a);i<=I(e);i++)M[k][i]+=m*(quint(T(i),a,b)-quint(T(i),d,e))}
  const zeitVon=pos=>{const w=worte.findIndex(w=>pos>=w.a&&pos<w.b),x=laute.filter(l=>l.wort===w);return x.length?[x[0].von,x.at(-1).bis]:null}
@@ -261,19 +263,29 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,puls,pausen,salz}){
  if(!ernst)for(const [re,st] of [[GRUSS,1],[FROH,.62]]){for(const m of text.matchAll(re)){const z=zeitVon(m.index);if(!z)continue;const [v,b]=z
   add('grinsen',.95*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
  if(ernst){add('ernst',.36,start-.15,start+.3,ende,ende+.45);add('nicken',.008,start,start+.4,ende,ende+.5)}
- else add('waerme',.12,start-.2,start+.35,ende+.05,ende+.55)
+ else add('waerme',.26,start-.2,start+.35,ende+.7,ende+2.1)
  // Jede Phrase hat eine kleine eigene Haltung
  let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{seite=-seite;const d=b-v;if(d<.35)return;const g=.55+.45*r()
-  add('drehen',seite*.026*g,v-.05,v+Math.min(.75,d*.6),b-.05,b+.55);add('neigen',-seite*.017*g,v+.05,v+.9,b,b+.8);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
- // Betonung: höchstens alle 1,4 s eine Silbe, nicht jede
- let zuletzt=-9;const hoch=[];for(let i=I(start)+4;i<I(ende)-4;i++){let s=0;for(let k=-3;k<=3;k++)s+=laut[i+k];hoch.push([s/7,T(i)])}
- const top=hoch.map(x=>x[0]).sort((x,y)=>y-x)[Math.floor(hoch.length*.06)]??9;let spitze=null
- const nicke=()=>{if(!spitze||spitze[1]-zuletzt<1.4){spitze=null;return}zuletzt=spitze[1];const t=spitze[1],m=.55+.45*r();add('nicken',.0125*m,t-.16,t+.02,t+.08,t+.5);add('brauen',(ernst?.08:.15)*m,t-.18,t,t+.1,t+.5);spitze=null}
- for(const x of hoch){if(x[0]>=top){if(!spitze||x[0]>spitze[0])spitze=x}else if(spitze&&x[1]-spitze[1]>.12)nicke()}nicke()
+  add('drehen',seite*.046*g,v-.08,v+Math.min(.85,d*.6),b-.05,b+.6);add('neigen',-seite*(.014+.022*r())*g,v+.05,v+.95,b,b+.85);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
+ // Der Kopf geht mit der Satzmelodie: höhere Stimme hebt Kinn und Brauen leicht
+ const melodie=glatt(hoehe,c(),.13);for(let i=0;i<n;i++){M.nicken[i]-=.013*melodie[i];M.brauen[i]+=.13*Math.max(0,melodie[i])-.03*Math.max(0,-melodie[i])}
+ // Betonung: die kräftigsten Silben bekommen eine Geste, mal Nicken, mal Kinn, mal Kopfwendung, mal nur die Brauen
+ let zuletzt=-9,art=-1;const hoch=[];for(let i=I(start)+4;i<I(ende)-4;i++){let s=0;for(let k=-3;k<=3;k++)s+=laut[i+k];hoch.push([s/7+.12*Math.max(0,melodie[i]),T(i)])}
+ const top=hoch.map(x=>x[0]).sort((x,y)=>y-x)[Math.floor(hoch.length*.12)]??9;let spitze=null
+ const geste=()=>{const t=spitze?.[1];spitze=null;if(t===undefined||t-zuletzt<.78)return
+  const m=(.6+.5*r())*(t-zuletzt<1.3?.62:1);zuletzt=t;let a=Math.floor(r()*4);if(a===art)a=(a+1)%4;art=a
+  if(a<2){add('nicken',-.007*m,t-.34,t-.18,t-.16,t+.02);add('nicken',.027*m,t-.16,t+.04,t+.08,t+.52)}
+  else if(a===2){add('nicken',-.017*m,t-.18,t+.03,t+.12,t+.6);add('neigen',(r()<.5?-1:1)*.014*m,t-.16,t+.08,t+.2,t+.8)}
+  else{add('drehen',(r()<.5?-1:1)*.021*m,t-.2,t+.05,t+.2,t+.8);add('nicken',.010*m,t-.14,t+.04,t+.08,t+.45)}
+  add('brauen',(ernst?.12:a===2?.36:.24)*m,t-.18,t,t+.12,t+.55)}
+ for(const x of hoch){if(x[0]>=top){if(!spitze||x[0]>spitze[0])spitze=x}else if(spitze&&x[1]-spitze[1]>.12)geste()}geste()
+ // Die Augen stehen nie ganz still: kleine Sprünge im Gesicht des Gegenübers, bei längeren Sätzen auch ein kurzer Blick zur Seite
+ for(let t=start-.1,x=0,y=0;t<ende;){const d=.4+1.25*r(),b=Math.min(ende+.2,t+d);x=(r()-.5)*1.9;y=(r()-.5)*1.1;add('blickX',x,t,t+.045,b,b+.045);add('blickY',y,t,t+.045,b,b+.045);t=b}
+ ph.forEach(([v,b],i)=>{if(!i||b-v<1.5||frage&&i===ph.length-1||r()>.55)return;const s=r()<.5?-1:1,d=.38+.4*r();add('blickX',s*(2.4+1.2*r()),v+.02,v+.075,v+d,v+d+.06);add('blickY',(r()-.3)*1.3,v+.02,v+.075,v+d,v+d+.06);add('drehen',s*.013,v+.06,v+.3,v+d+.05,v+d+.5)})
  // Frage: Brauen hoch zum Satzende, danach hält sie den Blick
  if(frage){const m=text.lastIndexOf('?'),vor=worte.filter(w=>w.b<=m).at(-1),z=vor&&zeitVon(vor.a),b=z?z[1]:ende,v=Math.max(start,b-Math.min(1.1,(b-start)*.6));add('brauen',.42,v,b-.08,b+.45,b+1.15);add('frage',1,v,b-.05,b+.5,b+1.2);add('neigen',.022*seite,v,b,b+.4,b+1.2);add('nicken',-.01,v,b,b+.35,b+1)}
  // In längeren Denkpausen wandert der Blick kurz weg und ist vor dem nächsten Wort zurück
- for(const p of pausen){const d=p.bis-p.von;add('zuhoeren',.3,p.von,p.von+.2,p.bis,p.bis+.5);if(d>.42&&!frage&&r()<.6){const s=r()<.5?-1:1;add('blickX',s*(1.1+.7*r()),p.von+.02,p.von+.08,p.bis-.14,p.bis-.07);add('blickY',(.5+.6*r())*(r()<.35?-1:1),p.von+.02,p.von+.08,p.bis-.14,p.bis-.07)}}
+ for(const p of pausen){const d=p.bis-p.von;add('zuhoeren',.3,p.von,p.von+.2,p.bis,p.bis+.5);if(d>.42&&!frage&&r()<.6){const s=r()<.5?-1:1;add('blickX',s*(2.2+1.3*r()),p.von+.02,p.von+.08,p.bis-.14,p.bis-.07);add('blickY',(.8+.8*r())*(r()<.35?-1:1),p.von+.02,p.von+.08,p.bis-.14,p.bis-.07)}}
  return M
 }
 /** Ohne Ton: übliche Dauern hintereinander, für die stumme Vorschau und die Messung. */
@@ -293,7 +305,7 @@ function rechne({pcm,sr,dauer,zeiten,text='',salz=0}){
 }
 /** Wert eines Kanals an der Stelle t (Sekunden ab Tonbeginn), dazwischen gerade verbunden. */
 function lies(x,t,ziel){const p=(t+x.vor)*x.rate;if(p<=0||p>=x.n-1){ziel.fill(0);return ziel}const i=Math.floor(p),f=p-i,a=i*x.N;for(let k=0;k<x.N;k++)ziel[k]=x.k[a+k]+f*(x.k[a+k+x.N]-x.k[a+k]);return ziel}
-return {KANAL,IX,N,L,RATE,wortLaute,zahlText,textLaute,ausZeiten,merkmale,richteAus,kurven,schaetze,rechne,lies,zufall}
+return {KANAL,IX,N,LANGSAM,L,RATE,wortLaute,zahlText,textLaute,ausZeiten,merkmale,richteAus,kurven,schaetze,rechne,lies,zufall}
 }
 const Laute=lauteModul()
 if(typeof module!=='undefined')module.exports=Object.assign(Laute,{lauteModul})

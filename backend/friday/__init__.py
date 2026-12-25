@@ -1,2 +1,2 @@
 """F.R.I.D.A.Y. – lokales Backend."""
-__version__ = "0.8.0"
+__version__ = "0.8.1"

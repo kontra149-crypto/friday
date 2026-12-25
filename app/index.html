@@ -572,11 +572,11 @@ void main(){
   vec2 lM=centerEye+vec2(0.,-1.7),P=(u*vec2(1024.,1536.)-lM)/1.25;float d2=P.x*side,y=P.y,kk=blickF.z;
   if(kk>.002&&abs(y)<33.&&d2>-46.&&d2<36.){
    vec4 lk=lidKurve(d2,kk);float rand=lk.x,a0=lk.y,b0=lk.z,arc=lk.w,pr=2.1*arc*fE((kk-.22)/.78),mk=fE((d2+45.)/16.)*fE((35.-d2)/7.)*fE((y+32.9)/12.)*fE((32.1-y)/11.);
-   float dist=y-rand,deckel=fE((1.6-dist)/2.05),falte=-20.9+.003*d2*d2,roll=fE((kk-.03)/.52)*fE(arc/.42);
+   float dist=y-rand,deckel=fE((1.6-dist)/2.05),falte=-22.5+.0105*(d2+4.)*(d2+4.),roll=fE((kk-.03)/.52)*fE(arc/.72);
    #define LT(X,Y) tex((lM+vec2(X,Y)*1.25)/vec2(1024.,1536.))
    vec3 zug=LT(P.x,y-(rand-a0)*fE((y+27.9)/max(rand+25.9,1.))),haut=vec3(0.);
     for(int i=0;i<7;i++){float q=float(i)-3.;haut+=LT(P.x+q*1.7,-25.+.10*(y+24.)+.5*sin(q*2.3))*(i==3?.22:.13);} // gemittelt, sonst zieht die Dehnung Streifen
-   float tiefe=clamp((y-falte)/max(rand-falte,1.),0.,1.);haut*=.95+.10*tiefe-.05*tiefe*tiefe;
+   float tiefe=clamp((y-falte)/max(rand-falte,1.),0.,1.);haut=lidHaut(haut,d2,tiefe,LT(P.x,40.+.9*y)-.5*(LT(P.x+1.6,40.+.9*y)+LT(P.x-1.6,40.+.9*y)));
    vec3 deck2=mix(zug,haut,roll*fE((y-falte+6.)/17.));
    deck2*=1.-.075*roll*arc*fB((y-falte-4.)/2.6);
    deck2*=1.-(.24*kk+.19*sin(3.14159*kk))*fB((dist+.5)/2.22)*arc-.36*kk*fB((dist-.1)/1.25)*arc;
