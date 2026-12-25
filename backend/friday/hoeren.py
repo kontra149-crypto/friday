@@ -92,26 +92,62 @@ class Sprachabschnitte:
         self._rest = np.zeros(0, dtype=np.float32)
 
 
+# So schreibt die Erkennung „Friday“, wenn es deutsch, schnell oder leise gesprochen ist: Freide, Fide, Fry die, Free day, Fi Day …
+NAME = re.compile(r"f(?:r[aeiyäj]{1,3}|[aeiy]{1,2})d[aeiyäj]{1,3}")
+NAMEN = {"friede", "frieda", "frida"}         # gibt es wirklich, zählen allein nur als Anrede mit Komma oder Punkt
+GRUSS = {"hey": {"hey", "hei", "he", "ey", "hi", "hay", "ei", "eh", "heey"}, "hallo": {"hallo", "hello", "halo", "hal", "hall", "alo"}}
+
+
+def _wie(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
 def nach_aktivierung(text: str, woerter: list[str]) -> str | None:
     """Gibt den Befehl nach dem Aktivierungswort zurück, '' bei bloßer Ansprache, None ohne Treffer.
 
-    Ein einzelnes Wort wie „Friday“ zählt nur ganz am Anfang. „Freitag“ allein ist nie ein
-    Aktivierungswort, solange es nicht ausdrücklich eingetragen wird.
+    „Friday“ darf verschluckt oder deutsch klingen, wenn „Hey“ oder „Hallo“ davor steht oder danach eine Pause folgt.
+    Ein einzelnes Wort zählt sonst nur ganz am Anfang, „Friday“ auch als letztes Wort („Wie spät ist es, Friday?“).
+    „Freitag“ allein ist nie ein Aktivierungswort, solange es nicht ausdrücklich eingetragen wird.
     """
     gesagt = glatt(text).split()
+    original = re.findall(r"\S+", re.sub(r"[^\w\säöüÄÖÜß.,:%'’!?-]+", " ", text))
+
+    def rest(n: int) -> str:                 # aus dem Originaltext, damit Groß- und Kleinschreibung erhalten bleibt
+        zaehler, i = 0, 0
+        while i < len(original) and zaehler < n:
+            zaehler += len(glatt(original[i]).split())
+            i += 1
+        return " ".join(original[i:]).strip(" ,.-!?")
+
+    def pause_nach(n: int) -> bool:
+        zaehler = 0
+        for o in original:
+            zaehler += len(glatt(o).split())
+            if zaehler >= n:
+                return zaehler >= len(gesagt) or o[-1] in ",.!?:"
+        return True
+
     for wort in sorted(woerter, key=lambda w: -len(w.split())):
         soll = glatt(wort).split()
         for start in range(0, 2 if len(soll) > 1 else 1):   # ein Füllwort davor ist erlaubt („Ähm, hey Friday“)
             ist = gesagt[start:start + len(soll)]
-            if len(ist) < len(soll):
+            if len(soll) == 1 and ist and ist[0] in NAMEN and not pause_nach(start + 1):
                 continue
-            if all(a == b or (len(b) >= 4 and difflib.SequenceMatcher(None, a, b).ratio() >= .8) or
-                   (b == "hey" and a in ("hei", "he", "ey", "hi")) for a, b in zip(ist, soll)):
-                # Rest aus dem Originaltext, damit Groß- und Kleinschreibung erhalten bleibt
-                original = re.findall(r"\S+", re.sub(r"[^\w\säöüÄÖÜß.,:%'’-]+", " ", text))
-                zaehler, i = 0, 0
-                while i < len(original) and zaehler < start + len(soll):
-                    zaehler += len(glatt(original[i]).split())
-                    i += 1
-                return " ".join(original[i:]).strip(" ,.-")
+            if len(ist) == len(soll) and all(a == b or (len(b) >= 4 and _wie(a, b) >= .8) or a in GRUSS.get(b, ()) for a, b in zip(ist, soll)):
+                return rest(start + len(soll))
+            if soll[-1] != "friday" or len(gesagt) <= start + len(soll) - 1 or len(soll) > 1 and gesagt[start] not in GRUSS.get(soll[0], {soll[0]}):
+                continue
+            ab = start + len(soll) - 1
+            for n in (2, 1):                 # „Fry die“ kommt als zwei Wörter an
+                if len(gesagt) < ab + n:
+                    continue
+                name = "".join(gesagt[ab:ab + n])
+                if len(soll) > 1:
+                    treffer = bool(NAME.fullmatch(name)) or n == 1 and name != "freitag" and _wie(name, "friday") >= .65
+                else:
+                    treffer = bool(NAME.fullmatch(name)) and pause_nach(ab + n) and (name not in NAMEN or len(gesagt) <= 8)
+                if treffer:
+                    return rest(ab + n)
+    if "friday" in (glatt(w) for w in woerter) and 2 < len(gesagt) <= 14 and gesagt[-1] == "friday" and gesagt[-2] != "black":
+        return re.sub(r"[\s,.!?-]*\S+\s*$", "", " ".join(original)).strip(" ,.-!?")
     return None

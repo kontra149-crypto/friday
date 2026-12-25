@@ -1,5 +1,5 @@
 const {contextBridge,ipcRenderer}=require('electron')
-const namen=['voice','update','stats','launch','listen','move','screens','mini','window','wake','backend','oeffne','autostart','infobereich','ordner','verknuepfung','bildschirmfoto','ziehen','temperaturen']
+const namen=['voice','update','stats','launch','listen','move','screens','mini','window','wake','backend','oeffne','autostart','infobereich','ordner','verknuepfung','bildschirmfoto','ziehen','sichern','temperaturen']
 const methods=Object.fromEntries(namen.map(k=>[k,(...args)=>ipcRenderer.invoke(k,...args)]))
 methods.speech=f=>ipcRenderer.on('speech',(_,x)=>f(x))
 methods.voicePaket=f=>ipcRenderer.on('voice-paket',(_,x)=>f(x))

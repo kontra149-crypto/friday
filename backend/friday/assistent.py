@@ -85,6 +85,7 @@ class Assistent(Begleiter):
         self._horch = np.zeros(0, dtype=np.float32)
         self._horch_ab = 0.0
         self._horcht = False
+        self.probe_bis = 0.0           # Einstellungen offen, „Ansprache testen“: zeigen statt ausführen
         self.lauf = 0
         self._aufgabe: asyncio.Task | None = None
         self._hoer_lock = asyncio.Lock()
@@ -165,6 +166,11 @@ class Assistent(Begleiter):
             await self.notaus()
         elif art == "mikrofon":
             await self.mikrofon(str(n.get("modus")))
+        elif art == "hoerprobe":
+            an = bool(n.get("an")) and self.d.erkenner.bereit
+            self.probe_bis = time.monotonic() + 90 if an else 0
+            if self.vad:
+                self.vad.leere()
         elif art == "medientaste" and n.get("taste") in ("pause", "weiter", "zurueck"):
             try:
                 await asyncio.to_thread(self.d.system.medientaste, n["taste"])
@@ -592,7 +598,7 @@ class Assistent(Begleiter):
 
     async def ton(self, pcm: bytes) -> None:
         jetzt = time.monotonic()
-        if not (self.wach or jetzt < max(self.einmal_bis, self.folge_bis, self.gespraech_bis)):
+        if not (self.wach or jetzt < max(self.einmal_bis, self.folge_bis, self.gespraech_bis, self.probe_bis)):
             return
         if self.beschaeftigt:
             self._horche(pcm, jetzt)
@@ -640,6 +646,8 @@ class Assistent(Begleiter):
         if not glatt(text):
             return
         nach = nach_aktivierung(text, self.e.wake_woerter)
+        if wann < self.probe_bis:       # nur anzeigen, nichts ausführen und nichts speichern
+            return await self.sende({"type": "verstanden", "text": text[:200], "treffer": nach is not None})
         if STOPP_DRIN.search(glatt(text)) and (lauf != self.lauf or self.beschaeftigt and STOPP.match(glatt(text))):
             return await self.stopp() if lauf == self.lauf else None       # schon beim Horchen erledigt oder beim Nachdenken gesagt
         if spielte:                     # während Friday spricht zählen nur Stopp und das Aktivierungswort

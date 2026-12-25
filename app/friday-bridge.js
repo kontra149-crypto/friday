@@ -31,11 +31,11 @@ desk?.backendNeu?.(z=>{versuch=0;verbinde(z)})
 function empfange(n){
  switch(n.type){
  case 'status':
-  F.status=n;if(n.einstellungen.anrede!==cfg.anrede){cfg.anrede=n.einstellungen.anrede;save();clock()}if(n.einstellungen.anrede!==F.anredeStimme)desk?.voice?.('anrede',F.anredeStimme=n.einstellungen.anrede);const neu=!F.verbunden;F.verbunden=true;versuch=0;states.talk='Spricht'
+  F.status=n;F.gesichert?.();if(n.einstellungen.anrede!==cfg.anrede){cfg.anrede=n.einstellungen.anrede;save();clock()}if(n.einstellungen.anrede!==F.anredeStimme)desk?.voice?.('anrede',F.anredeStimme=n.einstellungen.anrede);const neu=!F.verbunden;F.verbunden=true;versuch=0;states.talk='Spricht'
   if(cfg.eleven&&!cfg.stimmeUebernommen&&voiceInfo?.saved){cfg.stimmeUebernommen=true;save();setze('stimme','elevenlabs')} // deine bisherige Einstellung gilt weiter
   if(!gegruesst){gegruesst=true;sende({type:'gruss',start:true,kontext:kontext()});if(n.fehlend.length)notify('Noch nicht installiert: '+n.fehlend.join(', '));}
   if(neu){desk?.infobereich?.(!!cfg.hintergrund);if(!cfg.willkommen)setTimeout(willkommen,9000)}
-  if(neu){wachVersuch=0;setTimeout(haltWach,600)}
+  if(neu){wachVersuch=0;setTimeout(haltWach,600);setTimeout(frageWach,7000)}
   if($('#mcpliste')&&$('#panel').open)mcpPanel()
   zeichneEinstellungen();break
  case 'ui':if(n.karte!=null&&cfg.mode<2)pulse(n.karte);for(const u of n.ui)aktion(u,n);break
@@ -53,6 +53,7 @@ function empfange(n){
  case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();break
  case 'stopp':if(n.leer&&!F.spricht){if(url&&!player.paused)player.pause();else if(fremdTitel?.spielt)sende({type:'medientaste',taste:'pause'})}tonStopp();schliesseFrage();ruhe(0);break
  case 'notaus':F.wachPause=true;break
+ case 'verstanden':F.gehoert=[{text:n.text,treffer:n.treffer},...(F.gehoert||[])].slice(0,4);zeigeGehoert();break
  case 'gehoert':zeige('„'+n.text+'“');command(n.text);break
  case 'mikrofon':mikrofonModus(n);break
  case 'hinweis':notify(n.text);break
@@ -405,7 +406,7 @@ function mikroAn(leise){
   const ctx=new AudioContext({sampleRate:16000}),url=URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'}))
   await ctx.audioWorklet.addModule(url);URL.revokeObjectURL(url)
   const k=new AudioWorkletNode(ctx,'friday-mikro',{numberOfOutputs:0})
-  k.port.onmessage=({data:[pcm,p]})=>{mikro.zeit=performance.now();mikro.spitze=Math.max(mikro.spitze,p);if(F.test)pruefeTest(p);F.pegel+=(p-F.pegel)*.45;if($('#pegel'))$('#pegel').style.width=Math.min(100,F.pegel*420)+'%';if(ws?.readyState===1&&F.modus!=='aus')ws.send(pcm)}
+  k.port.onmessage=({data:[pcm,p]})=>{mikro.zeit=performance.now();mikro.spitze=Math.max(mikro.spitze,p);if(F.test)pruefeTest(p);F.pegel+=(p-F.pegel)*.45;if($('#pegel'))$('#pegel').style.width=Math.min(100,F.pegel*420)+'%';if(p>STUMM)mikro.laut=mikro.zeit;if(ws?.readyState===1&&(F.modus!=='aus'||F.test))ws.send(pcm)}
   ctx.createMediaStreamSource(strom).connect(k)
   strom.getAudioTracks()[0].onended=()=>setTimeout(()=>mikroNeu('Das Mikrofon wurde getrennt.'),1500)
   mikro.zeit=performance.now()
@@ -488,6 +489,13 @@ wakeToggle=async function(){
 }
 // „Hey Friday“ bleibt an, bis du es ausschaltest: nach Neustart, Update, Standby und wenn das Mikrofon beim Hochfahren noch fehlt
 let wachVersuch=0,wachAb=0
+/** Einmalige Frage nach dem Update: Frühere Versionen haben den Schalter beim Beenden gelöscht. */
+function frageWach(){
+ if(cfg.wach||cfg.wachGefragt||!cfg.willkommen||!F.verbunden||!F.status?.hoeren)return
+ if(F.spricht||F.offen||$('#panel').open||mini)return setTimeout(frageWach,4000)
+ cfg.wachGefragt=true;save();panel('Soll ich zuhören?','<p>„Hey Friday“ ist gerade aus, ich reagiere also nicht, wenn du mich ansprichst.</p><p class=dim style="margin:.8em 0 1.1em">Eingeschaltet hört das Mikrofon mit. Die Erkennung läuft nur auf diesem Computer, gespeichert wird nichts. Es bleibt an, bis du es ausschaltest.</p><div class=tasten><button class=cta id=wachJa>Ja, einschalten</button> <button id=wachNein>Nein</button></div>')
+ $('#wachJa').onclick=()=>{$('#panel').close();if(F.modus!=='wach')wakeToggle()};$('#wachNein').onclick=()=>$('#panel').close()
+}
 async function haltWach(){
  if(!cfg.wach||F.wachPause||!F.verbunden||!F.status?.hoeren||F.modus==='wach'&&mikro.strom||F.offen||F.spricht||F.test||performance.now()<wachAb)return
  wachAb=performance.now()+Math.min(30000,2500*2**Math.min(wachVersuch,4));const leise=wachVersuch++!==2
@@ -529,7 +537,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #panel[open]:has(#einst){display:flex;flex-direction:column;width:min(max(900px,60em),95vw);height:min(max(700px,46em),90dvh);max-height:none;padding:0;overflow:hidden}
 #panel:has(#einst)>.spread{padding:1.1em 1.4em .9em;margin:0;border-bottom:1px solid #ffffff1c}
 #panel:has(#einst)>#content{flex:1;min-height:0}
-#einst{display:grid;grid-template-columns:minmax(215px,max-content) minmax(0,1fr);height:100%}
+#einst{display:grid;grid-template-columns:minmax(215px,max-content) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:100%}
+#sichern{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:1.2em;padding:.8em 1.4em;border-top:1px solid #ffffff1c}#sichern span{color:#b4c2d8;font-size:.92em}#sichern button.cta{background:var(--a);color:#132535;font-weight:600;padding:.62em 1.5em}#sichern button:disabled{opacity:.6}
+#wachstand{margin:.1em 0 .7em;font-size:.93em;color:#ffcf9b}#wachstand.gut{color:#8fe3b4}
+.worte{border-top:1px solid #ffffff14;padding:.7em 0 .2em}.worte>span small{display:block;color:#b4c2d8;font-size:.86em;margin-top:.15em}.worte>div:not(.reihe){display:flex;flex-wrap:wrap;gap:.45em;margin:.7em 0 .2em}.wort{display:inline-flex;align-items:center;gap:.25em;background:#ffffff14;border:1px solid #ffffff26;border-radius:2em;padding:.18em .3em .18em .85em}#seiten .wort button{padding:.3em;border-radius:50%}#seiten .worte .reihe{border-top:0}#seiten .worte .reihe input#wortfeld:not([type=checkbox]){flex:1;width:auto}
 #einst nav{all:unset;display:flex;flex-direction:column;gap:.2em;padding:1em .8em;border-right:1px solid #ffffff1c;overflow:hidden auto;box-sizing:border-box}
 #einst nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:.75em;padding:.68em .85em;border-radius:10px;cursor:pointer;color:#c9d5e8;white-space:nowrap}
 #einst nav button:hover{background:#ffffff12}#einst nav button[aria-current=true]{background:color-mix(in srgb,var(--a) 22%,transparent);color:#fff;font-weight:600}
@@ -560,7 +571,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #seiten textarea{box-sizing:border-box;width:100%;background:#162135;border:1px solid #ffffff30;border-radius:10px;padding:.65em;color:inherit;font:inherit;min-height:5em}
 #seiten .urteil{margin:.4em 0;line-height:1.45}#seiten .urteil:empty{display:none}
 #zurueck{margin-right:auto;border:1px solid #ffffff2b;background:#ffffff12;font-size:.9em}#panel>.spread:has(#zurueck) h2{order:1;margin-right:auto}#panel>.spread:has(#zurueck) button[title]{order:2}#panel>.spread:has(#zurueck) #zurueck{margin:0 .6em 0 0}
-@media(max-width:680px){#einst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#einst nav{flex-flow:row wrap;justify-content:space-between;gap:0;border-right:0;border-bottom:1px solid #ffffff1c;padding:.5em}#einst nav button{padding:.6em .7em}#seiten{padding:.2em 1em 1.5em}#einst nav button{padding:.6em .55em}}
+@media(max-width:680px){#einst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#einst nav{flex-flow:row wrap;justify-content:space-between;gap:0;border-right:0;border-bottom:1px solid #ffffff1c;padding:.5em}#einst nav button{padding:.6em .7em}#seiten{padding:.2em 1em 1.5em}#einst nav button{padding:.6em .55em}}
 </style>`)
 const zurueckWeg=()=>{F.zurueck=false;$('#zurueck')?.remove()}
 $('#panel').addEventListener('close',zurueckWeg)
@@ -583,6 +594,7 @@ settings=function(seite,konto){
  }
  const d=[...A.querySelectorAll('label')].find(l=>/^Hintergrund/.test(l.textContent.trim()));if(d){d.firstElementChild.textContent='Design';A.prepend(d)}
  const k=[...A.querySelectorAll(':scope>button')],r=document.createElement('div');r.className='tasten';r.append(...k,...[...A.querySelectorAll('.states')].flatMap(s=>{const b=[...s.children];s.remove();return b}));A.append(r)
+ e.insertAdjacentHTML('beforeend','<div id=sichern><span id=sichertext role=status>Änderungen gelten sofort.</span><button type=button class=cta onclick="fridayLive.speichern()">Speichern</button></div>')
  F.kontoAuf=konto||null
  F.seite(SEITEN.some(x=>x[0]===seite)?seite:F.verbunden?F.seiteJetzt||'allgemein':'aussehen')
  zeichneEinstellungen();if(F.verbunden)sende({type:'status'})
@@ -590,7 +602,34 @@ settings=function(seite,konto){
 function setze(k,v){sende({type:'einstellung',werte:{[k]:v}})}
 F.setze=setze;F.sende=sende;F.empfange=empfange;F.willkommen=()=>{cfg.willkommen=false;willkommen()}
 F.anhoeren=()=>{$('#panel').close();sende({type:'sag',text:'So klinge ich. Na, wie findest du mich?'})}
-F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.testStart=performance.now();if(F.test)try{await mikroAn()}catch{F.test=false}else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
+F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.gehoert=[];F.testStart=performance.now();if(F.test)try{await mikroAn()}catch{F.test=false}sende({type:'hoerprobe',an:F.test});clearTimeout(F.testEnde);if(F.test)F.testEnde=setTimeout(()=>F.test&&F.mikrotest(),90000);else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
+/** Was die Erkennung beim Test verstanden hat, mit einem Klick als Aktivierungswort übernehmbar */
+function zeigeGehoert(){const e=$('#gehoert');if(!e)return;if(F.gehoert?.length)setTimeout(()=>e.scrollIntoView({block:'nearest',behavior:'smooth'}),30);e.innerHTML=(F.gehoert||[]).map((x,i)=>'<div class=reihe><span>'+(x.treffer?'✓ ':'')+'„'+esc(x.text)+'“<small>'+(x.treffer?'Darauf reagiere ich.':'Darauf reagiere ich noch nicht.')+'</small></span>'+(!x.treffer&&x.text.split(/\s+/).length<4?'<button onclick="fridayLive.wort('+i+')">Als Aktivierungswort</button>':'')+'</div>').join('')}
+const wortGlatt=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+F.wort=x=>{const w=wortGlatt(typeof x==='number'?F.gehoert[x].text:x),l=F.status.einstellungen.wake_woerter;if(w.length<3)return notify('Ein Aktivierungswort braucht mindestens drei Zeichen.');if(!l.includes(w)){if(l.length>=12)return notify('Mehr als zwölf gehen nicht. Entferne zuerst eines.');setze('wake_woerter',[...l,w])}if(typeof x==='number'){F.gehoert[x].treffer=true;zeigeGehoert()}}
+F.wortWeg=i=>{const l=F.status.einstellungen.wake_woerter.filter((_,j)=>j!==i);if(!l.length)return notify('Mindestens ein Aktivierungswort muss bleiben.');setze('wake_woerter',l)}
+F.wortNeu=()=>{const e=$('#wortfeld');if(e?.value.trim()){const w=e.value;e.value='';w.split(',').forEach((x,i)=>setTimeout(()=>F.wort(x),i*350))}}
+/** In einem Satz: Hört Friday gerade zu, und wenn nicht, warum? */
+function wachStand(){
+ if(!F.status?.hoeren)return ['','Die Spracherkennung ist noch nicht installiert.']
+ if(!cfg.wach)return ['','Aus: Ich reagiere nicht, wenn du mich ansprichst.']
+ if(F.wachPause)return ['','Nach dem Not-Aus höre ich nicht zu. Schalte es aus und wieder ein.']
+ if(F.modus!=='wach'||!mikro.strom)return ['','Ich warte auf das Mikrofon.']
+ return performance.now()-(mikro.laut||0)>20000?['','Ich höre zu, aber seit einer Weile kommt kein Ton an. Sag etwas. Bleibt das hier stehen: '+stummText()]:['gut','Ich höre zu.']
+}
+setInterval(()=>{const e=$('#wachstand');if(!e)return;const [a,t]=wachStand();if(e.textContent!==t){e.textContent=t;e.className='urteil '+a}},700)
+/** Alles festschreiben und nachsehen, ob es wirklich gespeichert ist */
+F.speichern=async()=>{
+ const k=$('#sichern button'),t=$('#sichertext');if(!k||k.disabled)return
+ document.activeElement?.blur?.();F.wortNeu();for(const f of all('#live input[id^=k_],#live textarea[id^=k_]'))if(f.value.trim())F.schluessel(f.id.slice(2),'#'+f.id)
+ if($('#m_pw')?.value)F.mailVerbinden()
+ k.disabled=true;t.textContent='Wird gespeichert …';save()
+ const antwort=F.verbunden?new Promise(ja=>{F.gesichert=()=>ja(true);setTimeout(()=>ja(false),6000)}):Promise.resolve(false)
+ if(F.verbunden)setTimeout(()=>sende({type:'status',sicher:true}),500);const da=await antwort;F.gesichert=null
+ try{await desk?.sichern?.()}catch{}
+ let hier=false;try{hier=localStorage.friday3===JSON.stringify(cfg)}catch{}
+ k.disabled=false;t.textContent=hier&&da?'Alles gespeichert um '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.':hier?'Aussehen gespeichert. Das Backend antwortet nicht, seine Einstellungen konnte ich nicht prüfen.':'Speichern hat nicht geklappt. Ist auf dem Laufwerk noch Platz?'
+}
 F.wach=an=>{if(!an)wakeStop();else if(F.modus!=='wach')wakeToggle()}
 F.mikrowahl=async(id,name)=>{cfg.mikro=id;cfg.mikroName=id?name:'';save();const m=F.modus,t=F.test;mikroAus();F.modus=m;if(m!=='aus'||t)await mikroAn().catch(()=>{});showWake(m==='wach')}
 F.schluessel=(dienst,id)=>{const f=$(id),w=f.value.trim();if(!w)return notify('Füge zuerst etwas ein.');sende({type:'schluessel',dienst,wert:w});f.value='';}
@@ -626,7 +665,7 @@ desk?.sensorenNeu?.(x=>{F.gradStand={...F.gradStand,...x};if($('#live'))zeichneE
 F.hintergrund=an=>{cfg.hintergrund=an;save();desk?.infobereich?.(an)}
 F.verknuepfung=async()=>notify(await desk?.verknuepfung?.()?'Das Symbol liegt auf deinem Desktop.':'Das geht nur unter Windows.')
 F.zeigeTeam=()=>agenten({...(F.team||{auftrag:'',schritte:[],aktiv:false}),zeigen:true})
-$('#panel').addEventListener('close',()=>{if(F.test){F.test=false;if(F.modus==='aus')mikroAus()}})
+$('#panel').addEventListener('close',()=>{if(F.test){F.test=false;clearTimeout(F.testEnde);sende({type:'hoerprobe',an:false});if(F.modus==='aus')mikroAus()}})
 // Postfächer: Anbieter, Server, Adressen, Hinweis zur Anmeldung
 const POST=[
  ['gmx','GMX','imap.gmx.net',/@gmx\.(?:de|net|at|ch)$/i,'Einmal bei GMX im Browser erlauben: E-Mail → Einstellungen → POP3/IMAP Abruf → „POP3 und IMAP Zugriff erlauben“. Danach gilt dein normales GMX-Passwort. Nur mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort von GMX.'],
@@ -677,15 +716,16 @@ async function zeichneEinstellungen(){
    +(u.installiert?(u.eingebaut?'':'<label>'+n_('Update-Quelle auf GitHub')+'<input type=text data-k=quelle maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>'+n_('Automatisch suchen und laden')+'<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+(u.zustand==='laedt'?'<div id=updkasten><div class=reihe style="padding-bottom:0"><span>Update '+esc(u.neu||'')+'</span><b class=proz>'+Math.round(u.prozent||0)+' %</b></div>'+balken(u)+'<small class=dim>'+ladeText(u)+'</small></div>':'')+tasten(u.zustand==='laedt'?'':u.zustand==='fertig'?knopf('Neu starten und aktualisieren','fridayLive.update(\'installiere\')','cta'):knopf('Jetzt suchen','fridayLive.update(\'suche\')')):''):'')
   +'<h3>Sicherheit</h3>'+dim('Herunterfahren, Neustart, Löschen und Wiederherstellen führt Friday nur nach deinem Ja aus.')+tasten(knopf('Protokoll',S({type:'protokoll'})),knopf('Sicherung erstellen','command(\'Erstelle eine Sicherung\')'),knopf('Wiederherstellen','command(\'Letzte Sicherung wiederherstellen\')'),knopf('Not-Aus',S({type:'notaus'})))
 
- const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Bleibt an, auch nach Neustart und Update. Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label>'
+ const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Bleibt an, auch nach Neustart und Update. Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label><p id=wachstand class="urteil '+wachStand()[0]+'" role=status>'+wachStand()[1]+'</p>'
+  +'<div class=worte><span>Aktivierungswörter<small>Darauf reagiere ich. Der Name darf auch am Satzende stehen: „Wie spät ist es, Friday?“</small></span><div>'+e.wake_woerter.map((w,i)=>'<span class=wort>'+esc(w)+'<button title="Entfernen" aria-label="'+esc(w)+' entfernen" onclick="fridayLive.wortWeg('+i+')">'+I('x')+'</button></span>').join('')+'</div><div class=reihe><input id=wortfeld data-halt maxlength=60 autocomplete=off placeholder="Neues Wort, zum Beispiel: Guten Morgen Friday" onkeydown="if(event.key===\'Enter\'){event.preventDefault();fridayLive.wortNeu()}">'+knopf('Hinzufügen','fridayLive.wortNeu()')+'</div></div>'
   +'<label>'+n_('Mikrofon')+'<select onchange="fridayLive.mikrowahl(this.value,this.selectedOptions[0].text)">'+geraet(geraete,cfg.mikro,'Mikrofon ')+'</select></label>'
-  +'<div class=reihe><span>Pegel</span><span class=meter style="flex:1"><i id=pegel style="width:0"></i></span>'+knopf(F.test?'Test beenden':'Mikrofon testen','fridayLive.mikrotest()')+'</div><p class=urteil id=mikrourteil>'+(F.test?'Sprich jetzt …':'')+'</p>'
+  +'<div class=reihe><span>Pegel</span><span class=meter style="flex:1"><i id=pegel style="width:0"></i></span>'+knopf(F.test?'Test beenden':'Ansprache testen','fridayLive.mikrotest()')+'</div><p class=urteil id=mikrourteil>'+(F.test?'Sprich jetzt …':'')+'</p>'+(F.test?dim('Sag zum Beispiel „Hey Friday“. Hier siehst du, was bei mir ankommt. Befehle führe ich beim Testen nicht aus.'):'')+'<div id=gehoert></div>'
   +'<h3>Stimme</h3><label>'+n_('Ton kommt aus','Gilt für Fridays Stimme und die Musik in Friday.')+'<select onchange="fridayLive.ausgabe(this.value,this.selectedOptions[0].text)">'+geraet(ausgaben,cfg.ausgabe,'Ausgabe ')+'</select></label>'
   +wahl('stimme','Friday spricht mit',[['elevenlabs','Lina (ElevenLabs), kostet Credits'],['lokal','Lokaler Stimme, kostenlos'],['windows','Windows-Stimme'],['aus','Keiner Stimme, nur Text']],'Fällt sie aus, bleibt Friday stumm. Eine andere springt nie von selbst ein.')
   +(e.stimme==='elevenlabs'&&!voiceInfo?.saved?dim('Es ist noch kein ElevenLabs-Schlüssel gespeichert.'):'')
   +(e.stimme==='lokal'?(s.hoeren?fehlt:'')+wahl('sprecherin','Lokale Sprecherin',[[0,'Lina am ähnlichsten'],[4,'Sanft'],[2,'Klar'],[3,'Bestimmt'],[1,'Lebhaft']])+regler('tempo','Sprechtempo',.8,1.3,.01):'')+(['lokal','windows'].includes(e.stimme)?regler('lautstaerke','Lautstärke',0,1,.05):'')
   +tasten(knopf('Testton','fridayLive.tonprobe()'),knopf('Stimme anhören','fridayLive.anhoeren()'),knopf('Lina einstellen (ElevenLabs)','fridayLive.stimme()'))
-  +klappe('hoerfein','Feineinstellung',regler('empfindlichkeit','Schwelle gegen Geräusche',.2,.9,.05,'Höher hilft bei lauter Umgebung.')+regler('folgefenster','Zeit für Folgefragen, Sekunden',0,30,1)+'<label>'+n_('Aktivierungswörter','Mit Komma trennen.')+'<input type=text data-k=wake value="'+esc(e.wake_woerter.join(', '))+'" onchange="fridayLive.setze(\'wake_woerter\',this.value.split(\',\'))"></label>'+dim('Alles wird auf diesem Computer erkannt. Aufnahmen werden nicht gespeichert.'))
+  +klappe('hoerfein','Feineinstellung',regler('empfindlichkeit','Schwelle gegen Geräusche',.2,.9,.05,'Höher hilft bei lauter Umgebung.')+regler('folgefenster','Zeit für Folgefragen, Sekunden',0,30,1)+dim('Alles wird auf diesem Computer erkannt. Aufnahmen werden nicht gespeichert.'))
 
  const ki='<h3>Cloud-KI</h3>'+wahl('ki_anbieter','Anbieter',[['claude','Claude'],['gpt','GPT (OpenAI)'],['gemini','Gemini (Google)']])
   +(e.ki_anbieter==='claude'?geheim('anthropic','Claude-API-Schlüssel')+wahl('claude_modell','Modell',[['claude-haiku-5-5','Haiku 5.5, sehr günstig'],['claude-sonnet-5-6','Sonnet 5.6, 20-mal teurer'],['claude-opus-5-6','Opus 5.6, 40-mal teurer']])
@@ -732,6 +772,7 @@ async function zeichneEinstellungen(){
 
  ziel.innerHTML=seite('allgemein',allgemein)+seite('sprache',sprache)+seite('ki',ki)+seite('konten',konten)+seite('wissen',wissen)+seite('hinweise',hinweise)
  all('#live [data-a]').forEach(b=>b.onclick=()=>sende({type:'name_loeschen',name:b.dataset.a}))
+ zeigeGehoert()
  const ziele=F.kontoAuf;if(ziele){offen.add(ziele);F.kontoAuf=null}
  ziel.querySelectorAll('details').forEach(d=>d.open=offen.has(d.dataset.d))
  for(const [id,w] of getippt){const x=document.getElementById(id);if(x&&w)x.value=w}

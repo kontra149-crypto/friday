@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.4.7 – 25.12.2026
+
+- Friday erkennt ihren Namen viel öfter, auch deutsch oder schnell gesprochen, und am Satzende: „Wie spät ist es, Friday?“
+- Sprache und Ton: Aktivierungswörter stehen ganz oben, darüber steht, ob Friday gerade zuhört und wenn nicht, warum
+- „Ansprache testen“ zeigt, was bei ihr ankommt, mit einem Klick wird daraus ein Aktivierungswort
+- Einstellungen haben unten einen Knopf „Speichern“
+- Ist „Hey Friday“ aus, fragt sie nach dem Update einmal nach
+
 ## 0.4.6 – 25.12.2026
 
 - „Stopp“ wirkt sofort: mitten im Satz, auch über Lautsprecher, beim Nachdenken und nach einem Klick auf das Mikrofon. Läuft nichts, hält es die Musik an

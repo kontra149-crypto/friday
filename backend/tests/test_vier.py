@@ -340,6 +340,24 @@ def test_stopp_als_eigener_abschnitt(hoert):
     asyncio.run(los())
 
 
+def test_hoerprobe_zeigt_nur(hoert):
+    a, _, raus = hoert
+
+    async def los():
+        a.wach = False
+        await a.nachricht({"type": "hoerprobe", "an": True})
+        for text, treffer in (("Hey Friday, fahre den Computer herunter", True), ("Hallo Welt", False)):
+            raus.clear()
+            a.d.erkenner.sagt = text
+            await a._verstehe(np.zeros(8000), False, time.monotonic())
+            assert raus == [{"type": "verstanden", "text": text, "treffer": treffer}]     # nichts wird ausgeführt
+        await a.nachricht({"type": "hoerprobe", "an": False})
+        raus.clear()
+        await a._verstehe(np.zeros(8000), False, time.monotonic())
+        assert raus == []
+    asyncio.run(los())
+
+
 def test_notaus_bleibt_still(hoert):
     a, _, raus = hoert
 

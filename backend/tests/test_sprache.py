@@ -19,6 +19,19 @@ def test_aktivierungswort(gesagt, befehl):
     assert nach_aktivierung(gesagt, W) == befehl
 
 
+@pytest.mark.parametrize("gesagt, befehl", [
+    ("Hey Fide.", ""), ("Hal Friday.", ""), ("Hey Freide, wie spät ist es?", "wie spät ist es"), ("Hey Fry Dye.", ""), ("Hey Freyday, mach lauter", "mach lauter"),
+    ("Free day.", ""), ("Fry die.", ""), ("Freyday", ""), ("Freidi", ""), ("Friede, bist du da?", "bist du da"), ("Fi Day, wie wird das Wetter?", "wie wird das Wetter"),
+    ("Wie spät ist es, Friday?", "Wie spät ist es"), ("Bist du da Friday", "Bist du da"),
+    # keine Ansprache
+    ("Friede auf Erden und den Menschen ein Wohlgefallen", None), ("Freude am Fahren", None), ("Freitag, ja, das passt mir gut.", None), ("Heute ist Black Friday", None),
+    ("Hey Freunde, was geht?", None), ("Hey Frank, komm mal her", None), ("Hallo Frau Meier", None), ("Hey Fritz, wo bist du?", None), ("Fahrrad fahren", None), ("Freiburg ist schön", None),
+    ("Feiertag ist morgen", None), ("Fade out", None), ("Wir sehen uns am Freitag", None), ("Frida und ich gehen heute noch zusammen in die Stadt und dann essen", None), ("Hey, das ist ja toll", None), ("Hallo zusammen", None),
+])
+def test_ansprache_wie_sie_ankommt(gesagt, befehl):
+    assert nach_aktivierung(gesagt, W) == befehl
+
+
 def test_eigenes_aktivierungswort():
     assert nach_aktivierung("Computer, wie spät ist es?", ["computer"]) == "wie spät ist es"
     assert nach_aktivierung("Guten Abend Lina, Licht an", ["guten abend lina"]) == "Licht an"

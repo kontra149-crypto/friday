@@ -133,6 +133,7 @@ app.whenReady().then(()=>{
  taste('Control+Shift+Space','sprechen');taste('Control+Shift+F12','notaus')
 })
 app.on('will-quit',()=>globalShortcut.unregisterAll())
+ipcMain.handle('sichern',async()=>{session.defaultSession.flushStorageData();await session.defaultSession.cookies.flushStore();return true})
 ipcMain.handle('oeffne',(_,u)=>{try{if(new URL(u).protocol==='https:')return shell.openExternal(u)}catch{}})
 ipcMain.handle('autostart',(_,an)=>{
  if(process.platform!=='win32')return null
