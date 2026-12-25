@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.10 – 25.12.2026
+
+- Orbit und Zentrale sind jetzt eine Ansicht. Unten links wechselst du zwischen Spalten und Orbit, beide zeigen dieselben Kacheln
+- Eigene Kacheln aus beiden bisherigen Ansichten bleiben erhalten
+- Die Designs stehen mit großen Vorschaubildern im Zahnrad unter Design, bisher Aussehen. Die Leiste unten links ist weg
+
 ## 0.4.9 – 25.12.2026
 
 - Der Wechsel zwischen Zentrale und Orbit läuft jetzt ohne Sprung, in beide Richtungen und auch bei schnellem Hin und Her

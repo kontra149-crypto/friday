@@ -1,6 +1,6 @@
-// Kacheln: Katalog, Inhalte, Hinzufügen und Entfernen je Ansicht. Orbit: Die Kacheln kreisen auf einer geneigten Lichtbahn um Friday.
+// Kacheln: Katalog, Inhalte, Hinzufügen und Entfernen. Eine Auswahl, zwei Anordnungen in der Zentrale: Spalten (cfg.mode 0) oder Orbit (cfg.mode 1), dort kreisen dieselben Kacheln auf einer geneigten Lichtbahn um Friday.
 // Läuft nach dem Hauptskript in index.html und vor friday-bridge.js.
-Object.assign(icons,{"cloud-rain": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6\"/><path d=\"M8 14v6\"/><path d=\"M12 16v6\"/></svg>", "sun": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/></svg>", "cloud": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/></svg>", "cloud-snow": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 15h.01\"/><path d=\"M8 19h.01\"/><path d=\"M12 17h.01\"/><path d=\"M12 21h.01\"/><path d=\"M16 15h.01\"/><path d=\"M16 19h.01\"/></svg>", "cloud-lightning": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/><path d=\"m13 12-3 5h4l-3 5\"/></svg>", "cloud-fog": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7\"/><path d=\"M17 21H9\"/></svg>", "shopping-basket": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/></svg>", "sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\"/><path d=\"M15 3v5a1 1 0 0 0 1 1h5\"/></svg>", "timer": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/></svg>", "newspaper": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 18h-5\"/><path d=\"M18 14h-8\"/><path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\"/><rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\"/></svg>", "zap": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/></svg>", "coins": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"/><path d=\"M15 6h1v4\"/><path d=\"m6.134 14.768.866-.5 2 3.464\"/><circle cx=\"16\" cy=\"8\" r=\"6\"/></svg>", "hard-drive": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 16h.01\"/><path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/><path d=\"M21.946 12.013H2.054\"/><path d=\"M6 16h.01\"/></svg>", "repeat": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/></svg>", "layout-grid": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>", "plus": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/></svg>"})
+Object.assign(icons,{"cloud-rain": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 14v6\"/><path d=\"M8 14v6\"/><path d=\"M12 16v6\"/></svg>", "sun": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/></svg>", "cloud": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\"/></svg>", "cloud-snow": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M8 15h.01\"/><path d=\"M8 19h.01\"/><path d=\"M12 17h.01\"/><path d=\"M12 21h.01\"/><path d=\"M16 15h.01\"/><path d=\"M16 19h.01\"/></svg>", "cloud-lightning": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\"/><path d=\"m13 12-3 5h4l-3 5\"/></svg>", "cloud-fog": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"M16 17H7\"/><path d=\"M17 21H9\"/></svg>", "shopping-basket": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/></svg>", "sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\"/><path d=\"M15 3v5a1 1 0 0 0 1 1h5\"/></svg>", "timer": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/></svg>", "newspaper": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 18h-5\"/><path d=\"M18 14h-8\"/><path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\"/><rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\"/></svg>", "zap": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/></svg>", "coins": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"/><path d=\"M15 6h1v4\"/><path d=\"m6.134 14.768.866-.5 2 3.464\"/><circle cx=\"16\" cy=\"8\" r=\"6\"/></svg>", "hard-drive": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 16h.01\"/><path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/><path d=\"M21.946 12.013H2.054\"/><path d=\"M6 16h.01\"/></svg>", "repeat": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11v-1a4 4 0 0 1 4-4h14\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v1a4 4 0 0 1-4 4H3\"/></svg>", "layout-grid": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>", "plus": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/></svg>", "spalten": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"6\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"15\" y=\"4\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"15\" y=\"13\" width=\"6\" height=\"7\" rx=\"1.5\"/></svg>"})
 
 // ============================================================ Rechnen (ohne Seite prüfbar)
 const kreis=(()=>{
@@ -41,15 +41,24 @@ const KACHELN=[
  [12,'Routinen','repeat','Mehrere Befehle auf einmal'],[10,'Nachrichten','newspaper','Aktuelle Schlagzeilen'],[11,'E-Mail','mail','Ungelesene Mails'],[13,'KI-Kosten','coins','Heute und in diesem Monat']
 ]
 const kachelName=i=>KACHELN.find(k=>k[0]===i)?.[1]
-const kachelStandard=()=>({zentrale:{l:[0,1,2],r:[3,4,5]},orbit:[2,1,0,3,4,5]})
-/** Gespeichertes prüfen: nur bekannte Kacheln, jede höchstens einmal */
+const kachelStandard=()=>({l:[0,1,2],r:[3,4,5]})
+/** Gespeichertes prüfen: nur bekannte Kacheln, jede höchstens einmal. Bis 0.4.9 hatten Zentrale und Orbit getrennte Listen: Eigene Kacheln aus beiden bleiben erhalten. */
 function kachelPruefe(k){
  const s=kachelStandard(),da=new Set(),rein=l=>(Array.isArray(l)?l:[]).filter(i=>kachelName(i)&&!da.has(i)&&da.add(i));if(!k||typeof k!=='object')return s
- const z=k.zentrale&&typeof k.zentrale==='object'?{l:rein(k.zentrale.l),r:rein(k.zentrale.r)}:s.zentrale;da.clear();return {zentrale:z,orbit:Array.isArray(k.orbit)?rein(k.orbit):s.orbit}
+ const z=k.zentrale&&typeof k.zentrale==='object'?k.zentrale:Array.isArray(k.l)||Array.isArray(k.r)?k:s,neu={l:rein(z.l),r:rein(z.r)}
+ if(Array.isArray(k.orbit)){
+  const o=k.orbit.filter(kachelName);if(JSON.stringify(neu)===JSON.stringify(s))for(const c of ['l','r'])neu[c]=neu[c].filter(i=>o.includes(i)||!da.delete(i)) // nur der Orbit war angepasst
+  for(const i of o)if(i>5&&!da.has(i)){da.add(i);neu[neu.l.length<=neu.r.length?'l':'r'].push(i)}
+ }
+ return neu
 }
 cfg.kacheln=kachelPruefe(cfg.kacheln);cfg.schnell=Array.isArray(cfg.schnell)?cfg.schnell.filter(x=>typeof x==='string').slice(0,8):['Guten Morgen','Was steht heute an?','Lautstärke auf 30']
+cfg.anordnung=cfg.anordnung===1||cfg.anordnung===undefined&&cfg.mode===1?1:0
 const FL=()=>window.fridayLive?.verbunden?window.fridayLive:null
-const kachelListe=(m=cfg.mode)=>m===1?cfg.kacheln.orbit:[...cfg.kacheln.zentrale.l,...cfg.kacheln.zentrale.r]
+const kachelListe=()=>[...cfg.kacheln.l,...cfg.kacheln.r]
+/** Reihenfolge auf der Bahn: linke Spalte von unten nach oben, dann rechte von oben nach unten. So fliegt jede Kachel auf kurzem Weg. */
+const ring=()=>[...cfg.kacheln.l].reverse().concat(cfg.kacheln.r)
+function ringSetzen(o){const n=cfg.kacheln.l.length;cfg.kacheln={l:o.slice(0,n).reverse(),r:o.slice(n)}}
 const kachelEl=i=>$('#w'+i),kachelNr=a=>+a.id.slice(1)
 
 // ============================================================ Inhalte der neuen Kacheln
@@ -128,15 +137,15 @@ function schnellFenster(){
 const sichtbare=()=>all('#stage article').filter(a=>!a.hidden)
 const merke=()=>new Map(cfg.mode<2&&innerWidth>900?sichtbare().map(a=>[a,a.getBoundingClientRect()]).filter(x=>x[1].width):[])
 function ordne(){
- const z=cfg.kacheln.zentrale,liste=new Set(kachelListe())
+ const z=cfg.kacheln,liste=new Set(kachelListe())
  for(const [s,l] of [['#left',z.l],['#right',z.r]]){const ziel=$(s);let nach=null;for(const i of l){const a=kachelEl(i);if(a.parentNode!==ziel||a.previousElementSibling!==nach)nach?nach.after(a):ziel.prepend(a);nach=a}}
  all('#stage article').forEach(a=>{const h=!liste.has(kachelNr(a));if(a.hidden!==h)a.hidden=h})
 }
 /** Zu viele Kacheln in einer Spalte: erst enger, dann rollt die Spalte */
-function passe(){
- if(cfg.mode!==0)return // im Orbit bleibt alles, wie es war
+function passe(vorab){
+ if(cfg.mode!==0&&!vorab)return // im Orbit bleibt alles, wie es war
  for(const s of all('#left,#right')){s.removeAttribute('data-dicht');s.removeAttribute('data-voll');if(innerWidth<=900)continue
-  const zuviel=()=>{const k=[...s.children].filter(a=>!a.hidden&&getComputedStyle(a).position!=='fixed');return k.reduce((x,a)=>x+Math.max(a.offsetHeight,Math.min(a.scrollHeight,innerHeight*.4))+innerHeight*.0145,0)>s.clientHeight+8}
+  const zuviel=()=>{const k=[...s.children].filter(a=>!a.hidden&&getComputedStyle(a).position!=='fixed'&&!(vorab&&cfg.layout['0-'+kachelNr(a)]));return k.reduce((x,a)=>x+Math.max(a.offsetHeight,Math.min(a.scrollHeight,innerHeight*.4))+innerHeight*.0145,0)>s.clientHeight+8}
   if(zuviel()){s.dataset.dicht=1;if(zuviel())s.dataset.voll=1}}
 }
 function gleiteKacheln(alt,neu=true){
@@ -151,6 +160,7 @@ const wuchs=new ResizeObserver(()=>{if(cfg.mode===0&&!orbit.heim&&!orbit.an)pass
 
 const modusRoh=mode;mode=function(i,c=true){
  const vor=cfg.mode,alt=merke();st.classList.add('kruhe') // keine zweite Bewegung aus den Stilregeln
+ if(i<2)cfg.anordnung=i
  modusRoh(i,c);ordne();for(const k of kachelListe())ZEICHNE[k]?.()
  const an=orbitGeht(),fliegt=c&&!cfg.still&&innerWidth>900&&!mini
  if(an){if(orbit.an&&!orbit.heim&&vor===1)orbit.liste();else{const wo=orbit.heim?new Map([...orbit.karten.values()].filter(k=>k.jetzt).map(k=>[k.e,k.jetzt])):null;orbit.beende();ordne();orbit.beginne(alt,c,wo)}} // Umkehr mitten im Flug beginnt genau dort, wo die Kachel gerade ist
@@ -159,49 +169,53 @@ const modusRoh=mode;mode=function(i,c=true){
  knopfStand();ruheEnde();setTimeout(kachelFrisch,fliegt?1400:0) // neue Daten erst nach der Bewegung
 }
 let ruheZeit;function ruheEnde(){clearTimeout(ruheZeit);if(!orbit.heim)ruheZeit=setTimeout(()=>st.classList.remove('kruhe'),120)}
-const layoutRoh=layout;layout=function(){layoutRoh();if(orbit.an)orbit.vermiss();else if(cfg.mode===0)passe()}
+const layoutRoh=layout;layout=function(){layoutRoh();if(orbit.an&&!orbit.heim){if(cfg.mode===1)orbit.dichte();orbit.vermiss()}else if(orbit.an)orbit.vermiss();else if(cfg.mode===0)passe()}
 const bearbeitenRoh=toggleEdit;toggleEdit=function(){bearbeitenRoh();st.toggleAttribute('data-edit',edit);if(orbit.an)notify(edit?'Kachel ziehen ändert die Reihenfolge, das X entfernt sie':'Reihenfolge gespeichert')}
 window.addEventListener('resize',()=>{if(orbit.heim){orbit.beende();ordne()}const an=orbitGeht();if(an!==orbit.an){an?orbit.beginne(new Map(),false):orbit.beende();layout()}else if(an)orbit.vermiss();else passeBald()})
 
-/** Kachel in der Ansicht m zeigen oder entfernen */
-function kachelSchalte(i,an,m=cfg.mode===1?1:0){
+/** Kachel zeigen oder entfernen, gilt für Spalten und Orbit */
+function kachelSchalte(i,an){
  if(!kachelName(i))return
- const k=cfg.kacheln,da=kachelListe(m).includes(i);if(an===undefined)an=!da;if(an===da)return
+ const k=cfg.kacheln,da=kachelListe().includes(i);if(an===undefined)an=!da;if(an===da)return
  const alt=merke()
- if(m===1){if(an)k.orbit.push(i);else k.orbit=k.orbit.filter(x=>x!==i)}
- else if(an){const h=s=>[...$(s).children].reduce((x,a)=>x+(a.hidden?0:a.offsetHeight),0);const seite=cfg.mode===0?h('#left')<=h('#right')?'l':'r':k.zentrale.l.length<=k.zentrale.r.length?'l':'r';k.zentrale[seite].push(i)}
- else{k.zentrale.l=k.zentrale.l.filter(x=>x!==i);k.zentrale.r=k.zentrale.r.filter(x=>x!==i)}
- save()
- if(m===1){if(orbit.an)orbit.liste()}
- else if(cfg.mode===0){
+ if(an){const h=s=>[...$(s).children].reduce((x,a)=>x+(a.hidden?0:a.offsetHeight),0);const seite=cfg.mode===0?h('#left')<=h('#right')?'l':'r':k.l.length<=k.r.length?'l':'r';k[seite].push(i)}
+ else{k.l=k.l.filter(x=>x!==i);k.r=k.r.filter(x=>x!==i)}
+ save();delete zuletzt[i];kachelFrisch() // erst der Inhalt, dann messen
+ if(orbit.an)orbit.liste()
+ else if(cfg.mode<2){
   const a=kachelEl(i);if(!an&&!cfg.still&&innerWidth>900){const g=a.cloneNode(true),r=a.getBoundingClientRect();g.removeAttribute('id');g.classList.add('kgeist');Object.assign(g.style,{position:'fixed',left:r.x+'px',top:r.y+'px',width:r.width+'px',height:r.height+'px',margin:0});st.append(g);g.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.8'}],{duration:260,easing:'ease-in',fill:'forwards'}).onfinish=()=>g.remove()}
   ordne();layout();gleiteKacheln(alt)}
- delete zuletzt[i];kachelFrisch();knopfStand()
+ knopfStand()
 }
 st.addEventListener('click',e=>{const x=e.target.closest('.kweg');if(!x)return;e.stopPropagation();const a=x.closest('article');kachelSchalte(kachelNr(a),false)})
 
 // ============================================================ Auswahlfenster
-function kachelFenster(m=cfg.mode===1?1:0){
- if(edit)toggleEdit();if(cfg.mode!==m)mode(m)
- const l=kachelListe(m),neu='<div class=kwahl role=tablist>'+['Zentrale','Orbit'].map((n,i)=>'<button type=button role=tab aria-selected='+(m===i)+' onclick="kachelFenster('+i+')">'+I(symbols[i])+n+'</button>').join('')+'</div>'
-  +'<p class=dim id=kstand></p><div class=kgalerie>'+KACHELN.map(([i,n,s,t])=>'<button type=button data-nr='+i+' aria-pressed='+l.includes(i)+' onclick="kachelKlick('+i+','+m+')">'+I(s)+'<span><b>'+esc(n)+'</b><small>'+esc(t)+'</small></span><i class=kan>'+I('plus')+I('check')+'</i></button>').join('')+'</div>'
-  +'<div class=tasten><button type=button onclick="$(\'#panel\').close();toggleEdit()">Anordnen</button><button type=button onclick="widgetsUI()">Farben und Glas</button><button type=button onclick="kachelZurueck('+m+')">Standard</button></div>'
+const umschalter=()=>[['spalten','Spalten'],['orbit','Orbit']].map(([s,n],i)=>'<button type=button data-a='+i+' aria-pressed='+(cfg.anordnung===i)+' title="Kacheln '+(i?'im Orbit um Friday':'in Spalten')+'" onclick="anordnen('+i+')">'+I(s)+'<span>'+n+'</span></button>').join('')
+/** Spalten oder Orbit: dieselben Kacheln, nur anders angeordnet */
+function anordnen(i){if(cfg.mode!==i)mode(i)}
+function kachelFenster(){
+ if(edit)toggleEdit();if(cfg.mode>1)zentrale()
+ const l=kachelListe(),neu='<div class="kwahl kschalter" role=group aria-label="Kacheln anordnen">'+umschalter()+'</div>'
+  +'<p class=dim id=kstand></p><div class=kgalerie>'+KACHELN.map(([i,n,s,t])=>'<button type=button data-nr='+i+' aria-pressed='+l.includes(i)+' onclick="kachelKlick('+i+')">'+I(s)+'<span><b>'+esc(n)+'</b><small>'+esc(t)+'</small></span><i class=kan>'+I('plus')+I('check')+'</i></button>').join('')+'</div>'
+  +'<div class=tasten><button type=button onclick="$(\'#panel\').close();toggleEdit()">Anordnen</button><button type=button onclick="widgetsUI()">Farben und Glas</button><button type=button onclick="kachelZurueck()">Standard</button></div>'
  if($('#panel').open&&$('.kgalerie')){const r=$('.kgalerie').scrollTop;$('#content').innerHTML=neu;$('.kgalerie').scrollTop=r}else panel('Kacheln',neu)
- kachelZahl(m)
+ kachelZahl()
 }
-function kachelZahl(m){const n=kachelListe(m).length,e=$('#kstand');if(e)e.textContent=(n===1?'1 Kachel':n+' Kacheln')+' in '+(m?'Orbit':'der Zentrale')+(m&&n>10?'. Ab zehn wird es eng.':m===0&&n>9?'. Volle Spalten lassen sich rollen.':'')}
-function kachelKlick(i,m){kachelSchalte(i,undefined,m);const b=$('.kgalerie [data-nr="'+i+'"]');b?.setAttribute('aria-pressed',kachelListe(m).includes(i));kachelZahl(m)}
-function kachelZurueck(m){const alt=merke(),s=kachelStandard();if(m)cfg.kacheln.orbit=s.orbit;else{cfg.kacheln.zentrale=s.zentrale;for(const k of Object.keys(cfg.layout))if(k.startsWith('0-'))delete cfg.layout[k]}save();if(m)orbit.an&&orbit.liste();else{ordne();layout();gleiteKacheln(alt)}kachelFenster(m)}
+function kachelZahl(){const n=kachelListe().length,e=$('#kstand');if(e)e.textContent=(n===1?'1 Kachel':n+' Kacheln')+', in Spalten und im Orbit dieselben.'+(n>10?' Ab zehn wird es im Orbit eng, volle Spalten lassen sich rollen.':'')}
+function kachelKlick(i){kachelSchalte(i);const b=$('.kgalerie [data-nr="'+i+'"]');b?.setAttribute('aria-pressed',kachelListe().includes(i));kachelZahl()}
+function kachelZurueck(){const alt=merke();cfg.kacheln=kachelStandard();for(const k of Object.keys(cfg.layout))if(k.startsWith('0-'))delete cfg.layout[k];save();if(orbit.an)orbit.liste();else{ordne();layout();gleiteKacheln(alt)}kachelFrisch();kachelFenster()}
+document.querySelector('footer').insertAdjacentHTML('afterbegin','<div id=anordnung class="kwahl kschalter" role=group aria-label="Kacheln anordnen">'+umschalter()+'</div>')
 $('#edit').insertAdjacentHTML('beforebegin','<button type=button class=icon id=kachelKnopf title="Kacheln hinzufügen oder entfernen" aria-label="Kacheln hinzufügen oder entfernen">'+I('layout-grid')+'</button>');on('#kachelKnopf',()=>kachelFenster())
-function knopfStand(){$('#kachelKnopf').hidden=cfg.mode>1||mini}
+function knopfStand(){$('#kachelKnopf').hidden=$('#anordnung').hidden=cfg.mode>1||mini;all('.kschalter button').forEach(b=>b.setAttribute('aria-pressed',cfg.anordnung===+b.dataset.a))}
 /** „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“. null, wenn es kein Kachelbefehl ist. */
 function kachelBefehl(q){
  q=q.toLowerCase().replace(/[.,!?„“"]+/g,' ').replace(/\s+/g,' ').trim();if(!/\b(?:kacheln?|widgets?)\b|-kachel\b/.test(q))return null
  if(/^(?:(?:zeige?|öffne|wähle?) )?(?:mir )?(?:die |alle )?(?:kacheln|widgets)(?: (?:auswählen|wählen|bearbeiten|öffnen|zeigen|anzeigen|hinzufügen|ändern))?$/.test(q)){kachelFenster();return 'Hier sind deine Kacheln.'}
+ const als=/\bkacheln?\b.*\b(?:in|im|als)\s+(spalten|orbit|kreis)\b/.exec(q);if(als&&!/hinzu|füge|entfern|lösch/.test(q)){mode(als[1]==='spalten'?0:1);return als[1]==='spalten'?'Die Kacheln stehen in Spalten.':'Die Kacheln kreisen im Orbit.'}
  const weg=/\b(?:entfern\w*|lösch\w*|ausblenden|blende .*aus|nimm .*(?:weg|raus)|weg|raus|schließ\w*)\b/.test(q),her=/\b(?:füge?|hinzu\w*|zeige?|einblenden|blende .*ein|setze?|hol\w*|pack\w*)\b/.test(q);if(!weg&&!her)return null
  const glattK=s=>s.toLowerCase().replace(/[^a-zäöüß]/g,''),frage=glattK(q),i=[...KACHELN].map(([i,n])=>[i,[glattK(n),...({0:['wetter','uhr'],2:['aufgabe','todo'],3:['pc'],7:['einkauf'],8:['notiz'],10:['news','schlagzeile'],11:['mail'],13:['kosten'],14:['festplatte','laufwerk','speicher'],15:['schnellbefehl'],12:['routine']}[i]||[])]]).map(([i,w])=>[i,Math.max(0,...w.filter(x=>frage.includes(x)).map(x=>x.length))]).sort((a,b)=>b[1]-a[1])[0]
  if(!i[1])return 'Diese Kachel kenne ich nicht. Sag „Kacheln zeigen“, dann siehst du alle.'
- if(cfg.mode>1)mode(0);const da=kachelListe().includes(i[0]),n=kachelName(i[0]),wo=cfg.mode===1?'im Orbit':'in der Zentrale';if(da===!weg)return n+(weg?' ist '+wo+' gar nicht zu sehen.':' ist schon '+wo+'.');kachelSchalte(i[0],!weg);return n+(weg?' ist weg.':' ist jetzt '+wo+'.')
+ if(cfg.mode>1)zentrale();const da=kachelListe().includes(i[0]),n=kachelName(i[0]);if(da===!weg)return n+(weg?' ist gar nicht zu sehen.':' ist schon da.');kachelSchalte(i[0],!weg);return n+(weg?' ist weg.':' ist jetzt da.')
 }
 
 // ============================================================ Orbit
@@ -211,12 +225,14 @@ Object.assign(orbit,{
  punkt(u,f){return kreis.punkt(this.m,u,f)},
  /** Für die Lichtbahn: Winkel und Stärke jeder Kachel */
  perlen(){return [...this.karten.values()].map(k=>[this.phi+k.win,k.auf*(k.ein),k.warm])},
- vermiss(){for(const k of this.karten.values())k.z=k.fest=null;const b=st.clientWidth,h=st.clientHeight,o=$('#left article:not([hidden]),#right article:not([hidden])');this.b=b;this.h=h;this.m=kreis.mass(b,h,(o?.offsetWidth||b*.23)*kreis.VORNE);for(const k of this.karten.values()){k.b=k.e.offsetWidth;k.hoch=k.e.offsetHeight}},
+ vermiss(){const zs=new Map([...this.karten.values()].map(k=>[k,k.z]));for(const k of this.karten.values())k.z=k.fest=null;const b=st.clientWidth,h=st.clientHeight,o=$('#left article:not([hidden]),#right article:not([hidden])');this.b=b;this.h=h;this.m=kreis.mass(b,h,(o?.offsetWidth||b*.23)*kreis.VORNE);for(const k of this.karten.values()){k.b=k.e.offsetWidth;k.hoch=k.e.offsetHeight;const j=k.jetzt;if(j)this.male(k,j.x,j.y,j.s,j.o,j.dreh,zs.get(k)??4)}},
+ /** Wie eng die Spalten werden, steht schon im Orbit fest: Sonst änderten die Kacheln erst beim Rückflug ihre Höhe. */
+ dichte(){const r=st.classList.contains('kruhe');st.classList.add('kruhe');delete st.dataset.orbit;ordne();passe(true);st.dataset.orbit='1';if(!r){void st.offsetWidth;st.classList.remove('kruhe')}for(const k of this.karten.values())if(k.weg)k.e.hidden=false},
  beginne(alt,c,wo){
   this.an=true;st.dataset.orbit='1';ordne();all('#stage article').forEach(a=>{a.getAnimations().filter(x=>x.id==='kachel').forEach(x=>x.cancel());for(const p of ['position','left','top','width','height','maxHeight','maxWidth','resize'])a.style[p]=''})
   this.karten.clear();this.ziel=null;this.w=0;this.zug=null;this.hover=null
-  const n=cfg.kacheln.orbit.length;cfg.kacheln.orbit.forEach((i,j)=>{const e=kachelEl(i),v=alt.get(e);this.karten.set(i,this.karte(e,j*kreis.TAU/n,v,c&&!cfg.still,j))})
-  this.vermiss();for(const k of this.karten.values()){const j=wo?.get(k.e);if(j&&c)k.von={...j};else if(k.von)k.von.s/=k.b||1}
+  const bahn=ring(),n=bahn.length;bahn.forEach((i,j)=>{const e=kachelEl(i),v=alt.get(e);this.karten.set(i,this.karte(e,j*kreis.TAU/n,v,c&&!cfg.still,j))})
+  if(!c)this.dichte();this.vermiss();for(const k of this.karten.values()){const j=wo?.get(k.e);if(j&&c)k.von={...j};else if(k.von)k.von.s/=k.b||1}
   {let best=Infinity,wahl=kreis.VORN+Math.PI/Math.max(1,n);const l=[...this.karten.values()].filter(k=>k.von);if(l.length)for(let g=0;g<72;g++){const f=g*kreis.TAU/72;let s=0;for(const k of l){const q=this.punkt(f+k.win);s+=(q.x-k.von.x)**2+(q.y-k.von.y)**2}if(s<best){best=s;wahl=f}}this.phi=wahl}
   if(!c||cfg.still)this.mix=1;this.letzte=0;cancelAnimationFrame(this.raf);this.schritt(performance.now()) // erstes Bild sofort, sonst blitzen die Kacheln oben links auf
   for(const k of this.karten.values())wuchsO.observe(k.e)
@@ -225,7 +241,7 @@ Object.assign(orbit,{
  /** Zurück in die Zentrale: Ziele einmal messen, dann nur noch verschieben. Erst am Ende übernimmt das normale Layout. */
  zurueck(ziel){
   const da=new Map([...this.karten].filter(([,k])=>!k.weg).map(([i,k])=>[i,{...k.jetzt||{x:this.m.cx,y:this.m.cy,s:.3,o:0,dreh:0}}])),orte=new Map()
-  if(ziel===0){delete st.dataset.orbit;for(const a of all('#stage article'))for(const p of ['transform','opacity','zIndex','pointerEvents'])a.style[p]='';passe();for(const i of kachelListe(0)){const v=kachelEl(i).getBoundingClientRect();if(v.width)orte.set(i,{x:v.x+v.width/2,y:v.bottom,b:v.width})}st.dataset.orbit='1'}
+  if(ziel===0){delete st.dataset.orbit;for(const a of all('#stage article'))for(const p of ['transform','opacity','zIndex','pointerEvents'])a.style[p]='';passe();for(const i of kachelListe()){const v=kachelEl(i).getBoundingClientRect();if(v.width)orte.set(i,{x:v.x+v.width/2,y:v.bottom,b:v.width})}st.dataset.orbit='1'}
   for(const [i,k] of this.karten)if(k.weg){this.raeume(k);this.karten.delete(i)}else k.e.hidden=false
   for(const i of orte.keys())if(!this.karten.has(i)){this.karten.set(i,this.karte(kachelEl(i),0,null,false,0));da.set(i,null)}
   this.vermiss();let j=0;for(const [i,k] of this.karten){const z=orte.get(i);k.nach=z&&{x:z.x,y:z.y,s:z.b/(k.b||z.b)};k.ab0=da.get(i)||{x:z.x,y:z.y+14,s:k.nach.s*.9,o:0,dreh:0};k.spaet=z?j++*.032:0}
@@ -250,20 +266,20 @@ Object.assign(orbit,{
  raeume(k){for(const p of ['transform','opacity','zIndex','pointerEvents'])k.e.style[p]='';k.e.classList.remove('ohinten')},
  /** Nach Hinzufügen, Entfernen oder Umsortieren: neue Plätze, alle gleiten dorthin */
  liste(){
-  const l=cfg.kacheln.orbit
+  const l=ring()
   for(const [i,k] of this.karten)if(!l.includes(i)&&!k.weg)k.weg=true
-  const neu=[];for(const i of l){let k=this.karten.get(i);if(!k){const e=kachelEl(i);e.hidden=false;k=this.karte(e,null,null,!cfg.still,0);k.win=null;this.karten.set(i,k);wuchsO.observe(e);neu.push(k)}k.weg=false}
+  const neu=[];for(const i of l){let k=this.karten.get(i);if(!k){const e=kachelEl(i);e.hidden=false;k=this.karte(e,null,null,!cfg.still,0);k.win=null;this.karten.set(i,k);wuchsO.observe(e);neu.push(i)}k.weg=false}
   const p=kreis.plaetze(l.map(i=>this.karten.get(i).win));l.forEach((i,j)=>{const k=this.karten.get(i);k.platz=p[j];if(k.win===null)k.win=p[j]})
-  this.vermiss();if(neu.length)this.vor(l[l.length-1],2500)
+  this.dichte();this.vermiss();if(neu.length)this.vor(neu[neu.length-1],2500)
  },
  /** Holt eine Kachel nach vorn */
  vor(i,halt=7000){const k=this.karten.get(i);if(!k||k.weg)return;this.ziel=this.phi+kreis.kurz(kreis.VORN-this.phi-k.platz);this.halt=halt},
- weiter(d){const l=[...this.karten].filter(x=>!x[1].weg);if(!l.length)return;const j=l.map(([i,k])=>[i,Math.abs(kreis.kurz(kreis.VORN-this.phi-k.win))]).sort((a,b)=>a[1]-b[1])[0][0],o=cfg.kacheln.orbit;this.vor(o[(o.indexOf(j)+d+o.length)%o.length],9000)},
+ weiter(d){const l=[...this.karten].filter(x=>!x[1].weg);if(!l.length)return;const j=l.map(([i,k])=>[i,Math.abs(kreis.kurz(kreis.VORN-this.phi-k.win))]).sort((a,b)=>a[1]-b[1])[0][0],o=ring();this.vor(o[(o.indexOf(j)+d+o.length)%o.length],9000)},
  schritt(jetzt){
   if(!this.an)return;this.raf=requestAnimationFrame(t=>this.schritt(t));if(document.hidden||!this.m){this.letzte=0;return}
   const dt=this.letzte?Math.min(.05,Math.max(0,(jetzt-this.letzte)/1000)):1/120;this.letzte=jetzt
   if(this.heim)return this.heimflug(dt)
-  const {kurz,TAU,VORN,feder,weich}=kreis,n=cfg.kacheln.orbit.length||1,ruhig=cfg.still
+  const {kurz,TAU,VORN,feder,weich}=kreis,n=kachelListe().length||1,ruhig=cfg.still
   this.mix+=(1-this.mix)*(1-Math.exp(-dt*3.2));if(ruhig)this.mix=1
   // Drehung
   const schaut=this.hover!==null&&jetzt-this.regung<9000||document.activeElement?.closest?.('#stage article'),grund=ruhig?0:TAU/86*cfg.speed/100
@@ -289,7 +305,8 @@ Object.assign(orbit,{
   }
  }
 })
-const wuchsO=new ResizeObserver(l=>{for(const x of l){const k=orbit.karten.get(kachelNr(x.target));if(k){k.b=x.target.offsetWidth;k.hoch=x.target.offsetHeight}}})
+let dichteZeit;const dichteBald=()=>{clearTimeout(dichteZeit);dichteZeit=setTimeout(()=>{if(orbit.an&&!orbit.heim){orbit.dichte();orbit.vermiss()}},140)}
+const wuchsO=new ResizeObserver(l=>{for(const x of l){const k=orbit.karten.get(kachelNr(x.target));if(k){k.b=x.target.offsetWidth;k.hoch=x.target.offsetHeight}}dichteBald()})
 { // Bedienung: ziehen dreht mit Schwung, Mausrad dreht, Klick holt nach vorn, Pfeiltasten blättern
  let klickAus=false
  const karteVon=e=>orbit.an&&e.target.closest?.('#stage article')
@@ -304,11 +321,11 @@ const wuchsO=new ResizeObserver(l=>{for(const x of l){const k=orbit.karten.get(k
   if(z.ordnet){const k=orbit.karten.get(z.i),u=Math.atan2((e.clientY-m.cy)/m.ry,(e.clientX-m.cx)/m.rx);k.win+=kreis.kurz(u-orbit.phi-k.win);k.wv=0;umsortieren(z.i);return}
   const dphi=-(e.clientX-z.x)/m.rx/Math.max(.45,Math.abs(z.d))*(z.d<-.1?-1:1),dt=Math.max(.004,(jetzt-z.t)/1000);orbit.phi+=dphi;orbit.w+=(Math.max(-5,Math.min(5,dphi/dt))-orbit.w)*Math.min(1,dt*22);z.x=e.clientX;z.t=jetzt
  })
- function los(){const z=orbit.zug;orbit.zug=null;document.body.classList.remove('odreh');if(!z)return;if(z.dreht&&performance.now()-z.t>90)orbit.w=0;if(z.ordnet){const k=orbit.karten.get(z.i);k.platz=k.win+kreis.kurz(k.platz-k.win);save()}}
+ function los(){const z=orbit.zug;orbit.zug=null;document.body.classList.remove('odreh');if(!z)return;if(z.dreht&&performance.now()-z.t>90)orbit.w=0;if(z.ordnet){const k=orbit.karten.get(z.i);k.platz=k.win+kreis.kurz(k.platz-k.win);orbit.dichte();orbit.vermiss();save()}}
  window.addEventListener('pointerup',los);window.addEventListener('pointercancel',los)
  function umsortieren(i){
-  const l=cfg.kacheln.orbit,k=orbit.karten.get(i),n=l.length,j=l.indexOf(i),abstand=kreis.kurz(k.win-k.platz);if(Math.abs(abstand)<Math.PI/n*1.05||n<2)return
-  const o=(j+Math.sign(abstand)+n)%n,b=orbit.karten.get(l[o]);[l[j],l[o]]=[l[o],l[j]];const p=k.platz;k.platz=k.platz+Math.sign(abstand)*kreis.TAU/n;b.platz=b.win+kreis.kurz(p-b.win)
+  const l=ring(),k=orbit.karten.get(i),n=l.length,j=l.indexOf(i),abstand=kreis.kurz(k.win-k.platz);if(Math.abs(abstand)<Math.PI/n*1.05||n<2)return
+  const o=(j+Math.sign(abstand)+n)%n,b=orbit.karten.get(l[o]);[l[j],l[o]]=[l[o],l[j]];ringSetzen(l);const p=k.platz;k.platz=k.platz+Math.sign(abstand)*kreis.TAU/n;b.platz=b.win+kreis.kurz(p-b.win)
  }
  st.addEventListener('click',e=>{
   if(klickAus){klickAus=false;e.stopPropagation();e.preventDefault();return}
@@ -341,7 +358,8 @@ body.odreh,body.odreh *{cursor:grabbing!important;user-select:none}
 .klauf{display:grid;grid-template-columns:1fr auto;align-items:baseline}.klauf .meter{grid-column:1/-1}.kgeist{pointer-events:none;z-index:5}
 #kachelKnopf[hidden]{display:none}
 #panel:has(.kgalerie){width:min(max(760px,50em),95vw)}#panel:has(.kgalerie)::backdrop{background:#0003;backdrop-filter:none}
-.kwahl{display:flex;gap:.3em;padding:.3em;background:#ffffff0b;border-radius:3em;width:max-content;margin-bottom:.9em}.kwahl button{border-radius:3em;padding:.5em 1.2em}.kwahl [aria-selected=true]{background:var(--a);color:#10203a}
+.kwahl{display:flex;gap:.3em;padding:.3em;background:#ffffff0b;border-radius:3em;width:max-content;margin-bottom:.9em}.kwahl button{border-radius:3em;padding:.5em 1.2em}.kschalter{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0}.kschalter:before{content:"";position:absolute;inset:.3em 50% .3em .3em;border-radius:3em;background:var(--a);transition:transform .5s cubic-bezier(.3,1.25,.4,1)}.kschalter:has([data-a="1"][aria-pressed=true]):before{transform:translateX(100%)}.kschalter button{position:relative;transition:color .3s}#stage .kschalter button:hover,#content .kschalter button:hover{background:none}#stage .kschalter [aria-pressed=true],#content .kschalter [aria-pressed=true]{color:#10203a;background:none;border-color:transparent}
+#anordnung{margin:0;padding:.22em;border:1px solid #ffffff1f;background:#0a142c8c}#anordnung:before{inset:.22em 50% .22em .22em}#anordnung button{padding:.42em .95em;font-size:.93em}#anordnung[hidden]{display:none}@media(max-width:900px){#anordnung{display:none}}
 .kgalerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5em,1fr));gap:.6em;margin:.8em 0 1.1em;max-height:52dvh;overflow:auto;scrollbar-width:thin;padding:2px}
 #content .kgalerie button{display:flex;justify-content:flex-start;gap:.8em;text-align:left;padding:.8em .9em;border:1px solid #ffffff1f;background:#ffffff08;border-radius:14px}.kgalerie span{flex:1;min-width:0}.kgalerie b{display:block;font-weight:550}.kgalerie small{display:block;line-height:1.3}.kgalerie button>svg{color:var(--a)}
 #content .kgalerie button:hover{background:#ffffff14;color:inherit}#content .kgalerie [aria-pressed=true]{border-color:color-mix(in srgb,var(--a) 70%,transparent);background:color-mix(in srgb,var(--a) 14%,transparent)}

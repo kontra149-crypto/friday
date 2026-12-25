@@ -223,7 +223,7 @@ class AlleBefehle(Befehle):
         x = self.wortlaut(m["x"])
         return Antwort(x[:1].upper() + x[1:] + ("" if x[-1:] in ".!?" else "."))
 
-    @befehl(r"(?P<x>zentrale|orbit|avatar|mini|kino|gute nacht|arctic blue|cosmic aurora|emerald core|solar eclipse|crimson ai|pearl infinity|galaxy)")
+    @befehl(r"(?P<x>zentrale|spalten|orbit|avatar|mini|kino|gute nacht|arctic blue|cosmic aurora|emerald core|solar eclipse|crimson ai|pearl infinity|galaxy)")
     async def ansicht(self, m):
         return Antwort("", ui=[{"aktion": "ansicht", "text": m["x"].lower()}])
 

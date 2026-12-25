@@ -172,7 +172,7 @@ function aktion(u,n){
  }
  else if(u.aktion==='ergebnis'){panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])}
 }
-const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='zentrale'?mode(0):t==='orbit'?mode(1):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
+const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'?mode(0):t==='zentrale'?zentraleSag():t==='orbit'?mode(1):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
 const quellenListe=q=>q.length?'<br><b>Quellen</b>'+q.map((x,i)=>'<p><a href="#" data-q="'+i+'">'+esc(x.titel)+'</a></p>').join(''):''
 function verknuepfe(q){all('#content [data-q]').forEach(a=>a.onclick=e=>{e.preventDefault();const u=q[+a.dataset.q].url;desk?.oeffne?desk.oeffne(u):window.open(u,'_blank','noopener')})}
 function quellenPanel(n){panel('Antwort mit Quellen','<p>'+esc(n.text)+'</p>'+quellenListe(n.quellen));verknuepfe(n.quellen)}
@@ -467,7 +467,7 @@ async function sprechen(){
 }
 
 // ------------------------------------------------------------ Ersetzte Dashboard-Funktionen
-const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|(?:holographic )?orbit|(?:pure )?avatar|kino|cinematic|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
+const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|(?:holographic )?orbit|spalten|(?:pure )?avatar|kino|cinematic|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
 const TEST=/^(?:mimik(?: testen)?|warnung|erfolg|nachdenken|sprechen|zuhören|aufwachen|wach auf|(?:gute nacht|schlaf(?:e|en)?|schlafmodus)(?: friday)?)$/
 doCommand=function(roh){
  if(!F.verbunden)return alt.doCommand(roh)
@@ -481,7 +481,7 @@ doCommand=function(roh){
 }
 reply=function(x){if(!F.verbunden)return alt.reply(x);zeige(x);sende({type:'sag',text:x})}
 {const ruheAlt=idleNow;idleNow=function(){delete st.dataset.antwort;ruheAlt()}}
-intro=function(){if(!F.verbunden)return alt.intro();if(mini)mode(0);sende({type:'gruss',kontext:kontext()});if(F.status.hoeren)mikroAn().catch(()=>{})}
+intro=function(){if(!F.verbunden)return alt.intro();if(mini)zentrale();sende({type:'gruss',kontext:kontext()});if(F.status.hoeren)mikroAn().catch(()=>{})}
 wakeToggle=async function(){
  if(!F.verbunden)return alt.wakeToggle()
  if(F.modus==='wach')return wakeStop()
@@ -533,7 +533,7 @@ examples.splice(0,examples.length,'Hey Friday','Kacheln zeigen','Füge die Kache
 on('#help',()=>panel('Befehle','<p class=dim>Anklicken, tippen oder sprechen. Beim Sprechen genügt „Hey Friday“ davor, wenn das Aktivierungswort eingeschaltet ist.</p><br>'+examples.map((x,i)=>'<button class=glass style="margin:.25em" data-b='+i+'>'+esc(x)+'</button>').join('')+'<p class=dim>Unterbrechen: „Stopp“, Escape oder Strg+Umschalt+F12 für den Not-Aus. Sprechen ohne Aktivierungswort: Strg+Umschalt+Leertaste.</p>')||all('#content [data-b]').forEach(b=>b.onclick=()=>{$('#panel').close();command(examples[+b.dataset.b])}))
 
 // ------------------------------------------------------------ Einstellungen: links die Bereiche, rechts der Inhalt
-const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Aussehen','blend']]
+const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Design','blend']]
 document.head.insertAdjacentHTML('beforeend',`<style>
 #panel{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 #panel[open]:has(#einst){display:flex;flex-direction:column;width:min(max(900px,60em),95vw);height:min(max(700px,46em),90dvh);max-height:none;padding:0;overflow:hidden}
@@ -581,20 +581,20 @@ F.seite=k=>{F.seiteJetzt=k;const e=$('#einst');if(!e)return;e.dataset.seite=k;e.
 settings=function(seite,konto){
  alt.settings();zurueckWeg();$('#title').textContent='Einstellungen'
  const c=$('#content'),alles=[...c.childNodes],e=document.createElement('div');e.id='einst'
- e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Darstellung</h3><div id=ausA></div><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
+ e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Design wählen</h3><div id=ausD></div><h3>Darstellung</h3><div id=ausA></div><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
  c.append(e)
  // Die vorhandenen Regler des Dashboards ziehen um, ihre Funktion bleibt unverändert
- const [A,Fe,Le]=['#ausA','#ausF','#ausL'].map(x=>$(x)),vorn=/^(Hintergrund|Avatargröße|Animation pausieren)/,leist=/^(FPS-Ziel|Gemessen)/
+ const [A,Fe,Le]=['#ausA','#ausF','#ausL'].map(x=>$(x)),vorn=/^(Avatargröße|Animation pausieren)/,leist=/^(FPS-Ziel|Gemessen)/
  for(const x of alles){
   const t=x.textContent.trim()
-  if(x.nodeName==='LABEL')(vorn.test(t)?A:leist.test(t)?Le:Fe).append(x)
+  if(x.id==='designs')$('#ausD').append(x)
+  else if(x.nodeName==='LABEL')(vorn.test(t)?A:leist.test(t)?Le:Fe).append(x)
   else if(x.nodeName==='DETAILS'&&/^Animation/.test(t)){x.querySelector('summary').remove();Le.prepend(...x.childNodes);x.remove()}
   else if(x.id==='resolution'||x.nodeName==='P')Le.append(x)
   else if(x.id==='mon'||x.className==='states'||x.nodeName==='BUTTON'&&!/ElevenLabs/.test(t))A.append(x)
   else if(F.verbunden)x.remove()                  // Stimme und Aktivierung stehen jetzt unter „Sprache und Ton“
   else A.append(x)
  }
- const d=[...A.querySelectorAll('label')].find(l=>/^Hintergrund/.test(l.textContent.trim()));if(d){d.firstElementChild.textContent='Design';A.prepend(d)}
  const k=[...A.querySelectorAll(':scope>button')],r=document.createElement('div');r.className='tasten';r.append(...k,...[...A.querySelectorAll('.states')].flatMap(s=>{const b=[...s.children];s.remove();return b}));A.append(r)
  e.insertAdjacentHTML('beforeend','<div id=sichern><span id=sichertext role=status>Änderungen gelten sofort.</span><button type=button class=cta onclick="fridayLive.speichern()">Speichern</button></div>')
  F.kontoAuf=konto||null
@@ -630,7 +630,7 @@ F.speichern=async()=>{
  if(F.verbunden)setTimeout(()=>sende({type:'status',sicher:true}),500);const da=await antwort;F.gesichert=null
  try{await desk?.sichern?.()}catch{}
  let hier=false;try{hier=localStorage.friday3===JSON.stringify(cfg)}catch{}
- k.disabled=false;t.textContent=hier&&da?'Alles gespeichert um '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.':hier?'Aussehen gespeichert. Das Backend antwortet nicht, seine Einstellungen konnte ich nicht prüfen.':'Speichern hat nicht geklappt. Ist auf dem Laufwerk noch Platz?'
+ k.disabled=false;t.textContent=hier&&da?'Alles gespeichert um '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr.':hier?'Design gespeichert. Das Backend antwortet nicht, seine Einstellungen konnte ich nicht prüfen.':'Speichern hat nicht geklappt. Ist auf dem Laufwerk noch Platz?'
 }
 F.wach=an=>{if(!an)wakeStop();else if(F.modus!=='wach')wakeToggle()}
 F.mikrowahl=async(id,name)=>{cfg.mikro=id;cfg.mikroName=id?name:'';save();const m=F.modus,t=F.test;mikroAus();F.modus=m;if(m!=='aus'||t)await mikroAn().catch(()=>{});showWake(m==='wach')}

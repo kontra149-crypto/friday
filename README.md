@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.9
+# F.R.I.D.A.Y. 0.4.10
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.9.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.10.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -78,8 +78,8 @@ Ist dein Handy über Telegram verbunden, kommt die Nummer auch dort an. Kontakte
 
 ## Kacheln und Orbit
 
-Unten rechts öffnet der Knopf mit den vier Feldern die **Kacheln**. Ein Klick fügt eine hinzu oder entfernt sie, für *Zentrale* und *Orbit* getrennt. Es gibt 16 Stück. Per Stimme: „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“.
-*Anordnen* schaltet das Bearbeiten ein: In der Zentrale ziehst du Kacheln frei, im Orbit änderst du so die Reihenfolge, das rote X entfernt sie. Mit dem Regler-Symbol oder Escape beendest du es.
+Unten rechts öffnet der Knopf mit den vier Feldern die **Kacheln**. Ein Klick fügt eine hinzu oder entfernt sie. Unten links wechselst du zwischen **Spalten** und **Orbit**, beide zeigen dieselben Kacheln. Per Stimme: „Spalten“ oder „Orbit“. Es gibt 16 Stück. Per Stimme: „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“.
+*Anordnen* schaltet das Bearbeiten ein: In den Spalten ziehst du Kacheln frei, im Orbit änderst du so die Reihenfolge, das rote X entfernt sie. Mit dem Regler-Symbol oder Escape beendest du es.
 
 Im **Orbit** drehst du die Bahn durch Ziehen an einer Kachel oder mit dem Mausrad. Ein Klick auf eine hintere Kachel oder die Pfeiltasten holen sie nach vorn. Liegt der Mauszeiger auf einer Kachel, bleibt alles stehen.
 
@@ -142,6 +142,6 @@ Alles zum Anklicken steht unten rechts bei **Befehle**.
 | Sie hört nichts | Windows → Datenschutz → Mikrofon → Desktop-Apps erlauben, dann Zahnrad → Sprache und Ton → *Mikrofon testen* |
 | Kein Cover in der Musikkarte | Zahnrad → Konten und Geräte → *Laufende Musik mit Cover zeigen*. Aus dem Projektordner ist dafür Python ab 3.11 nötig |
 | Backend nicht verbunden | Details in `%APPDATA%\friday-pearl-studio\backend.log` |
-| Ruckelt | Zahnrad → Aussehen → *Animation und Leistung*, dort auch das FPS-Ziel senken |
+| Ruckelt | Zahnrad → Design → *Animation und Leistung*, dort auch das FPS-Ziel senken |
 
 Entfernen: Windows → Installierte Apps → FRIDAY. Deine Daten bleiben in `%LOCALAPPDATA%\FRIDAY` und `%APPDATA%\friday-pearl-studio`, bis du die Ordner löschst.
