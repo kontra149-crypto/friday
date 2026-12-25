@@ -109,6 +109,10 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 
 Hat die KI Web, Mail oder Bildschirm gelesen, darf sie nichts mehr auslösen. Ausgenommen sind reine Auskünfte ohne Persönliches (`HARMLOS` in `befehle_denken.py`). `ausfuehren(text, HARMLOS)` prüft dann nur deren Muster, ein anderer Befehl kann nicht durchrutschen.
 
+## Fenster
+
+Nichts öffnet sich von selbst über Friday. Quellen, Ergebnisse, Recherche und Team melden sich mit `biete(Name, Öffnen)` als Knopf unter der Antwort. Ausnahmen: Rückfragen mit Ja und Nein, und was der Benutzer mit „Zeig …“ oder „Öffne …“ ausdrücklich verlangt.
+
 ## Zurücknehmen
 
 Wer etwas anlegt, ruft `merke_schritt(Beschreibung, Funktion)` auf. „Mach das rückgängig“ nimmt den jüngsten Schritt zurück, höchstens 15 Minuten alt.

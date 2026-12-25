@@ -24,6 +24,7 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Mach den Computer etwas leiser“
 - [ ] „Fahre meinen Computer in 30 Minuten herunter“, dann „Nein“
 - [ ] „Wie wird das Wetter für morgen?“, danach „Wie schnell warst du?“
+- [ ] Etwas mit Websuche fragen: Es geht kein Fenster auf, unter der Antwort steht „1 Quelle“. „Zeig die Quellen“ öffnet es
 - [ ] Während sie spricht: „Stopp“
 - [ ] Friday neu starten, „Hey Friday“ ist an: Klingt die Begrüßung genauso laut wie die nächste Antwort? Danach „Sprich leiser“
 - [ ] „Setze Milch auf die Einkaufsliste“, dann „Mach das rückgängig“

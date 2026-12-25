@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.8.4 – 26.12.2026
+
+- Bei Antworten geht kein Fenster mehr von selbst auf, du siehst Friday. Quellen, Details und der Fortschritt von Recherche und Team warten als kleiner Knopf unter der Antwort
+- „Zeig die Quellen“, „Zeig die Details“ und „Schließ das Fenster“. Fragst du gleich mit „Zeig mir …“, öffnet es sich direkt
+- Allgemeinwissen beantwortet die KI selbst, statt erst im Web zu suchen. Das geht schneller und kostet weniger
+
 ## 0.8.3 – 26.12.2026
 
 - Schneller: Der gleichbleibende Teil der Anweisung an die KI kann jetzt zwischengespeichert werden. Bisher machte die Uhrzeit am Anfang das unmöglich

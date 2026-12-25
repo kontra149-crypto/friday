@@ -109,12 +109,12 @@ document.head.insertAdjacentHTML('beforeend',`<style>#stage[data-antwort=lang] #
 #stage[data-antwort=lang]:not([data-mode="4"]) #identity{padding:0}
 #stage[data-antwort=lang] #answer{pointer-events:auto;max-height:min(25vh,250px);overflow:auto;overscroll-behavior:contain;margin:.5em 0 0;padding:.9em 1.2em;text-align:left;line-height:1.55;font-size:clamp(15px,1.06vw,20px);white-space:pre-line;overflow-wrap:anywhere;background:#0a1328e0;border:1px solid #e8f4ff26;border-radius:16px;box-shadow:0 10px 36px #04081866;text-shadow:none;user-select:text;cursor:auto;scrollbar-width:thin;scrollbar-color:#ffffff50 transparent;color:#dfe8f7;font-weight:400!important}
 #answer span{transition:color .35s}#answer:has(.jetzt){color:#c3cfe2}#answer .jetzt{color:#fff}
-#antwortTasten{display:none;gap:.5em;justify-content:center;margin-top:.6em;pointer-events:auto}#stage[data-antwort=lang] #antwortTasten{display:flex}#antwortTasten button{border:1px solid #ffffff2b;background:#0e1a33d9;padding:.42em .95em;font-size:.86em;text-shadow:none}
+#antwortTasten{display:none;gap:.5em;justify-content:center;margin-top:.6em;pointer-events:auto}#stage[data-antwort=lang] #antwortTasten,#stage[data-details] #antwortTasten{display:flex}#stage:not([data-antwort=lang]) #antwortTasten .nurlang,#stage:not([data-details]) #detailKnopf{display:none}#stage[data-mode="2"][data-details] #identity{display:block!important;opacity:1!important}#detailKnopf{color:var(--a)}#antwortTasten button{border:1px solid #ffffff2b;background:#0e1a33d9;padding:.42em .95em;font-size:.86em;text-shadow:none}
 #stage[data-mode="2"][data-antwort=lang] #identity{display:block!important;opacity:1!important}#stage[data-mode="4"][data-antwort=lang] #identity{bottom:28%;width:min(560px,38%)}#stage[data-mode="4"][data-antwort=lang] #answer{max-height:46vh}
 body.mini #stage[data-antwort=lang] #identity{width:92%;bottom:4%}body.mini #stage[data-antwort=lang] #answer{max-height:40vh;font-size:14px;padding:.7em .9em}
 #panel:has(.verlauf){width:min(760px,94vw)}#panel .vorschau{max-height:46vh;overflow:auto;margin-bottom:1em}#panel:has(#gliste){width:min(680px,94vw)}#gsuche{width:100%;box-sizing:border-box;margin:.2em 0 .6em}#gliste h3{margin:1.3em 0 .2em}#gliste .gespraech{align-items:flex-start;padding:.7em 0;gap:.8em}#gliste details{all:unset;display:block;flex:1;min-width:0}#gliste details:not([open])>p{display:none}#gliste summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:.8em;color:inherit;border:0;padding:0}#gliste summary::-webkit-details-marker{display:none}#gliste summary b{flex:1;font-weight:500;overflow-wrap:anywhere}#gliste summary small{color:#b4c2d8;white-space:nowrap}#gliste summary:hover b{color:#cfe2ff}#gliste details p{margin:.6em 0 .2em;padding-left:.9em;border-left:2px solid #8fb8ff66;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere;color:#d5deec}.verlauf article{all:unset;display:block;border-top:1px solid #ffffff1c;padding:.8em 0;white-space:pre-line;line-height:1.5;user-select:text;overflow-wrap:anywhere}.verlauf small{display:block;color:#b4c2d8;margin-bottom:.2em}
 @media(max-width:900px){#stage[data-antwort=lang] #identity{width:94%}#stage[data-antwort=lang] #answer{max-height:120px}}</style>`)
-$('#identity').insertAdjacentHTML('beforeend','<div id=antwortTasten><button type=button onclick="fridayLive.verlauf()">Groß anzeigen</button><button type=button onclick="fridayLive.antwortZu()">Schließen</button></div>')
+$('#identity').insertAdjacentHTML('beforeend','<div id=antwortTasten><button type=button id=detailKnopf onclick="fridayLive.zeigeDetails()"></button><button type=button class=nurlang onclick="fridayLive.verlauf()">Groß anzeigen</button><button type=button class=nurlang onclick="fridayLive.antwortZu()">Schließen</button></div>')
 F.antworten=[];const buchstaben=t=>String(t).toLowerCase().replace(/[^a-zäöüß0-9]/g,'')
 /** Sätze für die Anzeige, getrennt wie beim Vorlesen: „25. Dezember“, „z. B.“ und „Dr. Meier“ bleiben zusammen */
 function satzTeile(t){
@@ -137,7 +137,12 @@ function mitlesen(satz){
 }
 const gelesen=()=>{F.aktuellerSatz=null;all('#answer span').forEach(e=>e.className='')}
 for(const x of ['wheel','pointerdown'])$('#answer').addEventListener(x,()=>{F.selbstGerollt=true},{passive:true})
-F.antwortZu=()=>{delete st.dataset.antwort;$('#answer').textContent='Wie kann ich dir helfen?'}
+// Nichts schiebt sich von selbst vor Friday: Quellen, Ergebnisse und laufende Arbeit warten hinter einem Knopf unter der Antwort
+let detailUhr=0
+const detailsWeg=()=>{clearTimeout(detailUhr);delete st.dataset.details} // „Zeig die Details“ geht danach trotzdem noch
+function biete(name,auf){F.details=auf;$('#detailKnopf').textContent=name;st.dataset.details='1';clearTimeout(detailUhr);detailUhr=setTimeout(detailsWeg,120000);if(F.zeigen){F.zeigen=false;auf()}}
+F.zeigeDetails=()=>{if(!F.details)return false;F.details();return true}
+F.antwortZu=()=>{detailsWeg();delete st.dataset.antwort;$('#answer').textContent='Wie kann ich dir helfen?'}
 F.verlauf=()=>panel('Antworten','<div class=verlauf>'+([...F.antworten].reverse().map(x=>'<article><small>'+new Date(x.zeit).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr</small>'+esc(x.text)+'</article>').join('')||'<p>Noch keine Antworten in dieser Sitzung.</p>')+'</div>')
 function zustand(name,text){
  clearTimeout(ruheTimer);clearScene();showLook=0
@@ -152,10 +157,11 @@ function ruhe(ms){
   if(st.dataset.antwort!=='lang')ruheTimer=setTimeout(()=>{if(mood==='idle'&&st.dataset.antwort!=='lang'&&Date.now()-(F.textSeit||0)>11000)$('#answer').textContent='Wie kann ich dir helfen?'},12000)},ms) // lange Antworten bleiben stehen, bis du sie schließt oder etwas Neues fragst
 }
 function antwort(n){
- clearTimeout(ruheTimer);clearScene();zeige(n.text)
+ clearTimeout(ruheTimer);clearScene();detailsWeg();zeige(n.text)
  if(n.karte!=null&&cfg.mode<2)pulse(n.karte)
  if(!n.ui.some(u=>u.aktion==='bestaetigen'))schliesseFrage()
  for(const u of n.ui)aktion(u,n)
+ F.zeigen=false
 }
 function aktion(u,n){
  if(u.aktion==='termin'){cfg.events.push({txt:u.txt,at:u.at});lists()}
@@ -179,14 +185,14 @@ function aktion(u,n){
  else if(u.aktion==='routine')sende({type:'routine',id:u.id})
  else if(u.aktion==='ansicht')ansicht(u.text)
  else if(u.aktion==='fps')setTimeout(()=>fpsMessung(),1800) // erst zur Ruhe kommen
- else if(u.aktion==='quellen')quellenPanel(n)
+ else if(u.aktion==='quellen')biete(n.quellen.length===1?'1 Quelle':n.quellen.length+' Quellen',()=>quellenPanel(n))
  else if(u.aktion==='neu_laden')sende({type:'status'})
  else if(u.aktion==='bildschirmfoto')desk?.bildschirmfoto?.({monitor:u.monitor,fenster:u.fenster,kopieren:u.kopieren}).then(d=>u.telefon?sende({type:'telefon_bild',datei:d||''}):reply(d?'Das Bildschirmfoto liegt in deinen Bildern im Ordner FRIDAY'+(u.kopieren?' und in der Zwischenablage.':'.'):'Das Bildschirmfoto hat nicht geklappt.'))
  else if(u.aktion==='bestaetigen'){
   panel(u.titel||'Bestätigung',(u.text?'<div class="bericht vorschau">'+markdown(u.text)+'</div>':'')+'<p>'+esc(u.frage)+'</p><div class=states><button class=cta id=jaKnopf style="background:var(--a);color:#132535">Ja</button><button id=neinKnopf>Nein</button></div><small>Du kannst auch einfach antworten.</small>')
   F.frage=true;const waehle=x=>()=>{F.frage=false;$('#panel').close();command(x)};$('#jaKnopf').onclick=waehle('Ja');$('#neinKnopf').onclick=waehle('Nein')
  }
- else if(u.aktion==='ergebnis'){panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])}
+ else if(u.aktion==='ergebnis')biete('Details',()=>{panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])})
 }
 const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
 const quellenListe=q=>q.length?'<br><b>Quellen</b>'+q.map((x,i)=>'<p><a href="#" data-q="'+i+'">'+esc(x.titel)+'</a></p>').join(''):''
@@ -265,7 +271,8 @@ function routineEditor(r){
 }
 function agenten(n){
  const neu=n.aktiv&&!F.team?.aktiv;F.team=n
- if(neu&&!tag.geht()||n.zeigen||$('#panel').open&&$('#teamliste')){ // in „Mein Tag“ steht das Team schon auf dem Ring
+ if(n.aktiv&&!tag.geht()&&(neu||!st.dataset.details))biete('Fortschritt',()=>agenten({...F.team,zeigen:true}))
+ if(n.zeigen||$('#panel').open&&$('#teamliste')){ // in „Mein Tag“ steht das Team schon auf dem Ring
   const zeichen={wartet:'○','läuft':'◐',fertig:'●',fehler:'✕',abgebrochen:'–'}
   const inhalt='<div id=teamliste><p>'+esc(n.auftrag||'Noch kein Auftrag.')+'</p>'+(n.schritte.map(s=>'<div class=line><b style="min-width:1.4em">'+zeichen[s.status]+'</b><span style="white-space:normal">'+esc(s.agent)+' · '+s.status+'<br><small>'+esc(s.auftrag.slice(0,220))+'</small></span></div>').join('')||(n.aktiv?'<p class=dim>Friday plant die Schritte …</p>':''))+(n.usd?'<small>Kosten bisher '+n.usd.toFixed(3).replace('.',',')+' $</small>':'')+(n.aktiv?'<p><button id=teamstopp>Auftrag abbrechen</button></p>':'')+'</div>'
   if($('#teamliste')&&$('#panel').open)$('#content').innerHTML=inhalt;else panel(n.wer||'Agenten-Team',inhalt)
@@ -273,19 +280,19 @@ function agenten(n){
  }
 }
 // ------------------------------------------------------------ Recherche live
-let rechercheZu=''
-function recherche(n){
+function recherche(n,zeigen=false){
  const kurz=s=>{try{return new URL(s).hostname.replace(/^www\./,'')}catch{return s}}
  const letzte=n.schritte.at(-1)
  if(mood==='think')$('#state').textContent=!letzte?'Recherchiert':letzte.art==='suche'?'Sucht':letzte.art==='liest'?'Liest':letzte.art==='schritt'?'Plant':'Schreibt'
- if(!n.aktiv){if($('#rechercheliste')&&$('#panel').open)$('#panel').close();rechercheZu=F.rechercheOffen='';return}
- if(rechercheZu===n.thema||tag.geht())return                    // von dir geschlossen: nicht wieder aufdrängen
+ if(!n.aktiv){if($('#rechercheliste')&&$('#panel').open)$('#panel').close();if(F.recherche&&$('#detailKnopf').textContent==='Fortschritt')detailsWeg();F.recherche=null;return}
+ if(!F.recherche||!st.dataset.details)biete('Fortschritt',()=>F.recherche&&recherche(F.recherche,true))
+ F.recherche=n
  const neu=!$('#rechercheliste')||!$('#panel').open
- if(neu&&n.schritte.length&&F.rechercheOffen===n.thema){rechercheZu=n.thema;F.rechercheOffen='';return}
+ if(neu&&!zeigen)return
  const zeile=(s,i)=>{const an=i===n.schritte.length-1;return '<div class=line><b style="min-width:1.4em">'+(an?'◐':'●')+'</b><span style="white-space:normal">'+(s.art==='schritt'||s.art==='fertig'?esc(s.text):s.art==='suche'?'Sucht nach „'+esc(s.text)+'“':s.art==='liest'?'Liest '+esc(kurz(s.text)):'Schreibt den Bericht'+(+s.text?' · '+s.text+' Wörter':''))+'</span></div>'}
  const plan=n.schritte.some(s=>s.art==='schritt'||s.art==='fertig'),inhalt='<div id=rechercheliste><p>'+esc(n.thema)+'</p>'+(n.schritte.map(zeile).join('')||'<p class=dim>Friday überlegt, wo sie suchen soll …</p>')+'<small>'+(plan?'':n.suchen===1?'1 Suche':n.suchen+' Suchen')+(n.seiten?' · '+(n.seiten===1?'1 Seite':n.seiten+' Seiten'):'')+'</small><p><button id=recherchestopp>Abbrechen</button></p></div>'
- if(neu){panel(plan?'Friday bereitet vor':'Recherche läuft',inhalt);F.rechercheOffen=n.thema}else $('#content').innerHTML=inhalt
- $('#recherchestopp').onclick=()=>{rechercheZu='';F.rechercheOffen='';$('#panel').close();sende({type:'stopp'})}
+ if(neu){panel(plan?'Friday bereitet vor':'Recherche läuft',inhalt)}else $('#content').innerHTML=inhalt
+ $('#recherchestopp').onclick=()=>{$('#panel').close();sende({type:'stopp'})}
 }
 
 // ------------------------------------------------------------ Smartphone, Kontakte, Google-Skript, MCP
@@ -532,6 +539,9 @@ doCommand=function(roh){
  if(!F.verbunden)return alt.doCommand(roh)
  const text=roh.trim(),q=text.toLowerCase().replace(/[.,!?]+/g,' ').replace(/^(?:hey|hallo|hi)\s+(?:friday|freitag|freidei)\s*/,'').replace(/\s+/g,' ').trim()
  if(!q){if(text)intro();return}
+ if(/^(?:zeig(?:e)?|öffne|mach)? ?(?:mir )?(?:mal )?(?:bitte )?(?:die |das |den )?(?:details|quellen?|fortschritt|ergebnis|mehr(?: dazu)?|einzelheiten|fenster)(?: (?:an|auf|anzeigen|zeigen|öffnen))?$/.test(q)&&F.zeigeDetails())return
+ if(/^(?:schlie(?:ß|ss)e?|mach) (?:bitte )?(?:das |die )?(?:fenster|details|quellen)(?: (?:zu|wieder))?$/.test(q)&&$('#panel').open)return $('#panel').close()
+ F.zeigen=/^(?:zeig|öffne)/.test(q) // ausdrücklich verlangt: dann gleich aufmachen
  if(/^(friday|hallo|hi|hey|demo)$/.test(q))return intro()
  if(/^(?:öffne )?(?:die )?(?:dashboard[- ]?)?einstellungen(?: öffnen)?$/.test(q))return settings()
  if(TEST.test(q)||ANSICHT.test(q)||names.some(x=>q.replace(/^(?:design|zeige|wechsle zu)\s+/,'')===x.toLowerCase()))return alt.doCommand(q)
@@ -589,7 +599,7 @@ const notifyAlt=notify
 notify=function(x){notifyAlt(x);if(F.verbunden&&cfg.events.some(o=>o.txt===x&&o.notified&&Date.now()-new Date(o.at)<60000&&!o.gesagt&&(o.gesagt=true))){reply('Erinnerung: '+x);sende({type:'faellig',text:'Erinnerung: '+x})}}
 
 // Echte Beispiele statt der Demo-Liste
-examples.splice(0,examples.length,'Hey Friday','Kacheln zeigen','Füge die Kachel Notizen hinzu','Guten Morgen','Starte den Gaming-Modus','Routinen bearbeiten','Öffne Discord','Öffne Spotify','Mach den Computer etwas leiser','Sprich leiser','Was sind 15 Prozent von 80?','Wie wird das Wetter am Samstag?','Wie schnell warst du?','Mach das rückgängig','Wenn ich Feierabend sage, schließe Discord','Lautstärke auf 30','Wie hoch ist meine CPU-Auslastung?','Wie wird das Wetter?','Was steht heute noch an?','Erinnere mich morgen um 15 Uhr an meinen Termin','Stelle einen Timer auf 20 Minuten','Wie lange noch?','Notizen erstellen','Notizen vorlesen','Setze Milch auf die Einkaufsliste','Wikipedia-Suche nach Python','Google nach 3D-Drucker','Wie viele Tage sind es noch bis Weihnachten?','Musik abspielen','Schiebe Discord auf meinen zweiten Monitor','Mit Messenger meine ich immer WhatsApp','Merke dir, dass ich Kaffee ohne Zucker trinke','Was weißt du über mich?','Recherchiere, was ein guter 3D-Drucker bis 700 Euro ist','Was läuft gerade?','Spiele Bohemian Rhapsody von Queen','Frag Gemini: Was ist ein Quasar?','Wechsle zu GPT','Codex, erkläre mir dieses Projekt','Lass das Team ein Konzept für eine Rezepte-App erstellen','Lies die Nachrichten','Habe ich neue Mails?','Schreibe eine WhatsApp-Nachricht an Lisa: ich komme später','Erinnere mich jeden Tag um 9 Uhr an die Tabletten','Stelle den Ton auf Kopfhörer','Mach einen Screenshot','Trage einen Termin morgen um 15 Uhr Zahnarzt ein','Verschiebe den Termin Zahnarzt auf Freitag','Gibt es Unwetterwarnungen?','Wie warm ist mein PC?','Was habe ich zuletzt heruntergeladen?','Ruf Lisa an','Zeig meine Kontakte','Schick mir die Einkaufsliste aufs Handy','Copilot, erkläre mir dieses Projekt','Welche MCP-Server sind verbunden?','Erstelle eine Sicherung','Erzähl mir einen Witz','Fahre meinen Computer in 30 Minuten herunter','Brich das Herunterfahren ab','Orbit','Kino','Zentrale','Gute Nacht','Pearl Infinity')
+examples.splice(0,examples.length,'Hey Friday','Kacheln zeigen','Füge die Kachel Notizen hinzu','Guten Morgen','Starte den Gaming-Modus','Routinen bearbeiten','Öffne Discord','Öffne Spotify','Mach den Computer etwas leiser','Sprich leiser','Was sind 15 Prozent von 80?','Wie wird das Wetter am Samstag?','Wie schnell warst du?','Zeig die Details','Mach das rückgängig','Wenn ich Feierabend sage, schließe Discord','Lautstärke auf 30','Wie hoch ist meine CPU-Auslastung?','Wie wird das Wetter?','Was steht heute noch an?','Erinnere mich morgen um 15 Uhr an meinen Termin','Stelle einen Timer auf 20 Minuten','Wie lange noch?','Notizen erstellen','Notizen vorlesen','Setze Milch auf die Einkaufsliste','Wikipedia-Suche nach Python','Google nach 3D-Drucker','Wie viele Tage sind es noch bis Weihnachten?','Musik abspielen','Schiebe Discord auf meinen zweiten Monitor','Mit Messenger meine ich immer WhatsApp','Merke dir, dass ich Kaffee ohne Zucker trinke','Was weißt du über mich?','Recherchiere, was ein guter 3D-Drucker bis 700 Euro ist','Was läuft gerade?','Spiele Bohemian Rhapsody von Queen','Frag Gemini: Was ist ein Quasar?','Wechsle zu GPT','Codex, erkläre mir dieses Projekt','Lass das Team ein Konzept für eine Rezepte-App erstellen','Lies die Nachrichten','Habe ich neue Mails?','Schreibe eine WhatsApp-Nachricht an Lisa: ich komme später','Erinnere mich jeden Tag um 9 Uhr an die Tabletten','Stelle den Ton auf Kopfhörer','Mach einen Screenshot','Trage einen Termin morgen um 15 Uhr Zahnarzt ein','Verschiebe den Termin Zahnarzt auf Freitag','Gibt es Unwetterwarnungen?','Wie warm ist mein PC?','Was habe ich zuletzt heruntergeladen?','Ruf Lisa an','Zeig meine Kontakte','Schick mir die Einkaufsliste aufs Handy','Copilot, erkläre mir dieses Projekt','Welche MCP-Server sind verbunden?','Erstelle eine Sicherung','Erzähl mir einen Witz','Fahre meinen Computer in 30 Minuten herunter','Brich das Herunterfahren ab','Orbit','Kino','Zentrale','Gute Nacht','Pearl Infinity')
 on('#help',()=>panel('Befehle','<p class=dim>Anklicken, tippen oder sprechen. Beim Sprechen genügt „Hey Friday“ davor, wenn das Aktivierungswort eingeschaltet ist.</p><br>'+examples.map((x,i)=>'<button class=glass style="margin:.25em" data-b='+i+'>'+esc(x)+'</button>').join('')+'<p class=dim>Unterbrechen: „Stopp“, Escape oder Strg+Umschalt+F12 für den Not-Aus. Sprechen ohne Aktivierungswort: Strg+Umschalt+Leertaste.</p>')||all('#content [data-b]').forEach(b=>b.onclick=()=>{$('#panel').close();command(examples[+b.dataset.b])}))
 
 // ------------------------------------------------------------ Einstellungen: links die Bereiche, rechts der Inhalt

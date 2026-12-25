@@ -60,7 +60,7 @@ class DenkBefehle:
 
     # --- Wie schnell war ich? -----------------------------------------
     @befehl(r"(?:warum|wieso|weshalb) (?:bist du|antwortest du|dauert (?:das|es|deine antwort)) (?:immer |heute |gerade |denn |bei dir )*(?:so )?(?:langsam|lange?)", r"wie schnell (?:warst|bist|antwortest) du",
-            r"(?:zeig(?:e)? (?:mir )?)?(?:deine )?antwortzeiten?", vorrang=True)
+            r"(?:zeig(?:e)? (?:mir )?)?(?:deine |die )?antwortzeiten?", vorrang=True)
     async def antwortzeit(self, m):
         if not self.tempo:
             return Antwort("Ich habe seit dem Start noch keine Antwort gemessen. Frag mich etwas und danach noch einmal.")
