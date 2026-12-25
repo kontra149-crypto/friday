@@ -104,7 +104,7 @@ if(desk?.ziehen){
 document.head.insertAdjacentHTML('beforeend',`<style>#stage[data-antwort=lang] #greet{display:none}#stage[data-antwort=lang] #identity{width:min(780px,44%);bottom:15%;pointer-events:none;background:none!important}
 #stage[data-antwort=lang]:not([data-mode="4"]) #identity{padding:0}
 #stage[data-antwort=lang] #answer{pointer-events:auto;max-height:min(25vh,250px);overflow:auto;overscroll-behavior:contain;margin:.5em 0 0;padding:.9em 1.2em;text-align:left;line-height:1.55;font-size:clamp(15px,1.06vw,20px);white-space:pre-line;overflow-wrap:anywhere;background:#0a1328e0;border:1px solid #e8f4ff26;border-radius:16px;box-shadow:0 10px 36px #04081866;text-shadow:none;user-select:text;cursor:auto;scrollbar-width:thin;scrollbar-color:#ffffff50 transparent;color:#dfe8f7;font-weight:400!important}
-#answer span{transition:color .25s}#answer .jetzt{color:#fff;font-weight:600}#answer .rest{color:#aebcd3}
+#answer span{transition:color .35s}#answer:has(.jetzt){color:#c3cfe2}#answer .jetzt{color:#fff}
 #antwortTasten{display:none;gap:.5em;justify-content:center;margin-top:.6em;pointer-events:auto}#stage[data-antwort=lang] #antwortTasten{display:flex}#antwortTasten button{border:1px solid #ffffff2b;background:#0e1a33d9;padding:.42em .95em;font-size:.86em;text-shadow:none}
 #stage[data-mode="2"][data-antwort=lang] #identity{display:block!important;opacity:1!important}#stage[data-mode="4"][data-antwort=lang] #identity{bottom:28%;width:min(560px,38%)}#stage[data-mode="4"][data-antwort=lang] #answer{max-height:46vh}
 body.mini #stage[data-antwort=lang] #identity{width:92%;bottom:4%}body.mini #stage[data-antwort=lang] #answer{max-height:40vh;font-size:14px;padding:.7em .9em}
@@ -112,10 +112,14 @@ body.mini #stage[data-antwort=lang] #identity{width:92%;bottom:4%}body.mini #sta
 @media(max-width:900px){#stage[data-antwort=lang] #identity{width:94%}#stage[data-antwort=lang] #answer{max-height:120px}}</style>`)
 $('#identity').insertAdjacentHTML('beforeend','<div id=antwortTasten><button type=button onclick="fridayLive.verlauf()">Groß anzeigen</button><button type=button onclick="fridayLive.antwortZu()">Schließen</button></div>')
 F.antworten=[];const buchstaben=t=>String(t).toLowerCase().replace(/[^a-zäöüß0-9]/g,'')
+/** Sätze für die Anzeige, getrennt wie beim Vorlesen: „25. Dezember“, „z. B.“ und „Dr. Meier“ bleiben zusammen */
+function satzTeile(t){
+ const aus=[];for(const x of t.match(/[^.!?…\n]*(?:[.!?…]+(?=["“»)\s]|$)["“»)]*|\n+|$|[.!?…]+)\s*/g).filter(Boolean)){const v=aus.at(-1);if(v&&!v.includes('\n')&&/(?:^|[^\wäöüß])(?:\d{1,2}|[a-zäöü]|ca|bzw|dr|nr|st|mio|mrd|ggf|evtl|inkl|vgl)\.\s*$/i.test(v))aus[aus.length-1]+=x;else aus.push(x)}return aus
+}
 function zeige(t){
  t=String(t??'');const a=$('#answer'),lang=t.length>105||t.includes('\n');F.satzNr=-1;F.selbstGerollt=false;F.textSeit=Date.now()
  if(t.length>1&&!t.startsWith('„')&&F.antworten.at(-1)?.text!==t){const l=F.antworten.at(-1);if(l&&t.startsWith(l.text)&&Date.now()-l.zeit<60000)l.text=t;else F.antworten.push({text:t,zeit:Date.now()});if(F.antworten.length>30)F.antworten.shift()} // Text, der nach und nach kommt, bleibt ein Eintrag
- if(lang){const s=t.match(/[^.!?…\n]*(?:[.!?…]+(?=["“»)\s]|$)["“»)]*|\n+|$|[.!?…]+)\s*/g).filter(Boolean),y=a.scrollTop,gleich=st.dataset.antwort==='lang'&&t.startsWith(a.textContent.slice(0,40));a.replaceChildren(...s.map(x=>{const e=document.createElement('span');e.textContent=x;return e}));a.scrollTop=gleich?y:0;st.dataset.antwort='lang';if(F.aktuellerSatz&&buchstaben(t).includes(buchstaben(F.aktuellerSatz).slice(0,14)))mitlesen(F.aktuellerSatz)}
+ if(lang){const s=satzTeile(t),y=a.scrollTop,gleich=st.dataset.antwort==='lang'&&t.startsWith(a.textContent.slice(0,40));a.replaceChildren(...s.map(x=>{const e=document.createElement('span');e.textContent=x;return e}));a.scrollTop=gleich?y:0;st.dataset.antwort='lang';if(F.aktuellerSatz&&buchstaben(t).includes(buchstaben(F.aktuellerSatz).slice(0,14)))mitlesen(F.aktuellerSatz)}
  else{a.textContent=t;delete st.dataset.antwort}
  if([2,3].includes(cfg.mode)&&!mini&&!lang)notify(t)
 }

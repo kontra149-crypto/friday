@@ -253,3 +253,10 @@ def test_browser_fehlt_oder_ist_egal(frag, sys_):
     sys_.aktionen.clear()
     frag("Öffne You Tube")
     assert sys_.aktionen == [("url", "https://www.youtube.com")]
+
+
+def test_saetze_trennen_nicht_im_datum():
+    from friday.sprache_de import saetze
+    assert saetze("Regen am Freitag, dem 25. Dezember. Danach mild.") == ["Regen am Freitag, dem 25. Dezember.", "Danach mild."]
+    assert saetze("Ruf Dr. Meier an. Er wohnt in St. Gallen. Nr. 5 ist frei.") == ["Ruf Dr. Meier an.", "Er wohnt in St. Gallen.", "Nr. 5 ist frei."]
+    assert saetze("Es waren 3 Mio. Euro. Das ist viel.") == ["Es waren 3 Mio. Euro.", "Das ist viel."]

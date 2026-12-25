@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.4.17 – 25.12.2026
+
+- Mitlesen: Der gesprochene Satz ist nur noch heller, nicht mehr dicker. Der Text springt dadurch nicht mehr um
+- Behoben: Bei „25. Dezember“ oder „Dr. Meier“ endete die Hervorhebung mitten im Satz
+
 ## 0.4.16 – 25.12.2026
 
 - Behoben: Kacheln überdecken sich nicht mehr. Wer auf einem alten festen Platz im Weg liegt, reiht sich ein, der Platz bleibt gespeichert

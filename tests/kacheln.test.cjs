@@ -48,3 +48,10 @@ test('Feste Plätze: Überdeckung wird erkannt, Berühren zählt nicht, Höhe fo
 test('Hauptprozess: jede Schnittstelle genau einmal angemeldet und in der Vorschaltdatei bekannt',()=>{
  const l=['main.cjs','voice.cjs','update.cjs'].flatMap(f=>[...lies(f).matchAll(/ipcMain\.handle\('(\w+)'/g)].map(m=>m[1]));eq.deepEqual(l.filter((x,i)=>l.indexOf(x)!==i),[]);const p=lies('preload.cjs');for(const x of l)eq.ok(p.includes("'"+x+"'"),x)
 })
+test('Mitlesen: Datum und Abkürzungen teilen keinen Satz, nichts geht verloren, die Schrift wird nicht dicker',()=>{
+ const b=lies('app/friday-bridge.js').replace(/\r/g,''),i=b.indexOf('function satzTeile'),f=vm.runInNewContext('('+b.slice(i,b.indexOf('\n}',i)+2)+')'),j=x=>JSON.parse(JSON.stringify(x))
+ const t='Für Musterstadt zeigen die Vorhersagen mildes Wetter, mit Regen am Freitag, dem 25. Dezember. Für Samstag stimmen sie überein. Ob das zutrifft?'
+ eq.deepEqual(j(f(t)),['Für Musterstadt zeigen die Vorhersagen mildes Wetter, mit Regen am Freitag, dem 25. Dezember. ','Für Samstag stimmen sie überein. ','Ob das zutrifft?'])
+ eq.equal(f('Frag z. B. Dr. Meier. Er weiß es.').length,2);eq.equal(f('Es kostet 3.50 Euro. Gut.').length,2);eq.equal(f('Im Jahr 2026. Danach mehr.').length,2)
+ for(const x of [t,'- Eins\n- Zwei am 3. Mai\n\nDrei!','…','Ohne Punkt'])eq.equal(f(x).join(''),x);eq.ok(!/#answer \.jetzt\{[^}]*font-weight/.test(b))
+})

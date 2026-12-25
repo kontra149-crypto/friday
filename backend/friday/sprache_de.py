@@ -133,7 +133,7 @@ def aussprache(text: str) -> str:
 
 def saetze(text: str) -> list[str]:
     """Teilt in sprechbare Sätze. Abkürzungen und Ordnungszahlen bleiben zusammen."""
-    teile = re.split(r"(?<=[.!?…])(?<!\b\d\.)(?<!\b\d\d\.)(?<!\b[A-Za-z]\.)(?<!\bca\.)(?<!\bbzw\.)\s+(?=[A-ZÄÖÜ„\"0-9])",
+    teile = re.split(r"(?<=[.!?…])(?<!\b\d\.)(?<!\b\d\d\.)(?<!\b[A-Za-z]\.)(?<!\bca\.)(?<!\bbzw\.)(?<!\b[DdNn]r\.)(?<!\bSt\.)(?<!\bM[ir][od]\.)(?<!\bggf\.)(?<!\bevtl\.)(?<!\binkl\.)(?<!\bvgl\.)\s+(?=[A-ZÄÖÜ„\"0-9])",
                      text.strip())
     fertig: list[str] = []
     for satz in teile:
