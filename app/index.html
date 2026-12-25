@@ -396,20 +396,20 @@ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 player.ontimeupdate=()=>{if(player.duration){$('#seek').value=1000*player.currentTime/player.duration;$('#duration').textContent=fmt(player.currentTime)+' / '+fmt(player.duration)}}
 $('#seek').oninput=e=>{if(player.duration)player.currentTime=player.duration*e.target.value/1000}
 function layout(){
- all('#stage article').forEach(a=>{const i=+a.id.slice(1);a.style.cssText='';let p=cfg.layout[cfg.mode+'-'+i];a.style.setProperty('--t',cfg.tints[i]||'var(--a)');if(innerWidth>900&&p)Object.assign(a.style,{position:'fixed',left:Math.min(innerWidth-p.w,p.x*innerWidth)+'px',top:Math.max(0,Math.min(innerHeight-p.h,p.y*innerHeight))+'px','--pinned':p.x*innerWidth+'px',width:p.w+'px',height:p.h+'px',maxHeight:'80vh',maxWidth:'90vw'});if(p&&innerWidth>900)a.style.setProperty('--pinned',a.style.left);a.style.resize=edit&&innerWidth>900?'both':'none'});surfaces()
+ all('#stage article').forEach(a=>{const i=+a.id.slice(1);a.style.cssText='';let p=cfg.layout[cfg.mode+'-'+i];a.style.setProperty('--t',cfg.tints[i]||'var(--a)');if(innerWidth>900&&p)Object.assign(a.style,{position:'fixed',left:Math.min(innerWidth-p.w,p.x*innerWidth)+'px',top:Math.max(0,Math.min(innerHeight-p.h,p.y*innerHeight))+'px','--pinned':p.x*innerWidth+'px',width:p.w+'px',height:p.g?p.h+'px':'auto',minHeight:p.g?'':p.h+'px',maxHeight:'80vh',maxWidth:'90vw'});if(p&&innerWidth>900)a.style.setProperty('--pinned',a.style.left);a.style.resize=edit&&innerWidth>900?'both':'none'});surfaces()
 }
 // Ziehen im Bearbeitungsmodus: Am Anfang wird einmal gemessen, danach verschiebt die Grafikkarte nur noch die Kachel. Erst beim Loslassen wird neu angeordnet.
 function rastet(v,liste){return cfg.snap?liste.reduce((p,k)=>Math.abs(v-k)<Math.min(14,Math.abs(v-p)||14)?k:p,v):v}
-function remember(a,b=a.getBoundingClientRect()){cfg.layout[cfg.mode+'-'+a.id.slice(1)]={x:b.x/innerWidth,y:b.y/innerHeight,w:b.width,h:b.height,s:typeof kSeite==='number'?kSeite:0};save()}
+function remember(a,b=a.getBoundingClientRect(),mehr={}){const k=cfg.mode+'-'+a.id.slice(1);cfg.layout[k]={x:b.x/innerWidth,y:b.y/innerHeight,w:b.width,h:b.height,s:typeof kSeite==='number'?kSeite:0,u:[innerWidth,innerHeight],...(cfg.layout[k]?.g?{g:1}:{}),...mehr};save()} // u: in dieser Fenstergröße selbst abgelegt, g: Größe selbst gewählt
 function hebeAn(){
- const {a,b}=drag,alt=typeof merke==='function'?merke():null;remember(a,b);layout();if(!drag.fest){a.style.height='auto';b.height=Math.min(a.offsetHeight+1,innerHeight*.8);a.style.height=b.height+'px'} // aus der engen Spalte gelöst: so hoch wie der Inhalt
+ const {a,b}=drag,alt=typeof merke==='function'?merke():null;remember(a,b);layout();if(!drag.fest){a.style.height='auto';a.style.minHeight='';b.height=Math.min(a.offsetHeight+1,innerHeight*.8);a.style.height=b.height+'px'} // aus der engen Spalte gelöst: so hoch wie der Inhalt
  st.dataset.zieht='1';a.classList.add('zieht')
  const W=b.width,H=b.height,xs=[14,innerWidth/2-W/2,innerWidth-W-14],ys=[14,innerHeight/2-H/2,innerHeight-H-14];for(const m of all('#stage article'))if(m!==a&&!m.hidden){const q=m.getBoundingClientRect();xs.push(q.x,q.right-W,q.right+14,q.x-W-14);ys.push(q.y,q.bottom-H,q.bottom+14,q.y-H-14)}
  Object.assign(drag,{xs,ys,an:true});if(alt){alt.delete(a);gleiteKacheln(alt,false)}
 }
 function griffe(a){a.onpointerdown=e=>{
  if(innerWidth<=900||!edit||e.button||e.target.closest('button,input'))return
- if(!e.target.closest('h3')){const w=a.offsetWidth,h=a.offsetHeight;st.dataset.zieht='groesse';window.addEventListener('pointerup',()=>{delete st.dataset.zieht;if(a.offsetWidth!==w||a.offsetHeight!==h){remember(a);layout()}},{once:true});return}
+ if(!e.target.closest('h3')){const w=a.offsetWidth,h=a.offsetHeight;st.dataset.zieht='groesse';window.addEventListener('pointerup',()=>{delete st.dataset.zieht;if(a.offsetWidth!==w||a.offsetHeight!==h){remember(a,undefined,{g:1});layout()}},{once:true});return}
  const r=a.getBoundingClientRect(),b={x:r.x,y:r.y,width:r.width,height:r.height};drag={a,b,fest:a.style.position==='fixed',sx:e.clientX,sy:e.clientY,X:b.x,Y:b.y};a.setPointerCapture(e.pointerId)}}
 all('#stage article').forEach(griffe)
 window.addEventListener('pointermove',e=>{

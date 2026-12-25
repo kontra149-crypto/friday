@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.4.16 – 25.12.2026
+
+- Behoben: Kacheln überdecken sich nicht mehr. Wer auf einem alten festen Platz im Weg liegt, reiht sich ein, der Platz bleibt gespeichert
+- Behoben: Seiten und Blättern funktionieren auch, wenn Kacheln schon einmal verschoben wurden
+- Behoben: Verschobene Kacheln schneiden ihren Inhalt nicht mehr ab
+- Das Mausrad blättert jetzt überall im Fenster, auch über Friday
+- Ein Klick im Bearbeitungsmodus setzt eine Kachel nicht mehr aus Versehen fest. Neu unter Kacheln: „Aufräumen“
+
 ## 0.4.15 – 25.12.2026
 
 - Neu: Alle 16 Kacheln bewegen sich, gesteuert von deinen echten Daten. Zum Beispiel laufen Timerring, Budgetring und Aufgabenfortschritt mit, neue Mails fliegen als Licht in den Umschlag, Musik zeigt echte Frequenzen

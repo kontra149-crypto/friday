@@ -24,7 +24,7 @@ async function fpsMessung(){
   await teil('Ansicht wechseln',5,n=>mode(n%2?0:1),1250)
  }finally{an=false;leben.bild=bild;$('#toast').textContent='';clearScene();mode(0,false);if(vor===1)ringZeige(sicht);else if(vor!==0)mode(vor,false);messung.laeuft=false}
  if(document.hidden||l.length<4)return notify('Messung abgebrochen, das Fenster war nicht sichtbar.')
- const gl=document.createElement('canvas').getContext('webgl'),e=gl?.getExtension('WEBGL_debug_renderer_info'),karte=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \([^,]*, ?/,'').replace(/ \(0x.*$| Direct3D.*$/,''):'unbekannt',echt=await Promise.resolve(window.friday?.monitor?.()).catch(()=>0),hz=echt||messWerte.takt(alle),ziel=Math.min(cfg.fps,hz)
+ const gl=document.createElement('canvas').getContext('webgl'),e=gl?.getExtension('WEBGL_debug_renderer_info'),karte=e?String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \([^,]*, ?/,'').replace(/ \(0x.*$| Direct3D.*$/,''):'unbekannt',echt=await Promise.resolve(window.friday?.monitor?.()).catch(()=>0),hz=Math.round(echt?.hz??echt)||messWerte.takt(alle),ziel=Math.min(cfg.fps,hz)
  gl?.getExtension('WEBGL_lose_context')?.loseContext();messung.letzte={wann:Date.now(),l,hz,ziel,karte,fenster:innerWidth+' × '+innerHeight,schaerfe:Math.round(devicePixelRatio*100),software:/swiftshader|basic render|llvmpipe/i.test(karte),guete:Math.round(quality*100)};messErgebnis();return messung.letzte
 }
 function messErgebnis(){

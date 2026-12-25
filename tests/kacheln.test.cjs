@@ -40,3 +40,11 @@ test('Seiten: Reihenfolge bleibt, keine Kachel fehlt, nichts läuft über',()=>{
 test('Ziehen misst nur am Anfang und schreibt höchstens einmal je Bild',()=>{
  const s=fs.readFileSync(path.join(__dirname,'..','app/index.html'),'utf8').replace(/\r/g,''),i=s.indexOf("window.addEventListener('pointermove',e=>{\n if(!drag)"),z=s.slice(i,s.indexOf('function lasseLos',i));eq.ok(i>0);eq.ok(!/getBoundingClientRect|offsetWidth|layout\(|style\.left/.test(z));eq.match(z,/if\(!drag\.geplant\)/);eq.match(z,/a\.style\.translate=/)
 })
+test('Feste Plätze: Überdeckung wird erkannt, Berühren zählt nicht, Höhe folgt dem Inhalt',()=>{
+ const i=q.indexOf('const ueberlappt='),f=vm.runInNewContext(q.slice(i+17,q.indexOf('\n',i)).replace(/\r/g,''));const r=(x,y,w=200,h=100)=>({x,y,w,h})
+ eq.equal(f(r(0,0),r(0,60)),true);eq.equal(f(r(0,0),r(0,100)),false);eq.equal(f(r(0,0),r(195,0)),false,'ein paar Pixel sind keine Überdeckung');eq.equal(f(r(0,0),r(150,50)),true);eq.equal(f(r(0,0),r(500,0)),false)
+ eq.match(lies('app/index.html'),/height:p\.g\?p\.h\+'px':'auto'/)
+})
+test('Hauptprozess: jede Schnittstelle genau einmal angemeldet und in der Vorschaltdatei bekannt',()=>{
+ const l=['main.cjs','voice.cjs','update.cjs'].flatMap(f=>[...lies(f).matchAll(/ipcMain\.handle\('(\w+)'/g)].map(m=>m[1]));eq.deepEqual(l.filter((x,i)=>l.indexOf(x)!==i),[]);const p=lies('preload.cjs');for(const x of l)eq.ok(p.includes("'"+x+"'"),x)
+})
