@@ -31,7 +31,7 @@ from .spotify import SpotifyFehler
 from .sprache_de import aussprache, saetze
 from .stimme import Stimme, StimmFehler
 from .system import System, erkenne_system
-from .wissen import Wissen
+from .wissen import Nichts, Wissen
 
 OHNE_GEHIRN = {
     "aus": "Das kann ich noch nicht. Für freie Gespräche schalte im Zahnrad mein Gehirn ein.",
@@ -65,6 +65,23 @@ class Dienste:
                                  telefon=b.telefon, mcp=b.mcp, downloads=b.downloads)
         self.handy.fremd, self.handy.vom_handy = b.fremd, True
         self.begruesst = False
+
+
+def laufwerke() -> list[dict]:
+    import psutil
+
+    aus, da = [], set()
+    for p in psutil.disk_partitions():
+        if not p.fstype or "cdrom" in p.opts:
+            continue
+        try:
+            u = psutil.disk_usage(p.mountpoint)
+        except OSError:
+            continue
+        if u.total >= 2**30 and p.device not in da:
+            da.add(p.device)
+            aus.append({"name": p.mountpoint.rstrip("\\/") or "/", "frei": round(u.free / 2**30), "voll": round(100 - 100 * u.free / u.total)})
+    return aus[:8]
 
 
 class Assistent(Begleiter):
@@ -223,8 +240,53 @@ class Assistent(Begleiter):
             await self.team._zeige()
         elif art == "protokoll":
             await self.sende({"type": "protokoll", "liste": self.d.db.protokoll()})
+        elif art == "kachel":
+            self._nebenher(self._kachel(str(n.get("was")), n))
         elif await self._begleiter_nachricht(str(art), n):
             pass
+
+    async def _kachel(self, was: str, n: dict) -> None:
+        """Daten für eine Kachel im Dashboard. Still: keine Sprache, keine KI, keine Kosten."""
+        db = self.d.db
+        try:
+            if was == "notizen":
+                if str(n.get("neu") or "").strip():
+                    db.notiz_neu(str(n["neu"]).strip()[:1000])
+                if n.get("weg"):                 # Klick auf das X neben genau dieser Notiz ist die Bestätigung
+                    db.notiz_weg(int(n["weg"]))
+                daten: object = [{"id": x["id"], "text": x["text"][:300]} for x in db.notizen()[:8]]
+            elif was == "timer":
+                if n.get("neu"):
+                    minuten = max(1, min(1440, int(n["neu"])))
+                    db.timer_neu("1 Minute" if minuten == 1 else f"{minuten} Minuten", time.time() + 60 * minuten)
+                if n.get("weg"):
+                    db.timer_weg(int(n["weg"]))
+                daten = [{"id": i, "name": name, "faellig": f} for i, name, f in db.timer()[:8]]
+            elif was == "routinen":
+                daten = [{"id": r["id"], "name": r["name"]} for r in self.d.routinen.alle()[:12]]
+            elif was == "laufwerke":
+                daten = await asyncio.to_thread(laufwerke)
+            elif was == "nachrichten":
+                if self.e.ki_modus == "offline":
+                    daten = {"fehler": "Im Offline-Modus gibt es keine Nachrichten."}
+                else:
+                    daten = [{"titel": x["titel"][:200], "url": x["url"]} for x in await self.d.extern.nachrichten(self.e.feeds, 6)]
+            elif was == "mail":
+                if not (self.e.mail_server and self.e.mail_name and await asyncio.to_thread(schluessel.lies, "mail")):
+                    daten = {"fehlt": True}
+                else:
+                    anzahl, liste = await self.d.befehle._mails()
+                    daten = {"anzahl": anzahl, "liste": [{"von": x["von"][:60], "betreff": x["betreff"][:120]} for x in liste[:3]]}
+            else:
+                return
+        except Nichts as f:
+            daten = {"fehler": str(f)}
+        except (TypeError, ValueError):
+            return
+        except Exception as f:
+            self.d.db.protokolliere("fehler:kachel", 1, f"{was}: {type(f).__name__}")
+            daten = {"fehler": "Gerade nicht erreichbar."}
+        await self.sende({"type": "kachel", "was": was, "daten": daten})
 
     async def _einstellung(self, werte: dict) -> None:
         try:

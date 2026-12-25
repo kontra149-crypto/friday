@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-273 automatische Tests (238 Backend, 35 Stimme, Mund, Symbol und Temperaturen), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+282 automatische Tests (239 Backend, 43 Stimme, Mund, Symbol, Temperaturen, Kacheln und Orbit), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen
@@ -37,6 +37,7 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Stopp“ sagen, während Friday spricht, über Lautsprecher und Kopfhörer
 - [ ] „Hey Friday“ einschalten, Friday beenden und neu starten: Es ist noch an
 - [ ] Zahnrad → Konten und Geräte → Temperaturen → *Einrichten*
+- [ ] Orbit: Kachel ziehen, Mausrad, Klick auf eine hintere Kachel, Kacheln hinzufügen und entfernen
 - [ ] Symbol: Desktop, Startmenü, Taskleiste, Alt+Tab und Infobereich zeigen Fridays Porträt
 - [ ] Alle sieben Designs durchklicken, langsam und schnell
 - [ ] Länger sprechen lassen, Lippen beobachten, dann „Stopp“ sagen

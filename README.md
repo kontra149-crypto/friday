@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.7
+# F.R.I.D.A.Y. 0.4.8
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.7.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.8.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -75,6 +75,13 @@ Telegram kann Chats mit Bots lesen, schick dort nichts Geheimes.
 
 „Ruf Lisa an“ übergibt die Nummer an die Telefon-App, meist **Smartphone-Link** von Windows (Handy dort einmal koppeln). Auf *Anrufen* klickst du selbst.
 Ist dein Handy über Telegram verbunden, kommt die Nummer auch dort an. Kontakte trägst du ein oder lädst sie als .vcf vom Handy.
+
+## Kacheln und Orbit
+
+Unten rechts öffnet der Knopf mit den vier Feldern die **Kacheln**. Ein Klick fügt eine hinzu oder entfernt sie, für *Zentrale* und *Orbit* getrennt. Es gibt 16 Stück. Per Stimme: „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“.
+*Anordnen* schaltet das Bearbeiten ein: In der Zentrale ziehst du Kacheln frei, im Orbit änderst du so die Reihenfolge, das rote X entfernt sie. Mit dem Regler-Symbol oder Escape beendest du es.
+
+Im **Orbit** drehst du die Bahn durch Ziehen an einer Kachel oder mit dem Mausrad. Ein Klick auf eine hintere Kachel oder die Pfeiltasten holen sie nach vorn. Liegt der Mauszeiger auf einer Kachel, bleibt alles stehen.
 
 ## Temperaturen
 

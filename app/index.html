@@ -4,7 +4,6 @@
 canvas{position:absolute;inset:0;pointer-events:none;z-index:2;width:100%;height:100%}
 aside{position:absolute;top:15%;bottom:16%;width:23%;display:flex;flex-direction:column;justify-content:center;gap:1.45vh;z-index:4;pointer-events:none}#left{left:3.35%}#right{right:3.35%}article{padding:clamp(12px,1.35vw,30px);pointer-events:auto;position:relative;transition:opacity .3s,box-shadow .3s;min-width:190px;overflow:auto;scrollbar-width:thin;--t:var(--a);border-top-color:color-mix(in srgb,var(--t) 31%,transparent)}article h3{display:flex;align-items:center;gap:.55em;font-size:1.02em;font-weight:550;margin-bottom:.8em;cursor:grab;touch-action:none}article h3 svg,.accent,.metric b{color:var(--t,var(--a))}h3 button{margin-left:auto;padding:.1em;color:#b5c3d6;font-size:.8em}article:hover{box-shadow:0 10px 34px #0003,inset 0 1px #fff3}#clock{font-size:clamp(35px,3.55vw,78px);font-weight:300;letter-spacing:-.05em;line-height:1.12;font-variant-numeric:tabular-nums}.weather{font-size:1.6em}.weather svg{font-size:1.35em;filter:drop-shadow(0 0 9px var(--t))}.line{padding:.48em 0;gap:.65em;font-size:.95em}.line+.line{border-top:1px solid #ffffff12}.line button{padding:.2em;margin-left:auto;font-size:.8em}.line b{font-weight:500;min-width:3.35em;color:var(--t)}.line span,#track{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}input:checked+span{text-decoration:line-through;opacity:.5}.metric{display:grid;grid-template-columns:2.8em 1fr 3em 3.3em;align-items:center;gap:.5em;margin:.92em 0}.metric b{text-align:right;font-size:.95em;font-weight:500}.meter{height:5px;border-radius:9px;background:#ffffff20}.meter i{height:100%;display:block;background:linear-gradient(90deg,color-mix(in srgb,var(--t),#595bc3),var(--t));border-radius:8px;box-shadow:0 0 12px color-mix(in srgb,var(--t) 40%,transparent);transition:width .5s}.art{background:linear-gradient(130deg,var(--t),#4a517b);padding:.8em;border-radius:1em;font-size:1.15em}.center{justify-content:center}.primary{background:var(--a);color:#152136;border-radius:50%;padding:.83em}.primary:hover{color:#102236;background:white}#track{display:block;max-width:13vw}#seek{width:100%;height:4px;margin:1.4em 0 .85em}.apps{display:flex;justify-content:space-between}.apps button{flex-direction:column;font-size:.82em;gap:.4em}.apps svg{font-size:1.38em;color:var(--t)}
 #identity{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);z-index:3;text-align:center;text-shadow:0 2px 18px #021026,0 1px 5px #000;width:42%}#identity h2{font-size:clamp(22px,2.1vw,46px);font-weight:450;letter-spacing:-.035em;margin:.28em 0}#state{display:inline-flex;align-items:center;gap:.7em;text-transform:uppercase;letter-spacing:.19em;font-size:.78em;font-weight:600}#state:before{content:'';background:var(--a);width:.65em;height:.65em;border-radius:100%;box-shadow:0 0 11px var(--a)}#bar{display:flex;align-items:center;gap:.5em;width:39%;position:absolute;left:50%;transform:translateX(-50%);padding:.52em .8em;border-radius:4em}#bar input{background:none;border:0;outline:none;flex:1}#bar input::placeholder{color:#ccd7e4}#themes{gap:.42em}.thumb{width:2.55em;height:2.55em;border-radius:100%;background-size:310% 310%;border:2px solid #fff3}.thumb.active{outline:2px solid var(--a);outline-offset:2px}.thumb:hover{transform:translateY(-4px)}.thumb.active,.thumb:hover{background-image:var(--sheet);background-size:310% 310%;background-position:var(--pos)}
-#stage[data-mode="1"] aside{width:19%;gap:2.4vh}#stage[data-mode="1"] article{border-radius:2.4em;padding:1.1em 1.5em}#stage[data-mode="1"] #left article:not(:nth-child(2)){left:6vw}#stage[data-mode="1"] #right article:not(:nth-child(2)){right:6vw}
 #stage[data-mode="2"] aside,#stage[data-mode="3"] aside,#stage[data-mode="4"] aside{display:none}#stage[data-mode="2"] #identity{display:none}#stage[data-mode="4"] #avatar{left:29%;height:106%}#stage[data-mode="4"] #identity{left:72%;bottom:43%;text-align:left}#stage[data-mode="4"] h2{font-size:3vw}#stage[data-mode="3"] #avatar{height:62%;top:45%;pointer-events:auto;cursor:move}#stage[data-mode="3"] #identity{bottom:19%}
 dialog{background:#101b30f7;color:white;padding:1.55em;width:min(460px,94vw);max-height:85dvh}dialog::backdrop{background:#0005;backdrop-filter:blur(5px)}dialog .spread{margin-bottom:1em}dialog h2{font-size:1.35em}dialog label{margin:.8em 0;display:flex;justify-content:space-between;align-items:center}dialog form{display:grid;gap:.7em;margin:1em 0}dialog select{max-width:58%}dialog a{color:var(--a)}.cta{background:var(--a);color:#132535;font-weight:600}.cta:hover{background:white;color:#101525}#toast{position:absolute;z-index:18;top:11%;left:50%;transform:translateX(-50%);padding:.8em 1.3em;background:#091325ef;max-width:70%;border-radius:1em}#toast:empty{display:none}article.flash{animation:flash 1.8s}@keyframes flash{30%{box-shadow:0 0 50px var(--t);transform:scale(1.05)}}.night{filter:brightness(.34)}.mini header,.mini footer,.mini #identity{display:none}.mini #avatar{height:100%!important;top:50%!important;-webkit-app-region:drag}.mini #stage{border-radius:32px}.mini{background:transparent}#back{display:none}.mini #back{display:block;position:absolute;top:8px;right:8px;z-index:25;-webkit-app-region:no-drag}
 @media(max-height:740px) and (min-width:901px){article{padding:.8em 1.15em}article h3{margin-bottom:.4em}.metric{margin:.6em 0}.line{padding:.26em 0}aside{top:12%;bottom:14%}}
@@ -110,10 +109,6 @@ dialog{background:#101b30f7;color:white;padding:1.55em;width:min(460px,94vw);max
 @media(max-width:900px){#focusKey span{display:none}#stage #focusKey{padding:.5em}#stage[data-focus="1"] aside{scale:1;opacity:.85}#stage header{gap:.2em}#stage[data-mode="4"] #identity{top:435px}}
 @media(max-width:450px){#stage header .icon{width:2.26em;height:2.26em}#stage header{gap:0}#stage .mark{width:1.9em;height:1.9em}}
 #wakeBadge[hidden]{display:none}#wakeBadge{position:absolute;bottom:110%;right:0;background:#192234;color:#ffddac;font-size:.81em}#mic.armed{outline:2px solid #ffc680}#stage[data-mood=sleep] #avatar{filter:brightness(.7)}#stage #avatar{transition:transform .75s,scale .75s,filter .75s,top .75s,left .75s,height .75s}
-#stage[data-mode="1"] aside article:not(:nth-child(2)){max-height:30vh}
-#stage[data-mode="1"] article[style*="fixed"]{right:auto!important}
-@media(min-width:901px){#stage[data-mode="1"] #left article[style*="fixed"]{left:var(--pinned)!important}}
-@media(max-width:900px){#stage[data-mode="1"] aside article:not(:nth-child(2)){max-height:none}}
 
 /* Wechsel zwischen den Designs */
 .grund{position:absolute;inset:0;z-index:-2;will-change:opacity;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--a) 25%,var(--base)),transparent 68%),linear-gradient(135deg,var(--base),var(--ink) 70%),var(--ink)}
@@ -216,13 +211,13 @@ function faceUpdate(dt,t){
 }
 function snap(a,x,y){a.style.setProperty("--pinned",x+"px");
  const b=a.getBoundingClientRect(),xs=[14,innerWidth/2-b.width/2,innerWidth-b.width-14],ys=[14,innerHeight/2-b.height/2,innerHeight-b.height-14]
- for(let m of all('article'))if(m!==a){let q=m.getBoundingClientRect();xs.push(q.x,q.right-b.width,q.right+14,q.x-b.width-14);ys.push(q.y,q.bottom-b.height,q.bottom+14,q.y-b.height-14)}
+ for(let m of all('#stage article'))if(m!==a&&!m.hidden){let q=m.getBoundingClientRect();xs.push(q.x,q.right-b.width,q.right+14,q.x-b.width-14);ys.push(q.y,q.bottom-b.height,q.bottom+14,q.y-b.height-14)}
  const near=(v,list)=>cfg.snap?list.reduce((p,k)=>Math.abs(v-k)<Math.min(14,Math.abs(v-p)||14)?k:p,v):v
  let X=near(x,xs),Y=near(y,ys);a.classList.toggle('gridmark',X!==x||Y!==y);a.style.left=Math.max(0,Math.min(innerWidth-b.width,X))+'px';a.style.top=Math.max(0,Math.min(innerHeight-b.height,Y))+'px';a.style.setProperty('--pinned',a.style.left)
 }
-function surfaces(){all('article').forEach((a,i)=>{for(let [k,unit] of [['opacity',''],['blur','px']]){let n=cfg.surface[i]?.[k];if(n==null)a.style.removeProperty('--'+k);else a.style.setProperty('--'+k,(k==='opacity'?n/100:n)+unit)}})}
+function surfaces(){all('#stage article').forEach(a=>{const i=+a.id.slice(1);for(let [k,unit] of [['opacity',''],['blur','px']]){let n=cfg.surface[i]?.[k];if(n==null)a.style.removeProperty('--'+k);else a.style.setProperty('--'+k,(k==='opacity'?n/100:n)+unit)}})}
 function tune(i,k,n){(cfg.surface[i]??={})[k]=+n;surfaces();save()}
-function widgetsUI(){if(cfg.mode>1)mode(0);panel('Fenster anpassen','<p class=dim>Im Bearbeitungsmodus am Titel ziehen und rechts unten skalieren.</p>'+widgets.map((w,i)=>'<details><summary>'+w+'</summary><label>Akzent<input type=color value="'+(cfg.tints[i]||colors[cfg.theme])+'" oninput="cfg.tints['+i+']=this.value;layout();save()"></label>'+[['opacity','Deckkraft',98,cfg.glass],['blur','Glasunschärfe',40,cfg.fog]].map(([k,name,max,def])=>'<label>'+name+'<input type=range min=0 max='+max+' value='+(cfg.surface[i]?.[k]??def)+' oninput="tune('+i+',\''+k+'\',this.value)"></label>').join('')+'</details>').join('')+'<label>Magnetisch einrasten<input type=checkbox '+(cfg.snap?'checked':'')+' onchange="cfg.snap=this.checked;save()"></label><button class=cta onclick="toggleEdit()">Layout bearbeiten</button> <button onclick="cfg.layout={};cfg.tints={};cfg.surface={};layout();save();$(\'#panel\').close()">Zurücksetzen</button>')}
+function widgetsUI(){if(cfg.mode>1)mode(0);panel('Fenster anpassen','<button onclick="kachelFenster()">Kacheln hinzufügen oder entfernen</button><p class=dim>'+(cfg.mode===1?'Im Bearbeitungsmodus ändert Ziehen die Reihenfolge.':'Im Bearbeitungsmodus am Titel ziehen und rechts unten skalieren.')+'</p>'+widgets.map((w,i)=>!kachelListe().includes(i)?'':'<details><summary>'+w+'</summary><label>Akzent<input type=color value="'+(cfg.tints[i]||colors[cfg.theme])+'" oninput="cfg.tints['+i+']=this.value;layout();save()"></label>'+[['opacity','Deckkraft',98,cfg.glass],['blur','Glasunschärfe',40,cfg.fog]].map(([k,name,max,def])=>'<label>'+name+'<input type=range min=0 max='+max+' value='+(cfg.surface[i]?.[k]??def)+' oninput="tune('+i+',\''+k+'\',this.value)"></label>').join('')+'</details>').join('')+'<label>Magnetisch einrasten<input type=checkbox '+(cfg.snap?'checked':'')+' onchange="cfg.snap=this.checked;save()"></label><button class=cta onclick="toggleEdit()">Layout bearbeiten</button> <button onclick="cfg.layout={};cfg.tints={};cfg.surface={};layout();save();$(\'#panel\').close()">Zurücksetzen</button>')}
 function controls(){return (desk?.voice?'<button class=cta onclick="voicePanel()">ElevenLabs · Stimme</button>':'')+'<div class=states><button onclick="$(\'#panel\').close();intro()">Hey Friday</button><button onclick="stateMenu()">Mimik testen</button></div><details><summary>Aktivierung · Hey Friday</summary><p class=dim>Das Mikrofon bleibt nach dem Einschalten aktiv, bis du es ausschaltest oder die Sitzung endet. Sage „Hey Friday“ und dann innerhalb von 7 Sekunden deinen Befehl. '+(desk?'Lokale Windows-Spracherkennung.':'Der Browser kann laufend Sprache an einen Online-Dienst übertragen und die Sitzung selbst beenden.')+'</p><button class=cta id=wakeToggle onclick="wakeToggle()">'+(wakeOn?'Mikrofon ausschalten':'Aktivierungswort einschalten')+'</button></details><details><summary>Animation und Leistung</summary>'+[['immersive','Immersive Mode'],['eco','Nach 45 s auf 24 FPS reduzieren'],['track','Augen und Kopf folgen der Maus']].map(([k,n])=>'<label>'+n+'<input type=checkbox '+(cfg[k]?'checked':'')+' onchange="cfg.'+k+'=this.checked;save()"></label>').join('')+'<label>Effektebene<select onchange="cfg.renderSize=+this.value;dirty=true;save()">'+[[0,'Automatisch'],[2560,'WQHD'],[3840,'4K']].map(([k,n])=>'<option value='+k+' '+(cfg.renderSize===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label><small>Die Breite der Effektfläche passt sich an. Nur im 16∶9-Fenster ergibt sich das exakte Seitenverhältnis. Auf kleinen Geräten automatisch wählen.</small></details>'}
 function stateMenu(){panel('Mimik testen','<div class=states>'+Object.entries(states).map(([k,n])=>'<button onclick="$(\'#panel\').close();previewState(\''+k+'\')">'+n+'</button>').join('')+'</div><p>Die Sprechbewegung ist eine stumme Vorschau. Escape oder ein Klick weckt Friday.</p>')}
 function doCommand(input){
@@ -289,6 +284,7 @@ function messageRay(x,y,r,cx,cy,orbits){
  for(let i=0;i<33;i++){let p=1-boost-i*.004;if(p<0)break;let [X,Y]=at(p);ctx.beginPath();ctx.fillStyle='rgba('+rgb+','+(1-i/33)+')';ctx.arc(X,Y,4*(1-i/35),0,tau);ctx.fill()}
 }
 
+const orbit={an:false,mix:0,m:null} // füllt kacheln.js
 let rgb,transit=0,edit=false,drag=null,mini=false,boost=0,lightTarget=null
 // ---- Wechsel zwischen den Designs: eine Welle aus Licht verwandelt Figur, Hintergrund, Farben und Sterne gemeinsam
 const wandel={von:cfg.theme,nach:cfg.theme,q:1,p:1,dauer:1.25,aktiv:false,folgt:null,bereit:()=>false,lade:()=>{},takt:0}
@@ -354,9 +350,9 @@ function theme(i){
   else starteWechsel(i)}
  save()
 }
-function mode(i,clicked=true){if(i===3&&wakeOn)wakeStop();cfg.mode=i;st.dataset.mode=i;all('nav button').forEach((e,n)=>e.classList.toggle('active',n===i));const wo=clicked&&!mini&&!(i===3&&desk)&&[$('#avatar'),$('#identity')].map(e=>[e,e.getBoundingClientRect()]);mini=!!(clicked&&i===3&&desk);document.body.classList.toggle('mini',mini);if(wo)wo.forEach(([e,b])=>gleite(e,b,820));if(desk)desk.mini(mini);if(i!==3)$("#toast").textContent="";if(!desk&&i===3&&clicked)notify('Mini-Vorschau · Im Desktop-Paket als schwebendes Fenster');if(clicked&&i<2)all("article").forEach((a,n)=>a.animate([{opacity:0,transform:"translateX("+(n<3?-28:28)+"px) scale(.96)"},{opacity:1,transform:"translateX(0) scale(1)"}],{duration:420,delay:n%3*54,fill:"backwards",easing:"cubic-bezier(.16,1,.3,1)"}));if(clicked)st.classList.remove('night');layout();save()}
+function mode(i,clicked=true){if(i===3&&wakeOn)wakeStop();cfg.mode=i;st.dataset.mode=i;all('nav button').forEach((e,n)=>e.classList.toggle('active',n===i));const wo=clicked&&!mini&&!(i===3&&desk)&&[$('#avatar'),$('#identity')].map(e=>[e,e.getBoundingClientRect()]);mini=!!(clicked&&i===3&&desk);document.body.classList.toggle('mini',mini);if(wo)wo.forEach(([e,b])=>gleite(e,b,820));if(desk)desk.mini(mini);if(i!==3)$("#toast").textContent="";if(!desk&&i===3&&clicked)notify('Mini-Vorschau · Im Desktop-Paket als schwebendes Fenster');if(clicked)st.classList.remove('night');layout();save()}
 on('#back',()=>mode(0));on('#screen',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Vollbild ist hier gesperrt.')}})
-function settings(){panel('Darstellung','<div id=resolution></div>'+controls()+'<label>Animation pausieren<input type=checkbox '+(cfg.still?'checked':'')+' onchange="cfg.still=this.checked;optics();save()"></label>'+['fx:Effektintensität:0:100','fog:Glasunschärfe:0:38','scale:Avatargröße:65:135','x:Horizontal:-350:350','y:Vertikal:-180:180','glass:Deckkraft:10:98','light:Reflexionen:0:100','depth:Raumtiefe:0:100','density:Lichtpartikel:0:360','speed:Tempo:20:180'].map(z=>{let [k,t,a,b]=z.split(':');return '<label>'+t+' <output>'+cfg[k]+'</output><input type=range min='+a+' max='+b+' value='+cfg[k]+' oninput="cfg.'+k+'=+this.value;this.previousElementSibling.value=this.value;apply()"></label>'}).join('')+'<label>FPS-Ziel<select onchange="cfg.fps=+this.value;apply()">'+[30,60,90,120].map(n=>'<option '+(cfg.fps===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Gemessen <b id=actual>…</b></label><label><span>Hintergrund</span><select onchange="theme(+this.value)">'+names.map((n,i)=>'<option value='+i+' '+(i===cfg.theme?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div id=mon></div><button onclick="customize()">Fenster bearbeiten</button><button onclick="resetDesign()">Design zurücksetzen</button><p class=dim>Die Bildrate hängt von Display, GPU und Fenstergröße ab. Escape schließt Dialoge.</p>');if(desk)desk.screens().then(items=>{if($('#mon'))$('#mon').innerHTML='<label>Monitor<select onchange="desk.move(+this.value)"><option disabled selected>Wählen</option>'+items.map((s,i)=>'<option value='+i+'>'+esc(s)+'</option>').join('')+'</select></label>'})}
+function settings(){panel('Darstellung','<div id=resolution></div>'+controls()+'<label>Animation pausieren<input type=checkbox '+(cfg.still?'checked':'')+' onchange="cfg.still=this.checked;optics();save()"></label>'+['fx:Effektintensität:0:100','fog:Glasunschärfe:0:38','scale:Avatargröße:65:135','x:Horizontal:-350:350','y:Vertikal:-180:180','glass:Deckkraft:10:98','light:Reflexionen:0:100','depth:Raumtiefe:0:100','density:Lichtpartikel:0:360','speed:Tempo:20:180'].map(z=>{let [k,t,a,b]=z.split(':');return '<label>'+t+' <output>'+cfg[k]+'</output><input type=range min='+a+' max='+b+' value='+cfg[k]+' oninput="cfg.'+k+'=+this.value;this.previousElementSibling.value=this.value;apply()"></label>'}).join('')+'<label>FPS-Ziel<select onchange="cfg.fps=+this.value;apply()">'+[30,60,90,120].map(n=>'<option '+(cfg.fps===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Gemessen <b id=actual>…</b></label><label><span>Hintergrund</span><select onchange="theme(+this.value)">'+names.map((n,i)=>'<option value='+i+' '+(i===cfg.theme?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div id=mon></div><button onclick="kachelFenster()">Kacheln</button><button onclick="customize()">Farben und Glas</button><button onclick="resetDesign()">Design zurücksetzen</button><p class=dim>Die Bildrate hängt von Display, GPU und Fenstergröße ab. Escape schließt Dialoge.</p>');if(desk)desk.screens().then(items=>{if($('#mon'))$('#mon').innerHTML='<label>Monitor<select onchange="desk.move(+this.value)"><option disabled selected>Wählen</option>'+items.map((s,i)=>'<option value='+i+'>'+esc(s)+'</option>').join('')+'</select></label>'})}
 on('#settings',()=>{settings();infoHD()})
 function apply(){window.redrawSky?.();v('fog',(cfg.fog??18)+'px');st.dataset.still=!!cfg.still;v('scale',cfg.scale/100);v('dx',cfg.x+'px');v('dy',cfg.y+'px');v('glass',cfg.glass/100);v('light',cfg.light/100);v('speed',700/cfg.speed+'s');save()}
 function resetDesign(){for(let k of Object.keys(defaults))if(!['tasks','events','city'].includes(k))cfg[k]=structuredClone(defaults[k]);cfg.layout={};cfg.surface={};cfg.tints={};apply();theme(5);mode(0);$('#panel').close()}
@@ -399,16 +395,17 @@ const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 player.ontimeupdate=()=>{if(player.duration){$('#seek').value=1000*player.currentTime/player.duration;$('#duration').textContent=fmt(player.currentTime)+' / '+fmt(player.duration)}}
 $('#seek').oninput=e=>{if(player.duration)player.currentTime=player.duration*e.target.value/1000}
 function layout(){
- all('article').forEach((a,i)=>{a.style.cssText='';let p=cfg.layout[cfg.mode+'-'+i];a.style.setProperty('--t',cfg.tints[i]||'var(--a)');if(innerWidth>900&&p)Object.assign(a.style,{position:'fixed',left:Math.min(innerWidth-p.w,p.x*innerWidth)+'px',top:Math.max(0,Math.min(innerHeight-p.h,p.y*innerHeight))+'px','--pinned':p.x*innerWidth+'px',width:p.w+'px',height:p.h+'px',maxHeight:'80vh',maxWidth:'90vw'});if(p&&innerWidth>900)a.style.setProperty('--pinned',a.style.left);a.style.resize=edit&&innerWidth>900?'both':'none'});surfaces()
+ all('#stage article').forEach(a=>{const i=+a.id.slice(1);a.style.cssText='';let p=cfg.mode===1?null:cfg.layout[cfg.mode+'-'+i];a.style.setProperty('--t',cfg.tints[i]||'var(--a)');if(innerWidth>900&&p)Object.assign(a.style,{position:'fixed',left:Math.min(innerWidth-p.w,p.x*innerWidth)+'px',top:Math.max(0,Math.min(innerHeight-p.h,p.y*innerHeight))+'px','--pinned':p.x*innerWidth+'px',width:p.w+'px',height:p.h+'px',maxHeight:'80vh',maxWidth:'90vw'});if(p&&innerWidth>900)a.style.setProperty('--pinned',a.style.left);a.style.resize=edit&&cfg.mode!==1&&innerWidth>900?'both':'none'});surfaces()
 }
 function remember(a){let b=a.getBoundingClientRect();cfg.layout[cfg.mode+'-'+a.id.slice(1)]={x:b.x/innerWidth,y:b.y/innerHeight,w:b.width,h:b.height};save()}
-all('article').forEach(a=>{a.onpointerdown=e=>{if(innerWidth<=900||!edit)return;if(e.target.closest('button,input'))return;if(!e.target.closest('h3')){a.addEventListener('pointerup',()=>remember(a),{once:true});return}let b=a.getBoundingClientRect();drag={a,x:e.clientX-b.x,y:e.clientY-b.y};remember(a);layout();a.setPointerCapture(e.pointerId)}})
+function griffe(a){a.onpointerdown=e=>{if(innerWidth<=900||!edit||cfg.mode===1)return;if(e.target.closest('button,input'))return;if(!e.target.closest('h3')){a.addEventListener('pointerup',()=>remember(a),{once:true});return}let b=a.getBoundingClientRect();drag={a,x:e.clientX-b.x,y:e.clientY-b.y};remember(a);layout();a.setPointerCapture(e.pointerId)}}
+all('#stage article').forEach(griffe)
 window.addEventListener('pointermove',e=>{if(!drag)return;let {a,x,y}=drag;snap(a,e.clientX-x,e.clientY-y)})
 window.addEventListener('pointerup',()=>{if(drag){drag.a.classList.remove('gridmark');remember(drag.a);drag=null}})
 function customize(){widgetsUI()}
 function toggleEdit(){edit=!edit;$('#panel').close();$('#edit').classList.toggle('active',edit);layout();notify(edit?'Fenstertitel ziehen · Mit Regler-Symbol abschließen':'Layout gespeichert')}
 on('#edit',()=>edit?toggleEdit():customize())
-function pulse(i){if(cfg.mode>1)mode(0);let a=$('#w'+i);a.classList.remove('flash');void a.offsetWidth;setTimeout(()=>{if(lightTarget===a)a.classList.add('flash')},760);lightTarget=a;boost=1;if(innerWidth<901)a.scrollIntoView({behavior:'smooth'})}
+function pulse(i){if(cfg.mode>1)mode(0);let a=$('#w'+i);if(a.hidden){lightTarget=null;boost=1;return}if(orbit.an)orbit.vor(i);a.classList.remove('flash');void a.offsetWidth;setTimeout(()=>{if(lightTarget===a)a.classList.add('flash')},760);lightTarget=a;boost=1;if(innerWidth<901)a.scrollIntoView({behavior:'smooth'})}
 function reply(x){speakLine(x);$('#answer').textContent=x;if([2,3].includes(cfg.mode))notify(x);let bad=x.includes('kenne ich');feel(bad?'warn':'talk');if(!bad)after(1720,()=>{lightTarget=null;if(!voicePlayer)feel('success')});after(3060,()=>{if(voicePlayer)return;feel('idle');engage(false)})}
 function command(x){doCommand(x)}
 const examples=['Hey Friday','Mimik','Warnung','Erfolg','Nachdenken','Sprechen','Zuhören','Wetter','Zeige meine Termine','Wie geht es meinem PC?','Öffne Spotify','Musik','Aufgaben','Gaming-Modus','Gute Nacht','Aufwachen','Orbit','Kino','Zentrale','Pearl Infinity']
@@ -745,6 +742,7 @@ function render(now){
  grad.addColorStop(0,color(alpha));grad.addColorStop(.16,color(alpha*.5));grad.addColorStop(.42,color(alpha*.15));grad.addColorStop(1,color(0))
  ctx.fillStyle=grad;ctx.fillRect(X-w,Y-w,2*w,2*w)
  }
+ if(!orbit.an)orbit.mix*=Math.exp(-dt*3.6);const om=orbit.m&&orbit.mix>.002?orbit.mix*orbit.mix*(3-2*orbit.mix):0 // Übergang der Lichtbahnen zwischen Zentrale und Orbit
  const orbits=[-1,1,0].map((sign,i)=>{
  let spin=rotation*(i===0?.34:i===1?-.29:.42)+i*2.37,theta=sign*(.39+.15*z)+0
  let co=Math.cos(theta),si=Math.sin(theta),radius=R*(i===2?1:i===0?.94:.89)
@@ -753,12 +751,13 @@ function render(now){
  function proj(u){
  let sin=Math.sin(u),cos=Math.cos(u),d=sin*(.88+.12*Math.cos(theta)),s=1/(1-z*d*.24),xx=radius*cos,yy=h*incline*sin
  let X=x+s*(xx*co-yy*si),Y=y+h*off+s*(xx*si+yy*co)
+ if(om){const P=orbit.punkt(u,i===2?1:i?1.13:.85);X+=(P.x-X)*om;Y+=(P.y+scrollY-Y)*om}
  let vis=d>=0?1:Math.max(0,Math.min(1,(Math.abs(X-x)/rect.width-.286)/.093))
  return [X,Y,d,vis]}
  return {proj,spin,i}
  })
  for(let rear of [true,false])for(let {proj,spin,i} of orbits){
- let p=rear?Math.PI:0,n=quality<.8?60:96,arc=Array.from({length:n+1},(_,k)=>proj(p+Math.PI*k/n)),opacity=(rear?.54:1)*L*(.8+.2*cfg.fx/100)
+ let p=rear?Math.PI:0,n=quality<.8?60:96,arc=Array.from({length:n+1},(_,k)=>proj(p+Math.PI*k/n)),opacity=(rear?.54:1)*L*(.8+.2*cfg.fx/100)*(i===2?1:1-.66*om)
  let grad=ctx.createLinearGradient(x-R,0,x+R,0)
  for(let m=0;m<=16;m++){let f=m/16,str=.32+.58*Math.pow(.5+.5*Math.cos(f*13+spin*2.5),3);grad.addColorStop(f,color(str))}
  function path(start,end,offset){
@@ -778,16 +777,17 @@ function render(now){
  if(!rear){path(m,m+3,2.1*w);ctx.globalAlpha=b*.42;ctx.lineWidth=.55*w;ctx.stroke()}
  }
  ctx.globalAlpha=1
- for(let k=0;k<5;k++){
- let u=spin+k*tau/5,[X,Y,d,vis]=proj(u)
+ const perlen=i===2&&om>.5?orbit.perlen():null // im Orbit trägt jede Kachel ihr eigenes Licht
+ for(let k=0;k<(perlen?perlen.length:5);k++){
+ let u=perlen?perlen[k][0]:spin+k*tau/5,[X,Y,d,vis]=proj(u)
  if((d<0)!==rear||!vis)continue
- let b=vis*L*(.63+.37*d),w=unit*(1+.46*d)*(k===0?1.35:.8)
+ let b=vis*L*(.63+.37*d)*(perlen?perlen[k][1]*(2*om-1)*(1+.5*perlen[k][2]):i===2?1-2*om:1-.5*om),w=unit*(1+.46*d)*(perlen?1.15+.5*perlen[k][2]:k===0?1.35:.8)
  let dir=i===1?-1:1
  let trail=ctx.createLinearGradient(X,Y,...proj(u-dir*.27).slice(0,2));trail.addColorStop(0,color(b));trail.addColorStop(1,color(0))
  ctx.strokeStyle=trail;ctx.lineWidth=1.5*w;ctx.beginPath()
  for(let q=0;q<15;q++){let [tx,ty]=proj(u-dir*q*.019);ctx.lineTo(tx,ty)}ctx.stroke()
  for(let j=1;j<=7;j++){let [xx,yy]=proj(u-dir*(.032*j+.28));point(xx,yy,w*(1-j/9),b*.61)}glow(X,Y,17*w,b*.8);point(X,Y,2.1*w,b)
- if(k===0){ctx.strokeStyle=color(b*.67);ctx.lineWidth=.8*unit;ctx.beginPath();ctx.arc(X,Y,4.7*w,0,tau);ctx.stroke();ctx.fillStyle=color(b*.47);ctx.fillRect(X-12*w,Y-.38*unit,24*w,.76*unit)}
+ if(perlen?perlen[k][2]>.3:k===0){ctx.strokeStyle=color(b*.67);ctx.lineWidth=.8*unit;ctx.beginPath();ctx.arc(X,Y,4.7*w,0,tau);ctx.stroke();ctx.fillStyle=color(b*.47);ctx.fillRect(X-12*w,Y-.38*unit,24*w,.76*unit)}
  }
  }
  if(wandel.g>.01){let X=x+rect.width*.012,Y=y+h*.247,f=(.72+.23*Math.sin(t*2.1)+boost*.4)*wandel.g
@@ -828,13 +828,14 @@ function faerbeSterne(){ // Sterne umfärben statt neu zeichnen
 }
 function infoHD(){if($('#resolution'))$('#resolution').textContent='Effektebene · '+cv.width+' × '+cv.height+' px  /  '+(cv.width>=2560&&cv.height>=1440?'WQHD oder höher':'Fenstergröße')+' · '+Math.round(devicePixelRatio*100)+' % Pixeldichte'}
 function optics(){v('fog',(cfg.fog??18)+'px');st.dataset.still=!!cfg.still;dirty=true}
-all('article,nav,#bar').forEach(el=>{
+function glanz(el){
  el.addEventListener('pointermove',ev=>{if(edit||cfg.still)return
  const b=el.getBoundingClientRect(),u=(ev.clientX-b.left)/b.width,w=(ev.clientY-b.top)/b.height
  el.style.setProperty('--gx',Math.round(u*100)+'%');el.style.setProperty('--gy',Math.round(w*100)+'%')
  el.style.setProperty('--rx',(0.5-w)*cfg.depth*.045+'deg');el.style.setProperty('--ry',(u-.5)*cfg.depth*.055+'deg')})
  el.addEventListener('pointerleave',()=>{for(const k of ['gx','gy','rx','ry'])el.style.removeProperty('--'+k)})
-})
+}
+all('article,nav,#bar').forEach(glanz)
 st.addEventListener('pointerdown',e=>{if(edit||cfg.still||e.target.closest('article,footer,header'))return;pulseStart=phase;clickX=e.clientX;clickY=e.clientY+scrollY})
 function skyFx(t,x,y,r,a){
  if(cfg.still)return
@@ -854,4 +855,4 @@ optics()
 window.redrawSky=()=>{dirty=true};requestAnimationFrame(render)
 ladeUrl(himmelURL).then(b=>{galaxieBild=b;maleGalaxie()}).catch(()=>{})
 if(blattURL)ladeUrl(blattURL).then(b=>{blattBild=b;for(const e of grund)if(e.dataset.i)maleGrund(e,+e.dataset.i)}).catch(()=>{})
-</script></body></html>
+</script><script src="kacheln.js"></script></body></html>

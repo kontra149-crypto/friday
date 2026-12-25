@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.8 – 25.12.2026
+
+- Orbit ist jetzt eine eigene Ansicht: Die Kacheln kreisen auf einer Lichtbahn um Friday, vorn groß, hinten hinter ihrem Kopf
+- Orbit bedienen: ziehen oder Mausrad dreht, Klick oder Pfeiltasten holen eine Kachel nach vorn, der Mauszeiger hält sie an
+- Kacheln hinzufügen und entfernen, für Zentrale und Orbit getrennt: neuer Knopf unten rechts oder per Stimme
+- Zehn neue Kacheln: Vorhersage, Einkaufsliste, Notizen, Timer, Nachrichten, E-Mail, Routinen, KI-Kosten, Laufwerke, Schnellbefehle
+
 ## 0.4.7 – 25.12.2026
 
 - Friday erkennt ihren Namen viel öfter, auch deutsch oder schnell gesprochen, und am Satzende: „Wie spät ist es, Friday?“

@@ -369,6 +369,42 @@ def test_notaus_bleibt_still(hoert):
     asyncio.run(los())
 
 
+def test_kacheln(assistent, tresor):
+    a, sy, raus = assistent
+
+    async def hole(was, **mehr):
+        raus.clear()
+        await a._kachel(was, mehr)
+        assert len(raus) == 1 and raus[0]["type"] == "kachel" and raus[0]["was"] == was      # still: keine Antwort, keine Stimme
+        return raus[0]["daten"]
+
+    async def los():
+        assert await hole("notizen") == []
+        n = await hole("notizen", neu="  Reifen wechseln ")
+        assert [x["text"] for x in n] == ["Reifen wechseln"] and await hole("notizen", weg=n[0]["id"]) == []
+        t = await hole("timer", neu=10)
+        assert t[0]["name"] == "10 Minuten" and 595 < t[0]["faellig"] - time.time() <= 600
+        assert (await hole("timer", neu=99999))[-1]["name"] == "1440 Minuten"
+        for x in await hole("timer"):
+            await a._kachel("timer", {"weg": x["id"]})
+        assert await hole("timer") == []
+        a.d.routinen.speichere(None, "Morgen", ["Wie wird das Wetter?"])
+        assert "Morgen" in [r["name"] for r in await hole("routinen")]
+        assert all(0 <= p["voll"] <= 100 and p["frei"] >= 0 for p in await hole("laufwerke"))
+        assert await hole("mail") == {"fehlt": True}
+
+        async def feeds(*_): return [{"titel": "Schlagzeile", "url": "https://x.de/a", "text": "lang"}]
+        a.d.extern.nachrichten = feeds
+        assert await hole("nachrichten") == [{"titel": "Schlagzeile", "url": "https://x.de/a"}]
+        a.e = a.d.db.speichere_einstellungen({"ki_modus": "offline"})
+        assert "Offline" in (await hole("nachrichten"))["fehler"]
+        raus.clear()
+        await a._kachel("quatsch", {})
+        await a._kachel("timer", {"neu": "x"})
+        assert raus == []
+    asyncio.run(los())
+
+
 # --- Temperaturen -----------------------------------------------------
 LHM = {"Children": [{"Text": "PC", "ImageURL": "images_icon/computer.png", "Children": [
     {"Text": "AMD Ryzen", "ImageURL": "images_icon/cpu.png", "Children": [{"Text": "Temperatures", "ImageURL": "images_icon/temperature.png", "Children": [
