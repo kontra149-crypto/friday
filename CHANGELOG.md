@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.5.0 – 25.12.2026
+
+- Neues Gesicht „Rosé“: Lippen, Zähne und Zunge bewegen sich passend zu jedem Laut, bei m, b und p schließt der Mund ganz
+- Natürliche Mimik: Lidschlag für beide Augen, Atem, Blick und Kopf folgen der Stimmung und der Sprache
+- Der Mund folgt genau dem, was aus dem Lautsprecher kommt, auch nach einem Abbruch
+- Das bisherige Gesicht bleibt wählbar: Zahnrad → Design → „Gesicht beim Sprechen“ → Klassisch
+- Friday zeichnet im gleichmäßigen Takt deines Monitors, zum Beispiel 140 Bilder bei 280 Hz. Wird es eng, spart sie zuerst am Hintergrund
+- Nach Ruhezustand oder Treiberwechsel baut sich das Gesicht selbst wieder auf
+
 ## 0.4.18 – 25.12.2026
 
 - Behoben: Die CPU-Kurve in der Kachel System war nie zu sehen

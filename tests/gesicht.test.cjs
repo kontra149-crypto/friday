@@ -1,0 +1,48 @@
+// Gesicht im Ablauf: gleiche Sprachposition bei jeder Bildrate, ein Lidschlag für beide Augen, alte Ereignisse nach Abbruch, Bildtakt
+const test=require('node:test'),eq=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),M=require('../app/mimik.js'),L=require('../app/laute.js'),T=require('../app/takt.js')
+const {IX}=L,RUHE={laecheln:0,brauen:0,ernst:0,zuhoeren:0,schlaf:0},zz=s=>L.zufall('test',s)
+const zeit=t=>({z:[...t],a:[...t].map((_,i)=>i*.075),e:[...t].map((_,i)=>i*.075+.075)}),baue=t=>L.rechne({zeiten:zeit(t),dauer:t.length*.075})
+function film(x,fps,von=-.25,bis=x.dauer+.8){const G=M.gesicht(zz(1)),b=[];for(let i=0;i<=(bis-von)*fps+1e-9;i++){const t=von+i/fps;G.bild(1/fps,t<x.dauer+.6?{id:1,kurven:x,t}:null,RUHE);b.push({t,...G.mund,k:G.k})}return b}
+test('Sprachposition ist bei 60 und 120 Bildern gleich, auch bei 30 und 144',()=>{
+ const x=baue('Mama bringt Papa Blumen. Fünf flinke Vögel.'),a=film(x,120)
+ for(const f of [30,60]){const b=film(x,f);for(const p of b){const q=a[Math.round((p.t+.25)*120)];eq.ok(Math.abs(p.t-q.t)<1e-6);for(const k of ['spalt','rund','breit','druck','fv'])eq.ok(Math.abs(p[k]-q[k])<.02,f+' '+k+' bei '+p.t.toFixed(2)+': '+p[k]+' / '+q[k])}}
+})
+test('Nach ausgelassenen Bildern gilt sofort die aktuelle Stelle, nichts wird nachgespielt',()=>{
+ const x=baue('Alle Systeme sind online.'),G=M.gesicht(zz(2)),H=M.gesicht(zz(2));for(let t=-.2;t<.4;t+=1/120){G.bild(1/120,{id:1,kurven:x,t},RUHE);H.bild(1/120,{id:1,kurven:x,t},RUHE)}
+ for(let t=.4;t<1;t+=1/120)H.bild(1/120,{id:1,kurven:x,t},RUHE);G.bild(.6,{id:1,kurven:x,t:1},RUHE);H.bild(1/120,{id:1,kurven:x,t:1},RUHE);eq.ok(Math.abs(G.mund.spalt-H.mund.spalt)<.02)
+})
+test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Guten Abend'),G=M.gesicht(zz(3));for(let t=-.2;t<.35;t+=1/60)G.bild(1/60,{id:1,kurven:x,t},RUHE);const v=G.mund.spalt;for(let i=0;i<40;i++)G.bild(1/60,{id:1,kurven:x,t:.35},RUHE);eq.ok(Math.abs(G.mund.spalt-L.lies(x,.35,new Float32Array(L.N))[IX.spalt])<1e-3&&Math.abs(v-G.mund.spalt)<1.5)})
+test('Abbruch: der Mund geht weich in Ruhe, ohne Sprung',()=>{const x=baue('Aaaaah ja'),G=M.gesicht(zz(4));for(let t=-.2;t<.3;t+=1/120)G.bild(1/120,{id:1,kurven:x,t},RUHE);let v=G.mund.spalt;eq.ok(v>5);for(let i=0;i<90;i++){G.bild(1/120,null,RUHE);eq.ok(Math.abs(G.mund.spalt-v)<1.2);v=G.mund.spalt}eq.ok(v<.1)})
+test('Zwei Antworten direkt hintereinander: kein Sprung, Lippenschluss bleibt dicht',()=>{
+ const a=baue('Ja aaa'),b=baue('Boss mama'),G=M.gesicht(zz(5));let v=0;for(let t=-.2;t<.3;t+=1/120){G.bild(1/120,{id:1,kurven:a,t},RUHE);v=G.mund.spalt}
+ for(let t=-.12;t<.6;t+=1/120){G.bild(1/120,{id:2,kurven:b,t},RUHE);eq.ok(Math.abs(G.mund.spalt-v)<3.7);v=G.mund.spalt;for(const l of b.laute)if(l.zuVon&&t>l.zuVon+.004&&t<l.zuBis-.004)eq.ok(G.mund.spalt<.6,'bei '+t+': '+G.mund.spalt)}
+})
+test('Lidschlag: rasch zu, kurz geschlossen, weich auf, rund 251 ms',()=>{const f=t=>M.Lid.form(t,[.083,.009,.159]);eq.equal(f(0),0);eq.ok(f(.0415)>.49&&f(.0415)<.51);eq.equal(f(.087),1);eq.ok(f(.17)>0&&f(.17)<1);eq.equal(f(.2511),0);let zu=0,auf=0;for(let t=0;t<.251;t+=.001){if(f(t)>.5)t<.0875?zu++:auf++}eq.ok(auf>zu)})
+test('Ein Impuls für beide Augen, unregelmäßig, nie doppelt, auch bei Blicksprüngen',()=>{
+ const l=new M.Lid(zz(6)),start=[];let alt=0;for(let i=0;i<120*300;i++){const k=l.bild(1/120,{sprung:i%90===0});eq.ok(typeof k==='number'&&k>=0&&k<=1);if(k>0&&alt===0)start.push(i/120);alt=k}
+ const d=start.slice(1).map((t,i)=>t-start[i]);eq.ok(start.length>40&&start.length<160,start.length+'');eq.ok(Math.min(...d)>.7);const m=d.reduce((a,b)=>a+b)/d.length,s=Math.sqrt(d.reduce((a,b)=>a+(b-m)**2,0)/d.length);eq.ok(s>.6,'zu gleichmäßig: '+s)
+ // Der Shader bekommt genau einen Lidwert und spiegelt ihn auf beide Augen
+ const q=fs.readFileSync(path.join(__dirname,'../app/index.html'),'utf8');eq.equal(q.split('blickF.z*blickF.w').length-1,1);eq.ok(q.includes('d2=P.x*side'))
+})
+test('Beim Sprechen wartet der Lidschlag auf eine Pause',()=>{let inPause=0,alle=0;for(let s=0;s<30;s++){const l=new M.Lid(zz(100+s));l.faellig=.5;for(let i=0;i<240;i++){const t=i/120,pause=t>1&&t<1.3,n=l.anzahl;l.bild(1/120,{spricht:true,pause});if(l.anzahl>n){alle++;if(pause)inPause++;break}}}eq.equal(inPause,alle)})
+test('Blick: Augen zuerst, Kopf folgt ohne Überschwingen, beide kommen an',()=>{for(const fps of [60,120]){const b=new M.Blick();let vor=0,max=0;for(let i=0;i<fps*2;i++){const {augen,kopf}=b.bild(.8,-.3,1/fps);if(i===Math.round(fps*.1)){eq.ok(augen[0]>.55&&kopf[0]<.2,augen[0]+' '+kopf[0])}max=Math.max(max,kopf[0],augen[0]);vor=kopf[0]}eq.ok(max<=.8001);eq.ok(Math.abs(vor-.8)<.01)}})
+test('Atem hat echte Ruhephasen und tritt beim Sprechen zurück',()=>{const a=new M.Atem(zz(7));let ruhe=0,max=0;for(let i=0;i<60*40;i++){const v=a.bild(1/60,false);max=Math.max(max,v);if(v<.01)ruhe++}eq.ok(max>.6&&ruhe/60>4);let v=1;for(let i=0;i<180;i++)v=a.bild(1/60,true);eq.ok(v<.02)})
+
+// Tonwerk mit nachgestellter Tonausgabe
+function werk(){
+ const uhr={t:0};class AC{constructor(){this.state='running';this.outputLatency=.04;this.destination={}}get currentTime(){return uhr.t}createGain(){return{gain:{setTargetAtTime(){}},connect(){}}}async decodeAudioData(b){return{duration:1,sampleRate:16000,getChannelData:()=>new Float32Array(16000)}}createBufferSource(){const q={connect(){},start(){},stop(){},onended:null};uhr.q=q;return q}}
+ const lauf=[],k=vm.createContext({window:{addEventListener(){}},document:{getElementById(){}},console,setTimeout,clearTimeout,performance:{now:()=>uhr.t*1000},AudioContext:AC,Float32Array,mimik:{rechne:a=>new Promise(ja=>lauf.push({a,ja}))}})
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/voice.js'),'utf8')+';this.st=sprachTon',k);return {uhr,lauf,st:k.st}
+}
+const gleich=()=>new Promise(r=>setImmediate(r)),kurve={dauer:1}
+test('Verspätete Lautkurven einer abgebrochenen Antwort werden verworfen',async()=>{
+ const {uhr,lauf,st}=werk(),alt=st.spiele(new ArrayBuffer(8),{text:'alt'});await gleich();eq.equal(lauf.length,1);st.stopp();lauf[0].ja({...kurve,name:'alt'});eq.equal(await alt,false);eq.equal(st.lage(),null);eq.equal(st.aktiv,false)
+ st.spiele(new ArrayBuffer(8),{text:'neu'});await gleich();lauf[1].ja({...kurve,name:'neu'});await gleich();await gleich();uhr.t+=.4;eq.equal(st.lage().kurven.name,'neu');st.stopp();eq.equal(st.lage(),null)
+})
+test('Ausgabelatenz steckt genau einmal in der Sprachposition',async()=>{const {uhr,lauf,st}=werk();uhr.t=5;st.spiele(new ArrayBuffer(8),{text:'x'});await gleich();lauf[0].ja(kurve);await gleich();await gleich();uhr.t=5.53;eq.ok(Math.abs(st.lage().t-(5.53-.04-5.03+.012))<1e-6)})
+test('Der Text geht mit zur Ausrichtung, wenn die Stimme keine Zeiten liefert',async()=>{const {lauf,st}=werk();st.spiele(new ArrayBuffer(8),{text:'Guten Abend'});await gleich();eq.equal(lauf[0].a.text,'Guten Abend');eq.equal(lauf[0].a.zeiten,null)})
+
+test('Bildtakt: fester Teiler je Monitor, nie 240 Bilder erzwungen',()=>{for(const [hz,ziel,soll] of [[60,120,1],[120,120,1],[144,120,1],[165,120,1],[240,120,2],[120,60,2],[144,24,6]]){const t=new T.Takt();t.monitor=hz;let n=0;for(let i=1;i<=hz*4;i++)if(t.schlag(i*1000/hz,ziel)&&i>hz*2)n++;eq.equal(t.teiler,soll,hz+'/'+ziel);eq.ok(Math.abs(n/2-hz/soll)<=1)}})
+test('Bildtakt: bei Aussetzern erst Hintergrund, dann 60; kein ständiges Hin und Her',()=>{
+ const t=new T.Takt();t.monitor=120;let z=0;const lauf=(s,abstand)=>{for(let i=0;i<s*1000/abstand;i++){z+=abstand;if(t.schlag(z,120))t.bild(z,3)}};lauf(6,8.333);eq.equal(t.stufe,0);const w=[];for(let i=0;i<8;i++){lauf(3,16.67);w.push(t.stufe)}eq.deepEqual([...new Set(w)].sort(),[...new Set(w)]);eq.equal(t.stufe,3);lauf(10,8.333);eq.equal(t.stufe,3)
+})

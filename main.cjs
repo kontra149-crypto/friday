@@ -60,7 +60,6 @@ function infobereich(an){
 }
 ipcMain.handle('infobereich',(_,an)=>infobereich(an===true))
 ipcMain.handle('ordner',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory'],title:'Ordner mit deinen Dokumenten'});return r.canceled?null:r.filePaths[0]})
-ipcMain.handle('monitor',()=>Math.round(screen.getDisplayMatching(win.getBounds()).displayFrequency)||0) // Bildwiederholrate für die FPS-Messung
 ipcMain.handle('verknuepfung',()=>process.platform==='win32'&&shell.writeShortcutLink(path.join(app.getPath('desktop'),'FRIDAY.lnk'),app.isPackaged?{target:process.execPath}:{target:process.execPath,args:'"'+__dirname+'"',cwd:__dirname,icon:path.join(__dirname,'app','friday.ico'),iconIndex:0}))
 ipcMain.handle('bildschirmfoto',async()=>{
  const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),k=d.scaleFactor
@@ -154,6 +153,7 @@ ipcMain.handle('stats',async()=>{
  return {values:[cpu?Math.round(cpu.currentLoad):null,Number.isFinite(g?.utilizationGpu)?Math.round(g.utilizationGpu):null,mem?Math.round(mem.active/mem.total*100):null],temp:ct,temps:[ct,grad(g?.temperatureGpu,lhm?.gpu),grad(lhm?.ram)],platte:grad(lhm?.platte),fuehler:!!lhm,windows:process.platform==='win32',source:'Lokale Sensoren',cpu:require('node:os').cpus()[0]?.model,gpu:g?.model}
 })
 ipcMain.handle('mini',(_,on)=>{if(on&&!previous){let box=screen.getDisplayMatching(win.getBounds()).workArea;previous={bounds:win.getBounds(),full:win.isFullScreen()};win.setFullScreen(false);win.setBounds({x:box.x+box.width-336,y:box.y+box.height-464,width:310,height:440});win.setAlwaysOnTop(true)}else if(!on&&previous){win.setAlwaysOnTop(false);win.setBounds(previous.bounds);if(previous.full)win.setFullScreen(true);previous=null}})
+ipcMain.handle('monitor',()=>{const d=screen.getDisplayMatching(win.getBounds());return {hz:d.displayFrequency||0,breite:Math.round(d.size.width*d.scaleFactor),hoehe:Math.round(d.size.height*d.scaleFactor),skala:d.scaleFactor}})
 ipcMain.handle('screens',()=>screen.getAllDisplays().map((d,i)=>d.label||'Monitor '+(i+1)))
 ipcMain.handle('move',(_,i)=>{let d=screen.getAllDisplays()[i];if(d){win.setFullScreen(false);gross||=passend(1500,910,d.workArea);win.setBounds(d.workArea);merke()}})
 ipcMain.handle('launch',(_,i)=>{if(Number.isInteger(i)&&i>=0&&i<4)return shell.openExternal(['spotify:','discord:','https://www.youtube.com','mailto:'][i])})

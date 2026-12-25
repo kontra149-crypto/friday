@@ -3,7 +3,8 @@
 Persönliche Desktop-Assistentin. Sprache überall Deutsch. Zuerst lesen: PROJECT_STATUS.md, dann ARCHITECTURE.md.
 
 ## Feste Regeln
-- `app/index.html` nur auf ausdrücklichen Auftrag ändern (Designwechsel und Mund-Shader liegen dort). Bilder, Farben und Anordnung bleiben. Neues Verhalten kommt in `app/friday-bridge.js`, alles zu Ton und Mund in `app/voice.js`.
+- `app/index.html` nur auf ausdrücklichen Auftrag ändern (Designwechsel und Mund-Shader liegen dort). Bilder, Farben und Anordnung bleiben. Neues Verhalten kommt in `app/friday-bridge.js`, Ton in `app/voice.js`, Laute in `app/laute.js`, Gesicht in `app/mimik.js`, Bildtakt in `app/takt.js`.
+- Lippen, Lider, Kopf und Brauen setzt nur `mimik.gesicht()`. Keine zweite Stelle, die dort schreibt.
 - `name` in package.json, `%APPDATA%\friday-pearl-studio` und `eleven.key` nie umbenennen: daran hängen Layout und Schlüssel.
 - Nie eine andere Stimme einspringen lassen. Nie von selbst zu einem anderen Bezahlanbieter wechseln.
 - Bei ElevenLabs, OpenAI, Google und Spotify nur mit simulierten Antworten testen (`FRIDAY_ELEVEN_TEST=http://127.0.0.1:PORT`).

@@ -2,102 +2,57 @@
 // Namen wie voicePlayer, silence, speakLine und voicePanel benutzt das Dashboard selbst.
 let voiceRun=0, voicePlayer=null, voicePending=false, voiceInfo=null
 
-// ------------------------------------------------------------ Laute → Mundbilder
-// Jeder Laut nennt für jedes Sprechwerkzeug [Ziel, Durchsetzung]. Was einem Laut egal ist, bestimmen die Nachbarn:
-// beim k bleibt der Mund so offen wie beim Vokal daneben, beim u sind die Lippen schon im Laut davor rund.
-const MUND={
- PP:{auf:[.1,.5],zu:[1,9]},FF:{auf:[.12,1.6],zu:[.42,5],breit:[.12,.5]},TH:{auf:[.18,.8],zunge:[.8,1]},
- DD:{auf:[.17,.75],zunge:[1,2.4]},nn:{auf:[.19,.6],zunge:[1,2]},kk:{auf:[.24,.28]},RR:{auf:[.24,.3]},
- SS:{auf:[.1,2],breit:[.3,.8],zunge:[.5,1]},CH:{auf:[.17,1.2],rund:[.62,1.6],zunge:[.3,.6]},
- aa:{auf:[.66,1],breit:[.08,.6],zunge:[0,.6]},E:{auf:[.43,1],breit:[.36,.9],zunge:[.15,.6]},I:{auf:[.21,1.1],breit:[.62,1.2],zunge:[.4,.6]},
- O:{auf:[.44,1],rund:[.72,1.6]},U:{auf:[.2,1.2],rund:[1,1.8]}}
-const LAUTE=[['tsch','DD CH'],['sch','CH'],['chs','kk SS'],['äu','O I'],['eu','O I'],['ei','aa I'],['ai','aa I'],['ey','aa I'],['ay','aa I'],['au','aa U'],['ie','I I'],['ee','E E'],['oo','O O'],['aa','aa aa'],['ck','kk'],['ng','nn kk'],['pf','PP FF'],['ph','FF'],['qu','kk FF'],['tz','DD SS'],['th','DD'],['dt','DD'],['ss','SS'],['mm','PP'],['pp','PP'],['bb','PP'],
- ['a','aa'],['ä','E'],['e','E'],['i','I'],['j','I'],['y','U'],['o','O'],['ö','O'],['u','U'],['ü','U'],['b','PP'],['p','PP'],['m','PP'],['f','FF'],['v','FF'],['w','FF'],['d','DD'],['t','DD'],['l','nn'],['n','nn'],['g','kk'],['k','kk'],['c','kk'],['q','kk'],['x','kk SS'],['r','RR'],['s','SS'],['z','DD SS'],['ß','SS']]
-function mundbilder(zeiten){
- const {z,a,e}=zeiten||{};if(!z?.length||z.length!==a?.length||z.length!==e?.length)return null
- const t=z.map(x=>String(x).toLowerCase()[0]||' ').join(''),aus=[]
- for(let i=0;i<t.length;){
-  let laut=null
-  if(t.startsWith('ch',i)&&!t.startsWith('chs',i))laut=['ch',/[aou]/.test(t[i-1]||'')?'kk':'CH']
-  else if(/[^a-zäöüß]/.test(t[i-1]||' ')&&/^s[pt]/.test(t.slice(i)))laut=['s','CH']
-  else if(t.startsWith('er',i)&&!/[a-zäöüß]/.test(t[i+2]||' '))laut=['er','aa',.42]
-  else if(t[i]==='e'&&/[bdglmnrst]/.test(t[i-1]||'')&&/^e[nmlst]?(?![a-zäöüß])/.test(t.slice(i)))laut=['e','E',.6]
-  else laut=LAUTE.find(l=>t.startsWith(l[0],i))
-  if(!laut){i++;continue}
-  const n=laut[0].length,bilder=laut[1].split(' '),von=a[i],bis=e[Math.min(t.length,i+n)-1],d=(bis-von)/bilder.length
-  if(Number.isFinite(d)&&d>=0)bilder.forEach((v,k)=>aus.push({v,g:laut[2]||1,a:von+d*k,e:von+d*(k+1)}))
-  i+=n
- }
- return aus
-}
-
 // ------------------------------------------------------------ Ein Tonwerk für alle Stimmen
+// Jede Äußerung bringt ihre eigenen Laut- und Mimikkurven mit (laute.js). Gezeigt wird immer der Wert an der Stelle,
+// die gerade aus dem Lautsprecher kommt. Pausen, Sprünge und ausgelassene Bilder brauchen deshalb keine Sonderbehandlung.
 const sprachTon=(()=>{
- let ctx=null,an=null,puffer,frq,naechste=0,generation=0,ausgabe=''
- const quellen=new Set(),mund={aktiv:false,laut:0,offen:0,breite:0,rund:0,zu:0,zunge:0,v:{}}
- const weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
- // Muskeln springen nicht: jedes Werkzeug ist eine gedämpfte Feder. Zahl = Tempo, Kiefer träge, Lippenschluss flink
- const FEDER={offen:27,breite:21,rund:19,zu:52,zunge:34},tempo={offen:0,breite:0,rund:0,zu:0,zunge:0}
- let huelle=0,stillSeit=0
- function feder(k,soll,dt,w=FEDER[k]){ // genaue Lösung der kritisch gedämpften Feder, bei jeder Bildrate gleich
-  const x=mund[k]-soll,e=Math.exp(-w*dt),c=tempo[k]+w*x;mund[k]=soll+(x+c*dt)*e;tempo[k]=(tempo[k]-w*c*dt)*e
- }
+ let ctx=null,naechste=0,generation=0,ausgabe='',nummer=0,stummSeit=0
+ const quellen=new Set() // was noch klingt oder klingen wird
+ let spur=[]             // dieselben Äußerungen mit Nachlauf, bis der Mund wieder ruht
+ const BILDVORLAUF=.012  // so lange braucht ein gezeichnetes Bild ungefähr bis auf den Monitor
  function kontext(){
-  if(!ctx){ctx=new AudioContext();an=ctx.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=.45;puffer=new Float32Array(1024);frq=new Float32Array(512);if(ausgabe)ctx.setSinkId?.(ausgabe).catch(()=>{})}
+  if(!ctx){ctx=new AudioContext();if(ausgabe)ctx.setSinkId?.(ausgabe).catch(()=>{})}
   if(ctx.state==='suspended')ctx.resume();return ctx
  }
- /** Kein Laut sieht zweimal gleich aus; kurze Vokale öffnen den Mund weniger als lange. */
- function lebendig(bilder){bilder?.forEach(b=>{b.k=(.9+.2*Math.random())*(.62+.38*Math.min(1,(b.e-b.a)/.12))});return bilder}
+ /** Stelle auf der Tonuhr, die gerade zu hören ist. Die Ausgabelatenz steckt genau einmal darin. */
+ function hoerzeit(){
+  if(!ctx)return 0
+  const grob=ctx.currentTime-(ctx.outputLatency||0),o=ctx.state==='running'?ctx.getOutputTimestamp?.():null
+  if(o?.contextTime>0&&o.performanceTime>0){const t=o.contextTime+(performance.now()-o.performanceTime)/1000;if(Math.abs(t-grob)<.15)return t} // läuft zwischen den Tonblöcken gleichmäßig weiter
+  return grob
+ }
  /** Spielt nach allem, was schon läuft. Ergebnis erst am Ende: true, oder false nach Abbruch. */
- async function spiele(bytes,{zeiten=null,lautstaerke=1,pause=.12,beginn=()=>{},hoerbar=()=>{}}={}){
+ async function spiele(bytes,{zeiten=null,text='',lautstaerke=1,pause=.12,beginn=()=>{},hoerbar=()=>{}}={}){
   const g=generation,c=kontext()
   const b=await c.decodeAudioData(bytes instanceof ArrayBuffer?bytes:bytes.slice().buffer)
   if(g!==generation)return false
-  const q=c.createBufferSource(),laut=c.createGain();laut.gain.value=lautstaerke;q.buffer=b;q.connect(an);q.connect(laut);laut.connect(c.destination)
-  const start=Math.max(c.currentTime+.03,naechste);naechste=start+b.duration+pause
+  const x={id:++nummer,kurven:null,ende:Infinity,start:Infinity}
+  // Kurven rechnet ein eigener Thread. Dauert das einmal länger, beginnt der Ton trotzdem
+  const fertig=mimik.rechne({pcm:b.getChannelData?.(0)?.slice()||null,sr:b.sampleRate||48000,dauer:b.duration,zeiten,text,salz:x.id}).then(k=>{if(g===generation)x.kurven=k},e=>console.warn('Lautkurven:',e))
+  await Promise.race([fertig,new Promise(r=>setTimeout(r,450))])
+  if(g!==generation)return false
+  const q=c.createBufferSource(),laut=c.createGain();laut.gain.value=lautstaerke;q.buffer=b;q.connect(laut);laut.connect(c.destination)
+  x.q=q;x.laut=laut;x.start=Math.max(c.currentTime+.03,naechste);x.ende=x.start+b.duration;naechste=x.ende+pause;spur.push(x);stummSeit=0
   return new Promise(fertig=>{
-   const x={q,laut,start,ende:start+b.duration,bilder:lebendig(mundbilder(zeiten)),fertig};quellen.add(x)
+   x.fertig=fertig;quellen.add(x)
    q.onended=()=>{if(quellen.delete(x))fertig(true)}
-   q.start(start);beginn({start,dauer:b.duration});x.uhr=setTimeout(hoerbar,Math.max(0,(start-c.currentTime+(c.outputLatency||0))*1000)) // beginn: eingeplant, hoerbar: jetzt zu hören
+   q.start(x.start);beginn({start:x.start,dauer:b.duration});x.uhr=setTimeout(hoerbar,Math.max(0,(x.start-c.currentTime+(c.outputLatency||0))*1000)) // beginn: eingeplant, hoerbar: jetzt zu hören
   })
  }
  function stopp(){
-  generation++;naechste=0
+  generation++;naechste=0;stummSeit=0
   for(const x of quellen){clearTimeout(x.uhr);x.q.onended=null;try{x.laut.gain.setTargetAtTime(0,ctx.currentTime,.006);x.q.stop(ctx.currentTime+.03)}catch{}x.fertig(false)} // 30 ms ausblenden statt knacken
-  quellen.clear();Object.assign(mund,{aktiv:false,laut:0,v:{}}) // der Mund schließt sich danach weich
+  quellen.clear();spur=[] // der Mund geht danach weich in Ruhe
  }
- function messe(dt){
-  dt=Math.min(.1,dt)
-  if(!quellen.size||!an){
-   mund.aktiv=false;mund.laut=huelle=stillSeit=0;for(const k in FEDER)feder(k,0,dt,k==='offen'?15:12);for(const k in mund.v)mund.v[k]*=Math.exp(-dt*26);return mund}
-  an.getFloatTimeDomainData(puffer);let s=0;for(const v of puffer)s+=v*v
-  const laut=Math.min(1,Math.pow(Math.max(0,Math.sqrt(s/puffer.length)-.01)*4.8,.78)),t=ctx.currentTime-(ctx.outputLatency||0)+.035
-  huelle+=(laut-huelle)*(1-Math.exp(-dt*(laut>huelle?22:9)));stillSeit=laut<.02?stillSeit+dt:0 // Silben statt Flackern
-  const ziel={};let x=null;for(const q of quellen)if(t>=q.start-.2&&t<=q.ende+.1)x=q
-  const summe={auf:0,breit:0,rund:0,zu:0,zunge:0},gewicht={auf:.12,breit:.3,rund:.35,zu:.6,zunge:.4} // Startgewicht = Ruhelage
-  const dazu=(v,w,k=1,fern=w)=>{for(const n in MUND[v]){const [z,d]=MUND[v][n],g=d*(n==='rund'?fern:w);summe[n]+=g*z*(n==='auf'?k:1);gewicht[n]+=g}}
-  if(x?.bilder){ // Zeitpunkte jedes Buchstabens von ElevenLabs
-   const u=t-x.start
-   for(const b of x.bilder){
-    if(b.a>u+.2)break;if(b.e<u-.16)continue
-    const eng=b.v==='PP'||b.v==='FF',vor=eng?.055:.09,nach=eng?.05:.1
-    const w=b.g*Math.min(weich((u-b.a+vor)/vor),weich((b.e+nach-u)/nach)),fern=b.g*Math.min(weich((u-b.a+.19)/.17),weich((b.e+.14-u)/.13))
-    if(w>(ziel[b.v]||0))ziel[b.v]=w;dazu(b.v,w,b.k,fern)}
-  }else if(laut>.03){ // ohne Zeitpunkte: Klangfarbe schätzen (Formanten F1 und F2, Zischlaute)
-   an.getFloatFrequencyData(frq);const hz=ctx.sampleRate/1024,band=(a,b)=>{let s=0,n=0;for(let i=Math.round(a/hz);i<=b/hz&&i<512;i++){s+=Math.pow(10,frq[i]/20);n++}return s/n||0}
-   const f1t=band(230,430),f1h=band(560,1000),f2t=band(700,1150),f2h=band(1750,2700),zisch=band(4500,9000),z=zisch/(zisch+f1t*.09+f1h*.12+1e-9)
-   const a=weich((f1h/(f1h+f1t+1e-9)-.2)/.42),hell=weich((f2h/(f2h+f2t*.45+1e-9)-.2)/.45)
-   if(z>.6)ziel.SS=.9;else Object.assign(ziel,{aa:a*(1-.45*hell),E:hell*a*.8,I:hell*(1-a),O:(1-hell)*(1-a)*.75,U:(1-hell)*(1-a)*.35})
-   if(laut<huelle*.5)ziel.PP=.12*(1-laut/(huelle*.5)) // kurzer Einbruch der Lautstärke = Verschluss
-   for(const v in ziel)dazu(v,ziel[v])
-  }
-  const soll=n=>summe[n]/gewicht[n],zu=soll('zu'),pause=weich((stillSeit-.1)/.12) // Pause: Mund schließt weich
-  mund.aktiv=true;mund.laut=laut
-  feder('offen',Math.min(.92,soll('auf')*(.66+.62*huelle)*(1-pause)),dt)
-  feder('breite',soll('breit')*(1-.8*pause),dt);feder('rund',Math.min(1,soll('rund'))*(1-pause),dt)
-  feder('zu',Math.min(1,zu*1.1)*(1-pause),dt);feder('zunge',soll('zunge')*(1-pause),dt)
-  for(const k in MUND)mund.v[k]=(mund.v[k]||0)+((laut<.018?0:(ziel[k]||0))-(mund.v[k]||0))*(1-Math.exp(-dt*32))
-  return mund
+ /** Bewegung ohne Ton: Vorschau und Messung. Nutzt denselben Weg wie echte Sprache. */
+ async function stumm(text){const g=generation,k=await mimik.rechne({text,salz:++nummer});if(g!==generation||quellen.size)return 0;const x={id:nummer,kurven:k,start:performance.now()/1000,ende:0,stumm:true};x.ende=x.start+k.dauer;spur=[x];stummSeit=x.start;return k.dauer}
+ /** Welche Äußerung ist jetzt zu sehen, und an welcher Stelle? null in Ruhe. */
+ function lage(){
+  if(!spur.length)return null
+  const t=(stummSeit?performance.now()/1000:hoerzeit())+BILDVORLAUF
+  while(spur.length&&t>spur[0].ende+.6)spur.shift()
+  let x=null;for(const s of spur)if(t>=s.start-.12)x=s;else if(!x&&t>=s.start-.3)x=s
+  return x?.kurven?{id:x.id,kurven:x.kurven,t:t-x.start}:null
  }
  /** Gerät für die Sprachausgabe, '' = Windows-Standard. Wirft, wenn es das Gerät nicht gibt. */
  async function ziel(id){ausgabe=id||'';if(ctx?.setSinkId)await ctx.setSinkId(ausgabe)}
@@ -106,31 +61,24 @@ const sprachTon=(()=>{
   const c=kontext(),t=c.currentTime+.05
   for(const [f,s] of [[660,0],[880,.16]]){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(.22,t+s+.02);g.gain.exponentialRampToValueAtTime(.001,t+s+.5);o.connect(g);g.connect(c.destination);o.start(t+s);o.stop(t+s+.55)}
  }
- return {spiele,stopp,messe,mund,ziel,probe,get aktiv(){return quellen.size>0},get ctx(){return ctx}}
+ return {spiele,stopp,stumm,stummEnde(){if(stummSeit){spur=[];stummSeit=0}},lage,hoerzeit,ziel,probe,get aktiv(){return quellen.size>0},get ctx(){return ctx}}
 })()
 const satzpause=t=>/[?!]["“]?\s*$/.test(t)?.3:/[.:;…]["“]?\s*$/.test(t)?.24:.12
 
 // ------------------------------------------------------------ Gesicht
-const rede={mittel:0,betont:0,zuletzt:-9,stille:0,lid:0,lidBasis:0,letztesLid:-9,blick:[0,0],wechsel:0,t:0}
+// Eine Stelle mischt alles: Stimmung aus dem Dashboard, Sprache, Lidschlag, Atem. Danach schreibt niemand mehr Lippen, Lider oder Kopf.
 window.addEventListener('load',()=>{
- const alt=faceUpdate
+ const alt=faceUpdate,G=window.gesichtBild=mimik.gesicht();let ernst=0
+ const g=x=>x>0?Math.min(1,x):0 // auch NaN wird 0: Das Gesicht kann nie über seine Grenzen gezogen werden
+ const stimmung=()=>({laecheln:.56*g(smile),brauen:g(.34*listeningFace-.1*thinkingFace),ernst:g(.5*alertness+.16*thinkingFace),zuhoeren:g(listeningFace),schlaf:g(eyelid)})
+ G.bild(0,null,{laecheln:0,brauen:0,ernst:0,zuhoeren:0,schlaf:0})
  faceUpdate=function(dt,t){
-  eyelid=rede.lidBasis;alt(dt,t);rede.lidBasis=eyelid
-  const m=sprachTon.messe(dt),r=rede;r.t+=dt
-  if(m.aktiv||m.offen>.01){jaw=Math.max(0,m.offen);mundform.breit=m.breite;mundform.rund=Math.max(0,m.rund);mundform.zu=Math.max(0,m.zu);mundform.zunge=Math.max(0,m.zunge)}
-  else if(voicePending||voiceInfo?.saved&&cfg.eleven&&mood==='talk'){const f=Math.exp(-dt*20);jaw*=f;for(const k in mundform)mundform[k]*=f} // keine Bewegung ohne Ton
-  smile+=(m.breite-m.rund)*.16*Math.min(1,dt*12)
-  if(m.aktiv){
-   r.mittel+=(m.laut-r.mittel)*(1-Math.exp(-dt*1.6));r.stille=m.laut<.03?r.stille+dt:0
-   if(m.laut>r.mittel*1.35+.05&&r.t-r.zuletzt>.55){r.betont=1;r.zuletzt=r.t} // betonte Silbe: kleines Nicken, Brauen
-   if(r.t>r.wechsel){const weit=Math.random()<.22;r.wechsel=r.t+(weit?.35+Math.random()*.4:.8+Math.random()*1.7);r.blick=[(Math.random()-.5)*(weit?.42:.15),(Math.random()-.62)*(weit?.2:.09)]}
-   if(r.stille>.16&&r.t-r.letztesLid>2.1){r.lid=.17;r.letztesLid=r.t} // Blinzeln in der Sprechpause
-   const kraft=150*Math.min(.05,dt);vxG+=kraft*r.blick[0];vyG+=kraft*(r.blick[1]+.17*r.betont)
-   listeningFace+=r.betont*.3*Math.min(1,dt*9)
-  }else{r.mittel=r.stille=0;r.blick=[0,0]}
-  r.betont*=Math.exp(-dt*6)
-  if(r.lid>0){r.lid-=dt;eyelid=Math.max(eyelid,Math.sin(Math.PI*Math.max(0,Math.min(1,1-r.lid/.17))))}
+  alt(dt,t);G.bild(dt,sprachTon.lage(),stimmung())
+  // Klassisches Gesicht: dieselben Laute, nur mit dem alten Mund gezeichnet
+  const m=G.mund;jaw=m.spalt/27;mundform.breit=.8*m.breit;mundform.rund=m.rund;mundform.zu=m.druck;mundform.zunge=Math.max(0,m.spitze)
  }
+ const vorschau=previewState;previewState=k=>{vorschau(k);if(k==='talk')sprachTon.stumm('Alle Systeme sind online. Ich bin Friday. Was kann ich für dich tun?')}
+ const still=silence;silence=function(){still();sprachTon.stummEnde()}
  if(desk?.voice)desk.voice('status').then(s=>{if(!s.error)voiceInfo=s}).catch(()=>{})
  desk?.voicePaket?.(p=>{if(voiceInfo)voiceInfo.paket=p;zeigePaket()})
 })
@@ -161,7 +109,7 @@ async function speakLine(line,test=false){
    if(run!==voiceRun)return
    if(result.error){voicePending=false;voicePlayer=null;voiceNote(result.error);if(mood==='talk'){feel('idle');engage(false)}return}
    voicePlayer=sprachTon
-   const ok=await sprachTon.spiele(result.bytes,{zeiten:result.zeiten,lautstaerke,pause:satzpause(teil),beginn(){voicePending=false;feel('talk');$('#state').textContent='Spricht';if(test)voiceNote(result.quelle==='cache'?'Aus dem Speicher, ohne Credits.':'Friday spricht.')}})
+   const ok=await sprachTon.spiele(result.bytes,{zeiten:result.zeiten,text:teil,lautstaerke,pause:satzpause(teil),beginn(){voicePending=false;feel('talk');$('#state').textContent='Spricht';if(test)voiceNote(result.quelle==='cache'?'Aus dem Speicher, ohne Credits.':'Friday spricht.')}})
    if(!ok||run!==voiceRun)return
   }
   voicePlayer=null;voicePending=false

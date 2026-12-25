@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.18
+# F.R.I.D.A.Y. 0.5.0
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.18.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.5.0.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -138,6 +138,13 @@ Alles zum Anklicken steht unten rechts bei **Befehle**.
 - **Mail:** Zahnrad → *Konten und Geräte* → *E-Mail*. Anbieter wählen, Adresse und Passwort eintragen, *Verbinden*. Friday liest nur.
   - **GMX und WEB.DE:** vorher im Browser unter E-Mail → Einstellungen → *POP3/IMAP Abruf* den Zugriff erlauben. Mit Zwei-Faktor-Anmeldung brauchst du ein anwendungsspezifisches Passwort.
   - **Gmail, iCloud:** nur mit App-Passwort. **Outlook.com** lässt diese Anmeldung nicht mehr zu.
+
+## Gesicht und Bildrate
+
+Zahnrad → **Design**:
+
+- *Gesicht beim Sprechen*: **Rosé** (neu) oder **Klassisch** (bisher).
+- Für 120 Bilder muss Windows auf mindestens 120 Hz stehen (Einstellungen → System → Bildschirm → Erweiterte Anzeige).
 
 ## Wenn etwas nicht geht
 

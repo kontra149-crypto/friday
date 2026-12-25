@@ -7,7 +7,8 @@ Electron (main.cjs)              Fenster, Sensoren, Kurztasten, Autostart; start
  ├─ update.cjs                   automatische Updates der installierten Fassung
  └─ app/index.html               dein Dashboard mit voice.js-Anbindung, Designwechsel und Porträt-Shader
      ├─ app/friday.ico, friday.png  App-Symbol: Programm, Installer, Fenster, Infobereich, Verknüpfungen, Kopfzeile. Nie als Gesicht verwenden
-     ├─ app/voice.js             Tonwerk für alle Stimmen, Mundbilder, Gesicht beim Sprechen, Stimmfenster
+     ├─ app/voice.js             Tonwerk für alle Stimmen, hörbare Stelle, Stimmfenster
+     ├─ app/laute.js, mimik.js, takt.js  Laute, Gesicht, Bildtakt
      ├─ app/bewegung.js          Bewegung in den Kacheln: ein Ablauf aus der Hauptschleife, je Kachel eine Zeichenfläche, Ereignisse aus friday-nachricht
      └─ app/friday-bridge.js     wird nach dem Laden eingefügt, ersetzt nur simulierte Funktionen
           │  WebSocket, nur 127.0.0.1, zufälliger Port, neuer Schlüssel pro Start
@@ -68,13 +69,27 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 
 ## Lippensynchronisation
 
-- **ElevenLabs** liefert über `/with-timestamps` den Zeitpunkt jedes Buchstabens. Daraus entstehen deutsche Mundbilder (`mundbilder()` in `voice.js`), gewichtet mit der gerade messbaren Lautstärke. Jeder Laut gibt je Sprechwerkzeug ein Ziel und seine Durchsetzung an (`MUND`), Nachbarlaute mischen sich, gedämpfte Federn bewegen Kiefer, Lippen und Zunge. Bei m, b und p schließen die Lippen.
-- **Lokale Stimme** hat keine Zeitpunkte. Dort schätzt eine Echtzeitanalyse aus den Formanten die Öffnung und Breite des Mundes.
-- Pausen, Nicken bei betonten Silben, Blinzeln in Pausen und Blickwechsel hängen am hörbaren Ton. Ein Abbruch leert die Warteschlange, der Mund schließt in etwa 0,1 s.
+| Datei | Aufgabe |
+|---|---|
+| `app/laute.js` | Text → deutsche Laute, Ausrichtung am Ton, Bewegungskurven (40 Kanäle, 200 Stützstellen je Sekunde). Läuft im Hintergrund-Worker |
+| `app/mimik.js` | Mischt Sprache, Stimmung, Lidschlag, Atem und Blick zu einem Gesicht und zeichnet Lippen, Zähne, Zunge und Mundraum |
+| `app/takt.js` | Bildtakt passend zum Monitor, Qualitätsstufen, Messung |
+| `app/voice.js` | `sprachTon`: Wiedergabe und `lage()`, die gerade hörbare Stelle |
+
+- **ElevenLabs** liefert über `/with-timestamps` den Zeitpunkt jedes Buchstabens. **Lokale Stimme** hat keine: Dort wird der Lauttext am fertigen Ton ausgerichtet (Lautstärke, Klang, Pausen). Gegen echte ElevenLabs-Zeiten liegt das im Mittel 12 ms daneben, bei 90 % der Laute unter 41 ms (sechs kurze Sätze).
+- Jede Äußerung bekommt eigene Kurven und eine laufende Nummer. Gezeichnet wird immer die hörbare Stelle: Ausgelassene Bilder werden übersprungen, nie nachgeholt. Die Ausgabelatenz steckt genau einmal in `hoerzeit()`. Verspätete Ergebnisse abgebrochener Antworten fallen weg.
+- m, b und p schließen beide Lippen ganz, f und w legen die Unterlippe an die oberen Schneidezähne, o und u runden, i wird breiter.
+- Ein Lidschlag für beide Augen (83, 9 und 159 ms), unregelmäßig, beim Sprechen lieber in Pausen. Die Augen erfassen den Mauszeiger zuerst, der Kopf folgt gedämpft. Die Ringe hängen an keinem von beiden.
+- `cfg.gesicht==='klassisch'` zeichnet den Mund von 0.4.x mit denselben Lauten.
+
+## Bildrate
+
+`takt.js` misst die Hz des Monitors und zeichnet jedes n-te Bild: 120 von 120, 144 von 144, 120 von 240. Mehr als das Ziel wird nie erzwungen. Bei Aussetzern wird erst der Hintergrund einfacher, dann nur jedes zweite Mal gezeichnet, zuletzt geht es auf 60 Bilder. Das Gesicht behält seine Qualität.
+Verliert die Grafikkarte ihren Zustand (Ruhezustand, Treiberwechsel), steht kurz das Bild, dann baut sich das Gesicht selbst neu auf.
 
 ## Grenzen des Gesichts
 
-Die sieben Designs sind Bilder auf einem Tiefennetz. Der Shader verformt Lippen, Kinn und Wangen um die gemessene Lippenlinie (`lippen` in `initPortrait`) und zeichnet Zähne, Zunge und Mundraum. Gesteuert wird er über `jaw` und `mundform` (breit, rund, zu, zunge). Seitliche Ansichten gibt es nicht.
+Die sieben Designs sind Bilder auf einem Tiefennetz. Der Shader verformt Kinn, Wangen, Lider und Brauen um die gemessene Lippenlinie (`lippen` in `initPortrait`), der Mund ist ein eigenes Netz darüber. Seitliche Ansichten gibt es nicht.
 Ein anderer Charakter ist nicht gewünscht. Alle Verbesserungen setzen auf den vorhandenen Bildern auf.
 
 ## Seit 0.4.0

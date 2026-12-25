@@ -336,7 +336,7 @@ function reihe(l,holt,text,lautstaerke){
   if(!t||ton.lauf!==l){ton.wartend--;return pruefeEnde()}
   await new Promise(weiter=>{ // der nächste Satz kommt erst dran, wenn dieser eingeplant ist
    let offen=true;const los=()=>{if(offen){offen=false;ton.wartend--;weiter()}}
-   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text)},beginn({dauer}){
+   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,text,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text)},beginn({dauer}){
     los();F.letzterTon={satz:text,quelle:t.quelle,dauer}
     if(F.spricht)return
     F.spricht=true;sende({type:'wiedergabe',an:true,lauf:l});clearTimeout(ruheTimer);clearScene();engage(true);feel('talk');leiserMusik(true)
@@ -582,13 +582,28 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 @media(min-width:681px){#einst nav button span{display:inline}} /* sonst blendet die Regel für die Reiter oben auch diese Namen aus */
 @media(max-width:680px){#einst{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#einst nav{flex-flow:row wrap;justify-content:space-between;gap:0;border-right:0;border-bottom:1px solid #ffffff1c;padding:.5em}#einst nav button{padding:.6em .7em}#seiten{padding:.2em 1em 1.5em}#einst nav button{padding:.6em .55em}}
 </style>`)
+// ------------------------------------------------------------ Bildtakt: echte Monitorfrequenz und Messung
+const monitor=async()=>{const m=await desk?.monitor?.().catch(()=>null);if(m){F.monitor=m;bildtakt.monitor=m.hz}};monitor();setInterval(monitor,5000)
+const MESSTEXT='Guten Abend. Alle Systeme sind online. Ich bin Friday. Mama bringt Papa Blumen. Fünf flinke Vögel. Iris und Udo hören zu, und danach mache ich eine kleine Pause. Was kann ich heute für dich tun?'
+F.messung=async(sekunden=30)=>{
+ if(F.misst)return;if(sprachTon.aktiv)return notify('Bitte erst ausreden lassen.');F.misst=true;$('#panel').close();lastAction=performance.now()
+ notify('Messung läuft '+sekunden+' Sekunden. Bitte nichts anklicken.');let an=true
+ const rede=async()=>{while(an){lastAction=performance.now();const d=await sprachTon.stumm(MESSTEXT);if(!d)break;await new Promise(r=>setTimeout(r,d*1000+500))}};rede()
+ const b=await bildtakt.miss(sekunden,3.5);an=false;sprachTon.stummEnde();F.misst=false
+ const gl=$('#photo canvas'),x=gl?.getContext('webgl'),i=x?.getExtension('WEBGL_debug_renderer_info'),k=(v,n=1)=>v.toFixed(n).replace('.',','),m=F.monitor
+ const z=[['Monitor',m?m.breite+' × '+m.hoehe+', '+Math.round(m.hz)+' Hz':'unbekannt'],['Grafikkarte',i?x.getParameter(i.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \((?:[^,]*, )?([^,]*?)(?: Direct3D.*)?(?:,.*)?\)$/,'$1'):'unbekannt'],['Gezeichnete Fläche',cv.width+' × '+cv.height+', Gesicht '+(gl?gl.width+' × '+gl.height:'–')],['Bilder pro Sekunde',k(b.fps)+' von '+k(b.ziel,0)],['Bildabstand Median',k(b.median,2)+' ms'],['95 % der Bilder unter',k(b.p95,2)+' ms'],['Längster Abstand',k(b.laengster)+' ms'],['Aussetzer',b.aussetzer+' von '+b.bilder+' ('+k(100*b.aussetzer/Math.max(1,b.bilder))+' %)'],['Rechenzeit je Bild',k(b.rechenMedian,2)+' ms, 95 %: '+k(b.rechenP95,2)+' ms'],['Hintergrund',['volle Effekte','weniger Lichtpartikel','Hintergrund mit halbem Takt','60 Bilder pro Sekunde'][b.stufe]],['Tonlatenz, ausgeglichen',sprachTon.ctx?.outputLatency?Math.round(sprachTon.ctx.outputLatency*1000)+' ms':'noch kein Ton abgespielt']]
+ F.messwerte=b;const urteil=b.fps>=b.ziel*.97&&b.aussetzer/b.bilder<.02?'Läuft flüssig.':b.fps>=b.ziel*.85?'Läuft fast durchgehend flüssig.':'Hier ruckelt es noch.'
+ panel('Messung','<p><b>'+urteil+'</b></p><style>#content .messung span{flex:0 0 38%;overflow-wrap:normal}#content .messung b{flex:1;text-align:right;overflow-wrap:anywhere;font-weight:500}</style><div class="bericht messung">'+z.map(([a,c])=>'<div class=zeile><span>'+a+'</span><b>'+esc(c)+'</b></div>').join('')+'</div><div class=states><button id=messKopie>Kopieren</button><button onclick="fridayLive.messung()">Noch einmal</button></div>')
+ $('#messKopie').onclick=()=>navigator.clipboard.writeText(urteil+'\n'+z.map(x=>x.join(': ')).join('\n')).then(()=>notify('Kopiert.'))
+ return b
+}
 const zurueckWeg=()=>{F.zurueck=false;$('#zurueck')?.remove()}
 $('#panel').addEventListener('close',zurueckWeg)
 F.seite=k=>{F.seiteJetzt=k;const e=$('#einst');if(!e)return;e.dataset.seite=k;e.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.seite===k));$('#seiten').scrollTop=0}
 settings=function(seite,konto){
  alt.settings();zurueckWeg();$('#title').textContent='Einstellungen'
  const c=$('#content'),alles=[...c.childNodes],e=document.createElement('div');e.id='einst'
- e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Design wählen</h3><div id=ausD></div><h3>Darstellung</h3><div id=ausA></div><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
+ e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Design wählen</h3><div id=ausD></div><h3>Darstellung</h3><div id=ausA></div><label><span>Gesicht beim Sprechen<small>Rosé hat räumliche Lippen, Zähne und Zunge und eine ruhigere Mimik.</small></span><select onchange="cfg.gesicht=this.value;save()"><option value=rose '+(cfg.gesicht!=='klassisch'?'selected':'')+'>Rosé</option><option value=klassisch '+(cfg.gesicht==='klassisch'?'selected':'')+'>Klassisch</option></select></label><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
  c.append(e)
  // Die vorhandenen Regler des Dashboards ziehen um, ihre Funktion bleibt unverändert
  const [A,Fe,Le]=['#ausA','#ausF','#ausL'].map(x=>$(x)),vorn=/^(Avatargröße|Animation pausieren)/,leist=/^(FPS-Ziel|Gemessen)/

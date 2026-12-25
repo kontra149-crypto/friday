@@ -259,11 +259,12 @@ const leben=(()=>{
   if(!s.daten&&i&&!k.treffer&&![5,15,9].includes(i))takt=0
   k.takt=ruhig()?(k.regt?1:0):k.regt?1:takt;k.cv.style.opacity=i?s.staerke/92:min(1,s.staerke/85)
  }
- let kosten=2;const last2=()=>kosten>6?.45:kosten>4?.7:1
+ let kosten=2,takt=8,letztesBild=0;const last2=()=>kosten>6?.45:kosten>4?.7:1
  /** Aus der Hauptschleife, einmal je Bild */
  function bild(z){
   if(document.hidden)return;strahl(z);if(cfg.mode!==0||mini||st.dataset.zieht)return
-  const fps=B().gaming?20:B().fps,d=fps?1000/fps:0;if(z-schuld>250)schuld=z-d;if(d&&z-schuld<d-1.2)return;schuld=d?max(schuld+d,z-d):z // gleichmäßig, ohne Aufholjagd
+  takt+=(Math.min(60,z-letztesBild)-takt)*.06;letztesBild=z;const fps=B().gaming?20:B().fps;let d=fps?1000/fps:0;if(d<takt*1.4)d=0; // liegt die Bildrate nah am Takt der Hauptschleife, wird jedes Bild gezeichnet, statt ungleichmäßig auszulassen
+  if(z-schuld>250)schuld=z-d;if(d&&z-schuld<d-1.2)return;schuld=d?max(schuld+d,z-d):z // gleichmäßig, ohne Aufholjagd
   const dt=min(.1,(z-letzte)/1000||0);letzte=z;jetzt=z;let n=0;const a=performance.now()
   for(const [i,k] of kacheln){
    if(k.e.hidden||!k.sicht||!E(i).an){if(k.gemalt){k.gemalt=false;k.cv.width=k.cv.height=0;k.grund=k.alt=null}continue}
