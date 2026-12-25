@@ -163,6 +163,7 @@ function aktion(u,n){
  else if(u.aktion==='routinen')sende({type:'routinen'})
  else if(u.aktion==='routine')sende({type:'routine',id:u.id})
  else if(u.aktion==='ansicht')ansicht(u.text)
+ else if(u.aktion==='fps')setTimeout(()=>fpsMessung(),1800) // erst zur Ruhe kommen
  else if(u.aktion==='quellen')quellenPanel(n)
  else if(u.aktion==='neu_laden')sende({type:'status'})
  else if(u.aktion==='bildschirmfoto')desk?.bildschirmfoto?.().then(d=>u.telefon?sende({type:'telefon_bild',datei:d||''}):reply(d?'Das Bildschirmfoto liegt in deinen Bildern im Ordner FRIDAY.':'Das Bildschirmfoto hat nicht geklappt.'))

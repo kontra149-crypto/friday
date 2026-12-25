@@ -7,7 +7,7 @@ Ein Modell ohne Preis wird nie benutzt, weil sich das Limit sonst nicht einhalte
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .datenbank import Datenbank
 
@@ -76,4 +76,11 @@ class Kosten:
         m = self.db._alle("SELECT COUNT(*), COALESCE(SUM(ein),0), COALESCE(SUM(aus),0), COALESCE(SUM(suchen),0) FROM kosten"
                           " WHERE zeit LIKE ?", jetzt.strftime("%Y-%m") + "%")[0]
         return {"heute": round(self.summe(jetzt.strftime("%Y-%m-%d")), 4), "monat": round(self.monat(), 4),
-                "anfragen": m[0], "ein": m[1], "aus": m[2], "suchen": m[3]}
+                "anfragen": m[0], "ein": m[1], "aus": m[2], "suchen": m[3], "verlauf": self.verlauf()}
+
+    def verlauf(self, tage: int = 14) -> list[float]:
+        """Gebuchte Kosten je Tag, der letzte Wert ist heute."""
+        heute = datetime.now().date()
+        liste = [(heute - timedelta(days=i)).isoformat() for i in range(tage - 1, -1, -1)]
+        da = dict(self.db._alle("SELECT substr(zeit,1,10), SUM(usd) FROM kosten WHERE zeit >= ? GROUP BY 1", liste[0]))
+        return [round(da.get(t) or 0.0, 4) for t in liste]

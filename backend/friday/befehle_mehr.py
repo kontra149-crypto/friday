@@ -227,6 +227,11 @@ class AlleBefehle(Befehle):
     async def ansicht(self, m):
         return Antwort("", ui=[{"aktion": "ansicht", "text": m["x"].lower()}])
 
+    @befehl(r"(?:miss|messe|prüfe|teste) (?:mal )?(?:die |deine )?(?:fps|bildrate)", r"(?:die )?(?:fps|bildrate) (?:messen|prüfen|testen)",
+            r"wie viele fps (?:hast|schaffst|machst) du")
+    async def fps(self, m):
+        return Antwort("", ui=[{"aktion": "fps"}])
+
     # --- Mail und Nachrichtenentwürfe --------------------------------
     async def _mails(self):
         e = self.e

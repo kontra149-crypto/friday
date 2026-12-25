@@ -285,3 +285,55 @@ def test_keine_ersatzstimme(db, monkeypatch):
     monkeypatch.setattr(Stimme, "_windows", staticmethod(lambda t: pytest.fail("Windows-Stimme ohne Zustimmung")))
     with pytest.raises(StimmFehler, match="nicht installiert"):
         s.sprich("Hallo.", Einstellungen())
+
+
+def test_kosten_verlauf_je_tag(db):
+    from datetime import datetime, timedelta
+    k = Kosten(db)
+    assert k.uebersicht()["verlauf"] == [0.0] * 14
+    for tage, usd in ((0, .02), (0, .01), (3, .5), (13, .2), (14, 9)):
+        db._tu("INSERT INTO kosten(zeit, modell, ein, aus, suchen, usd, zweck) VALUES (?,?,0,0,0,?,?)", (datetime.now() - timedelta(days=tage)).isoformat(), "x", usd, "t")
+    v = k.uebersicht()["verlauf"]
+    assert len(v) == 14 and v[-1] == .03 and v[-4] == .5 and v[0] == .2 and sum(v) == pytest.approx(.73)
+
+
+def test_platten_rechnen_in_bytes_je_sekunde():
+    from friday.platten import Platten
+    staende, zeit = [{"C:": (100, 50)}, {"C:": (2100, 50), "E:": (9, 9)}, {"C:": (0, 0), "E:": (9, 9)}, {"C:": (5, 5)}], [10, 12, 14, 99]
+    p = Platten(lambda: staende.pop(0), lambda: zeit.pop(0))
+    assert p.tempo() == {}                                                  # erste Abfrage: noch kein Vergleich
+    assert p.tempo() == {"C:": {"lesen": 1000, "schreiben": 0}}             # neues Laufwerk erst ab dem nächsten Mal
+    assert p.tempo()["C:"] == {"lesen": 0, "schreiben": 0}                  # Zähler zurückgesetzt: nie negativ
+    assert p.tempo() == {}                                                  # nach langer Pause kein falscher Mittelwert
+
+    def kaputt():
+        raise OSError
+    assert Platten(kaputt).tempo() == {}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="fragt echte Windows-Laufwerke")
+def test_platten_auf_echtem_windows(tmp_path):
+    import os
+    import time
+    from friday.platten import Platten
+    p = Platten()
+    p.tempo()
+    with open(tmp_path / "probe.bin", "wb") as f:
+        for _ in range(20):
+            f.write(os.urandom(1 << 20))
+        f.flush()
+        os.fsync(f.fileno())
+    time.sleep(0.5)
+    w = p.tempo()
+    assert w, "Windows liefert keine Laufwerkszähler"
+    assert w[tmp_path.drive]["schreiben"] > 1_000_000
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="liest die echte Registrierung")
+def test_browser_auf_echtem_windows():
+    from friday.system import WindowsSystem
+    s = WindowsSystem()
+    assert s.browser_pfad("Microsoft Edge").lower().endswith("msedge.exe")
+    assert s.browser_pfad("Google Chrome").lower().endswith("chrome.exe")      # auf dem Prüfrechner vorinstalliert
+    with pytest.raises(ValueError):
+        s.oeffne_im_browser("Google Chrome", "file:///C:/Windows")

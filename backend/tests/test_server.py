@@ -181,3 +181,14 @@ def test_mein_tag_liefert_alles_mit_uhrzeit(ws):
     n = bis(ws, "kachel")[0]
     assert n["was"] == "tag" and [t["name"] for t in n["daten"]["timer"]] == ["20 Minuten"]
     assert [(r["name"], r["zeit"], r["tage"]) for r in n["daten"]["routinen"]] == [("Erinnerung Tabletten", "18:00", "04")]   # ohne Uhrzeit nicht dabei
+
+
+def test_routine_meldet_jeden_echten_schritt(ws):
+    """Die Kachel „Routinen“ zeigt nur Schritte, die wirklich gelaufen sind, den Fehler an der richtigen Stelle."""
+    ws.send_json({"type": "routinen", "name": "Probe", "befehle": ["Sag: Hallo.", "Blubberdiblub", "Sag: Fertig."]})
+    nr = next(r["id"] for r in bis(ws, "routinen")[0]["liste"] if r["name"] == "Probe")
+    ws.send_json({"type": "kachel", "was": "routinen"})
+    assert next(r for r in bis(ws, "kachel")[0]["daten"] if r["id"] == nr)["schritte"] == 3
+    ws.send_json({"type": "routine", "id": nr})
+    stand = [(n["schritt"], n["von"], n["status"]) for n in (bis(ws, "routine_lauf")[0] for _ in range(6))]
+    assert stand == [(0, 3, "läuft"), (0, 3, "fertig"), (1, 3, "läuft"), (1, 3, "fehler"), (2, 3, "läuft"), (2, 3, "fertig")]

@@ -25,6 +25,7 @@ from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
 from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
+from .platten import Platten
 from .routinen import Routinen
 from .sicherheit import Freigaben
 from .spotify import SpotifyFehler
@@ -89,6 +90,7 @@ class Assistent(Begleiter):
 
     def __init__(self, d: Dienste, sende: Callable[[dict], Awaitable], sende_ton: Callable[[dict, bytes], Awaitable]):
         self.d, self.sende, self.sende_ton = d, sende, sende_ton
+        self.platten = Platten()
         self.e: Einstellungen = d.db.lade_einstellungen()
         self.kontext = Kontext()
         self.vad: Sprachabschnitte | None = None
@@ -263,12 +265,14 @@ class Assistent(Begleiter):
                     db.timer_weg(int(n["weg"]))
                 daten = [{"id": i, "name": name, "faellig": f} for i, name, f in db.timer()[:8]]
             elif was == "routinen":
-                daten = [{"id": r["id"], "name": r["name"]} for r in self.d.routinen.alle()[:12]]
+                daten = [{"id": r["id"], "name": r["name"], "schritte": len(r["befehle"])} for r in self.d.routinen.alle()[:12]]
             elif was == "tag":                   # alles mit Uhrzeit für „Mein Tag“
                 daten = {"timer": [{"id": i, "name": name, "faellig": f} for i, name, f in db.timer()[:20]],
                          "routinen": [{"id": r["id"], "name": r["name"], "zeit": r["zeit"], "tage": r["tage"]} for r in self.d.routinen.alle() if r["zeit"]][:40]}
             elif was == "laufwerke":
                 daten = await asyncio.to_thread(laufwerke)
+            elif was == "platten":               # Lesen und Schreiben je Laufwerk, seit der letzten Frage
+                daten = await asyncio.to_thread(self.platten.tempo)
             elif was == "nachrichten":
                 if self.e.ki_modus == "offline":
                     daten = {"fehler": "Im Offline-Modus gibt es keine Nachrichten."}
@@ -483,8 +487,18 @@ class Assistent(Begleiter):
         lauf, self.d.befehle.k = self.lauf, self._kontext()
         texte, fehler = [], False
         await self.sende({"type": "hinweis", "text": f"Routine: {r['name']}"})
-        for b in r["befehle"]:
-            a = await self.d.befehle.ausfuehren(b)
+
+        async def stand(i: int, status: str) -> None:             # für die Kachel „Routinen“: nur, was wirklich passiert ist
+            await self.sende({"type": "routine_lauf", "id": nr, "schritt": i, "von": len(r["befehle"]), "status": status})
+
+        for i, b in enumerate(r["befehle"]):
+            await stand(i, "läuft")
+            try:
+                a = await self.d.befehle.ausfuehren(b)
+            except Exception:
+                await stand(i, "fehler")
+                raise
+            await stand(i, "fehler" if a is None else a.stimmung if a.stimmung in ("frage", "fehler") else "fertig")
             if a is None:
                 texte.append(f"„{b}“ kenne ich nicht.")
                 fehler = True

@@ -60,6 +60,7 @@ function infobereich(an){
 }
 ipcMain.handle('infobereich',(_,an)=>infobereich(an===true))
 ipcMain.handle('ordner',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory'],title:'Ordner mit deinen Dokumenten'});return r.canceled?null:r.filePaths[0]})
+ipcMain.handle('monitor',()=>Math.round(screen.getDisplayMatching(win.getBounds()).displayFrequency)||0) // Bildwiederholrate für die FPS-Messung
 ipcMain.handle('verknuepfung',()=>process.platform==='win32'&&shell.writeShortcutLink(path.join(app.getPath('desktop'),'FRIDAY.lnk'),app.isPackaged?{target:process.execPath}:{target:process.execPath,args:'"'+__dirname+'"',cwd:__dirname,icon:path.join(__dirname,'app','friday.ico'),iconIndex:0}))
 ipcMain.handle('bildschirmfoto',async()=>{
  const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()),k=d.scaleFactor

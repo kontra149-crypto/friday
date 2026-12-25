@@ -121,6 +121,10 @@ class System:
             raise ValueError("Nur Webadressen sind erlaubt.")
         return webbrowser.open(url)
 
+    def oeffne_im_browser(self, browser: str, url: str) -> bool:
+        """Öffnet eine Seite in genau diesem Browser. False, wenn er nicht installiert ist."""
+        return False
+
     def musikordner(self) -> Path:
         return Path.home() / "Music"
 
@@ -256,6 +260,40 @@ class WindowsSystem(System):
                             yield Path(name).stem, pfad
             except OSError:
                 continue
+
+    BROWSER = {"Google Chrome": ("chrome.exe", "chrome"), "Microsoft Edge": ("msedge.exe", "edge"), "Firefox": ("firefox.exe", "firefox"),
+               "Opera": ("opera.exe", "opera"), "Brave": ("brave.exe", "brave"), "Vivaldi": ("vivaldi.exe", "vivaldi")}
+
+    def browser_pfad(self, browser: str) -> str | None:
+        """Sucht nur an den Stellen, an denen Windows Browser selbst einträgt."""
+        import winreg
+
+        exe, wort = self.BROWSER[browser]
+        for wurzel in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            orte = [rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}"]
+            try:
+                with winreg.OpenKey(wurzel, r"SOFTWARE\Clients\StartMenuInternet") as k:
+                    orte += [rf"SOFTWARE\Clients\StartMenuInternet\{n}\shell\open\command" for i in range(winreg.QueryInfoKey(k)[0])
+                             if wort in (n := winreg.EnumKey(k, i)).lower()]
+            except OSError:
+                pass
+            for ort in orte:
+                try:
+                    pfad = os.path.expandvars(winreg.QueryValue(wurzel, ort)).strip().strip('"')
+                except OSError:
+                    continue
+                if pfad.lower().endswith(".exe") and os.path.isfile(pfad):
+                    return pfad
+        return None
+
+    def oeffne_im_browser(self, browser: str, url: str) -> bool:
+        if not url.startswith(("https://", "http://")):
+            raise ValueError("Nur Webadressen sind erlaubt.")
+        pfad = self.browser_pfad(browser)
+        if not pfad:
+            return False
+        subprocess.Popen([pfad, url], close_fds=True)  # noqa: S603 – fester Browser, geprüfte Adresse, keine Shell
+        return True
 
     def starte(self, p: Programm) -> None:
         if p.art == "app":

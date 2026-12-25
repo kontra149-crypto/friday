@@ -23,6 +23,27 @@ WEBSEITEN = {
     "google": "https://www.google.de", "youtube": "https://www.youtube.com", "wikipedia": "https://de.wikipedia.org",
     "gmail": "https://mail.google.com", "google maps": "https://maps.google.de", "netflix": "https://www.netflix.com",
 }
+# Nur wenn ausdrücklich ein Browser genannt ist. Sonst geht das installierte Programm vor.
+IM_BROWSER = {
+    "spotify": "https://open.spotify.com", "discord": "https://discord.com/app", "whatsapp": "https://web.whatsapp.com", "twitch": "https://www.twitch.tv",
+    "amazon": "https://www.amazon.de", "ebay": "https://www.ebay.de", "kleinanzeigen": "https://www.kleinanzeigen.de", "paypal": "https://www.paypal.com",
+    "facebook": "https://www.facebook.com", "instagram": "https://www.instagram.com", "tiktok": "https://www.tiktok.com", "reddit": "https://www.reddit.com",
+    "github": "https://github.com", "chatgpt": "https://chatgpt.com", "claude": "https://claude.ai", "gemini": "https://gemini.google.com",
+    "elevenlabs": "https://elevenlabs.io", "disney plus": "https://www.disneyplus.com", "prime video": "https://www.primevideo.com",
+    "gmx": "https://www.gmx.net", "outlook": "https://outlook.live.com", "youtube music": "https://music.youtube.com", "makerworld": "https://makerworld.com",
+}
+BROWSER = {"chrome": "Google Chrome", "google chrome": "Google Chrome", "edge": "Microsoft Edge", "microsoft edge": "Microsoft Edge", "firefox": "Firefox",
+           "mozilla firefox": "Firefox", "opera": "Opera", "opera gx": "Opera", "brave": "Brave", "vivaldi": "Vivaldi"}
+
+
+def webadresse(name: str, browser: bool = False) -> str | None:
+    """Adresse zu einem gesprochenen Seitennamen. „You Tube“ und „YouTube.com“ meinen dasselbe wie „YouTube“."""
+    kurz = re.sub(r"(?:com|de)$", "", norm(name).replace(" ", "")) if re.search(r"\.(?:com|de)$", name.strip(), re.I) else norm(name).replace(" ", "")
+    for k, url in (WEBSEITEN | (IM_BROWSER if browser else {})).items():
+        if k.replace(" ", "") == kurz:
+            return url
+    t = re.sub(r"\s+punkt\s+", ".", name.strip().lower())
+    return f"https://{t}" if browser and re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,12}", t) else None
 # Prozessnamen, die nicht dem Programmnamen entsprechen
 PROZESSE = {"visual studio code": "code", "google chrome": "chrome", "microsoft edge": "msedge", "word": "winword",
             "powerpoint": "powerpnt", "datei explorer": "explorer", "microsoft teams": "ms teams"}

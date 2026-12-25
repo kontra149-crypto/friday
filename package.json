@@ -1,13 +1,13 @@
 {
   "name": "friday-pearl-studio",
-  "version": "0.4.14",
+  "version": "0.4.15",
   "private": true,
   "description": "F.R.I.D.A.Y. – persönliche Desktop-Assistentin",
   "author": "FRIDAY",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/eleven.test.cjs tests/icon.test.cjs tests/sensoren.test.cjs tests/kacheln.test.cjs tests/tag.test.cjs tests/mund.test.cjs tests/mundbewegung.test.cjs",
+    "test": "node --test tests/eleven.test.cjs tests/icon.test.cjs tests/sensoren.test.cjs tests/kacheln.test.cjs tests/tag.test.cjs tests/bewegung.test.cjs tests/mund.test.cjs tests/mundbewegung.test.cjs",
     "installer": "node installer/bauen.mjs"
   },
   "dependencies": {

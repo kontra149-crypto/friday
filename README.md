@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.14
+# F.R.I.D.A.Y. 0.4.15
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.14.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.15.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -80,6 +80,10 @@ Ist dein Handy über Telegram verbunden, kommt die Nummer auch dort an. Kontakte
 
 Unten rechts öffnet der Knopf mit den vier Feldern die **Kacheln**. Ein Klick fügt eine hinzu oder entfernt sie. Es gibt 16 Stück. Per Stimme: „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“.
 *Anordnen* schaltet das Bearbeiten ein: Kacheln lassen sich dann frei ziehen, das rote X entfernt sie. Mit dem Regler-Symbol oder Escape beendest du es.
+*Animationen* stellt die Bewegung ein: Stil, Stärke, Tempo, Partikel, Licht und Farbe für alle oder einzelne Kacheln, dazu Bildrate, Lichtverbindung und Gaming-Modus. Die Wetterkachel folgt dem Wetter und Sonnenstand deines Orts.
+Passen nicht alle Kacheln in Ruhe auf eine Seite, verteilt Friday sie auf mehrere: blättern mit Mausrad, Bild auf und ab oder den Punkten unten links.
+
+**Läuft es flüssig?** Sag „Miss die FPS“ oder öffne Zahnrad → Design → Animation und Leistung → *FPS messen*.
 
 **Mein Tag** macht aus dem Lichtring eine Uhr: Vorn ist jetzt, rechts kommt, links war. Darauf stehen Termine, verbundene Kalender, Timer, Erinnerungen, Routinen mit Uhrzeit und Regen oder Schnee. Ziehen, Mausrad oder die Pfeiltasten drehen den Ring bis zu sieben Tage weiter, *Jetzt* bringt dich zurück. Ein Klick auf einen Eintrag öffnet ihn, das Plus unten rechts trägt einen Termin ein. Helles Gold auf dem Ring ist Tag, Blau ist Nacht. Die große Uhr zeigt die Zeit, die gerade vorn steht.
 

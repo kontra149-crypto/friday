@@ -3,7 +3,7 @@ const test=require('node:test'),eq=require('node:assert/strict'),fs=require('nod
 const q=fs.readFileSync(path.join(__dirname,'../app/kacheln.js'),'utf8'),lies=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8')
 const teil=(a,b)=>{const i=q.indexOf(a),j=q.indexOf(b,i);eq.ok(i>=0&&j>i,a);return q.slice(i,j)}
 function welt(cfg={}){
- const k=vm.createContext({cfg,icons:{},window:{},console,$:()=>null,kachelFenster(){k.auf=true},mode(i){k.cfg.mode=i},zentrale(){k.cfg.mode=0},kachelSchalte(i,an){k.schalt=[i,an]}})
+ const k=vm.createContext({cfg,icons:{},window:{},console,$:()=>null,kachelFenster(){k.auf=true},mode(i){k.cfg.mode=i},zentrale(){k.cfg.mode=0},kachelSchalte(i,an){k.schalt=[i,an]},pulse(i){k.puls=i},blaettere(n){k.blatt=n}})
  vm.runInContext(teil('Object.assign(icons','const kachelEl=')+teil('function kachelBefehl','// ============================================================ Aussehen')+';this.kreis=kreis;this.KACHELN=KACHELN;this.pruefe=kachelPruefe;this.befehl=kachelBefehl;this.liste=kachelListe',k);return k
 }
 const k=welt({mode:0}),{kreis}=k
@@ -31,4 +31,12 @@ test('Designs stehen mit Vorschau in den Einstellungen unter „Design“, nicht
 })
 test('Kein Bild ändert eine Variable an der ganzen Bühne, sonst rechnet der Browser jedes Mal alle Stile neu',()=>{
  const h=lies('app/index.html'),i=h.indexOf('function skyFx('),f=h.slice(i,h.indexOf('\nfunction ',i+20));eq.ok(i>0&&/galaxie\.style\.transform=/.test(f));eq.ok(!/setProperty|\bv\('/.test(f))
+})
+test('Seiten: Reihenfolge bleibt, keine Kachel fehlt, nichts läuft über',()=>{
+ const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('let kSeite=0'))+')');const j=x=>JSON.parse(JSON.stringify(x))
+ eq.deepEqual(j(f([[0,100],[1,100],[2,100]],320,10)),[[0,1,2]]);eq.deepEqual(j(f([[0,100],[1,100],[2,100]],319,10)),[[0,1],[2]]);eq.deepEqual(j(f([[5,900],[6,50]],300,10)),[[5],[6]]);eq.deepEqual(j(f([],300,10)),[])
+ for(let n=1;n<17;n++){const l=Array.from({length:n},(_,i)=>[i,60+i*37%170]),s=f(l,480,12);eq.deepEqual(j(s.flat()),l.map(x=>x[0]));for(const t of s)eq.ok(t.reduce((a,i)=>a+l[i][1]+12,-12)<=480&&t.length)}
+})
+test('Ziehen misst nur am Anfang und schreibt höchstens einmal je Bild',()=>{
+ const s=fs.readFileSync(path.join(__dirname,'..','app/index.html'),'utf8'),i=s.indexOf("window.addEventListener('pointermove',e=>{\n if(!drag)"),z=s.slice(i,s.indexOf('function lasseLos',i));eq.ok(i>0);eq.ok(!/getBoundingClientRect|offsetWidth|layout\(|style\.left/.test(z));eq.match(z,/if\(!drag\.geplant\)/);eq.match(z,/a\.style\.translate=/)
 })

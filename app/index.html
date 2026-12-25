@@ -215,12 +215,6 @@ function faceUpdate(dt,t){
  const f=1-Math.exp(-dt*9),w=Math.sin(q*5.1)+.6*Math.sin(q*8.7+1);mundform.breit+=((redet?Math.max(0,w)*.4:0)-mundform.breit)*f;mundform.rund+=((redet?Math.max(0,-w)*.6:0)-mundform.rund)*f
  mundform.zu+=((redet?Math.max(0,Math.sin(q*6.7)-.86)*7:0)-mundform.zu)*(1-Math.exp(-dt*30));mundform.zunge+=((redet?.4+.4*Math.sin(q*9.4):0)-mundform.zunge)*f
 }
-function snap(a,x,y){a.style.setProperty("--pinned",x+"px");
- const b=a.getBoundingClientRect(),xs=[14,innerWidth/2-b.width/2,innerWidth-b.width-14],ys=[14,innerHeight/2-b.height/2,innerHeight-b.height-14]
- for(let m of all('#stage article'))if(m!==a&&!m.hidden){let q=m.getBoundingClientRect();xs.push(q.x,q.right-b.width,q.right+14,q.x-b.width-14);ys.push(q.y,q.bottom-b.height,q.bottom+14,q.y-b.height-14)}
- const near=(v,list)=>cfg.snap?list.reduce((p,k)=>Math.abs(v-k)<Math.min(14,Math.abs(v-p)||14)?k:p,v):v
- let X=near(x,xs),Y=near(y,ys);a.classList.toggle('gridmark',X!==x||Y!==y);a.style.left=Math.max(0,Math.min(innerWidth-b.width,X))+'px';a.style.top=Math.max(0,Math.min(innerHeight-b.height,Y))+'px';a.style.setProperty('--pinned',a.style.left)
-}
 function surfaces(){all('#stage article').forEach(a=>{const i=+a.id.slice(1);for(let [k,unit] of [['opacity',''],['blur','px']]){let n=cfg.surface[i]?.[k];if(n==null)a.style.removeProperty('--'+k);else a.style.setProperty('--'+k,(k==='opacity'?n/100:n)+unit)}})}
 function tune(i,k,n){(cfg.surface[i]??={})[k]=+n;surfaces();save()}
 function widgetsUI(){if(cfg.mode>1)zentrale();panel('Fenster anpassen','<button onclick="kachelFenster()">Kacheln hinzufügen oder entfernen</button><p class=dim>'+'Im Bearbeitungsmodus am Titel ziehen und rechts unten skalieren.'+'</p>'+widgets.map((w,i)=>!kachelListe().includes(i)?'':'<details><summary>'+w+'</summary><label>Akzent<input type=color value="'+(cfg.tints[i]||colors[cfg.theme])+'" oninput="cfg.tints['+i+']=this.value;layout();save()"></label>'+[['opacity','Deckkraft',98,cfg.glass],['blur','Glasunschärfe',40,cfg.fog]].map(([k,name,max,def])=>'<label>'+name+'<input type=range min=0 max='+max+' value='+(cfg.surface[i]?.[k]??def)+' oninput="tune('+i+',\''+k+'\',this.value)"></label>').join('')+'</details>').join('')+'<label>Magnetisch einrasten<input type=checkbox '+(cfg.snap?'checked':'')+' onchange="cfg.snap=this.checked;save()"></label><button class=cta onclick="toggleEdit()">Layout bearbeiten</button> <button onclick="cfg.layout={};cfg.tints={};cfg.surface={};layout();save();$(\'#panel\').close()">Zurücksetzen</button>')}
@@ -358,7 +352,7 @@ function theme(i){
 function zentrale(){mode(0)}
 function mode(i,clicked=true){if(i===3&&wakeOn)wakeStop();cfg.mode=i;st.dataset.mode=i;all('nav button').forEach(e=>e.classList.toggle('active',+e.dataset.m===i));const wo=clicked&&!mini&&!(i===3&&desk)&&[$('#avatar'),$('#identity')].map(e=>[e,e.getBoundingClientRect()]);mini=!!(clicked&&i===3&&desk);document.body.classList.toggle('mini',mini);if(wo)wo.forEach(([e,b])=>gleite(e,b,820));if(desk)desk.mini(mini);if(i!==3)$("#toast").textContent="";if(!desk&&i===3&&clicked)notify('Mini-Vorschau · Im Desktop-Paket als schwebendes Fenster');if(clicked)st.classList.remove('night');layout();save()}
 on('#back',()=>zentrale());on('#screen',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Vollbild ist hier gesperrt.')}})
-function settings(){panel('Darstellung','<div id=resolution></div>'+controls()+'<label>Animation pausieren<input type=checkbox '+(cfg.still?'checked':'')+' onchange="cfg.still=this.checked;optics();save()"></label>'+['fx:Effektintensität:0:100','fog:Glasunschärfe:0:38','scale:Avatargröße:65:135','x:Horizontal:-350:350','y:Vertikal:-180:180','glass:Deckkraft:10:98','light:Reflexionen:0:100','depth:Raumtiefe:0:100','density:Lichtpartikel:0:360','speed:Tempo:20:180'].map(z=>{let [k,t,a,b]=z.split(':');return '<label>'+t+' <output>'+cfg[k]+'</output><input type=range min='+a+' max='+b+' value='+cfg[k]+' oninput="cfg.'+k+'=+this.value;this.previousElementSibling.value=this.value;apply()"></label>'}).join('')+'<label>FPS-Ziel<select onchange="cfg.fps=+this.value;apply()">'+[30,60,90,120].map(n=>'<option '+(cfg.fps===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Gemessen <b id=actual>…</b></label>'+designWahl()+'<div id=mon></div><button onclick="kachelFenster()">Kacheln</button><button onclick="customize()">Farben und Glas</button><button onclick="resetDesign()">Design zurücksetzen</button><p class=dim>Die Bildrate hängt von Display, GPU und Fenstergröße ab. Escape schließt Dialoge.</p>');if(desk)desk.screens().then(items=>{if($('#mon'))$('#mon').innerHTML='<label>Monitor<select onchange="desk.move(+this.value)"><option disabled selected>Wählen</option>'+items.map((s,i)=>'<option value='+i+'>'+esc(s)+'</option>').join('')+'</select></label>'})}
+function settings(){panel('Darstellung','<div id=resolution></div>'+controls()+'<label>Animation pausieren<input type=checkbox '+(cfg.still?'checked':'')+' onchange="cfg.still=this.checked;optics();save()"></label>'+['fx:Effektintensität:0:100','fog:Glasunschärfe:0:38','scale:Avatargröße:65:135','x:Horizontal:-350:350','y:Vertikal:-180:180','glass:Deckkraft:10:98','light:Reflexionen:0:100','depth:Raumtiefe:0:100','density:Lichtpartikel:0:360','speed:Tempo:20:180'].map(z=>{let [k,t,a,b]=z.split(':');return '<label>'+t+' <output>'+cfg[k]+'</output><input type=range min='+a+' max='+b+' value='+cfg[k]+' oninput="cfg.'+k+'=+this.value;this.previousElementSibling.value=this.value;apply()"></label>'}).join('')+'<label>FPS-Ziel<select onchange="cfg.fps=+this.value;apply()">'+[30,60,90,120].map(n=>'<option '+(cfg.fps===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Gemessen <b id=actual>…</b></label><button onclick="fpsMessung()">FPS messen, etwa 20 Sekunden</button>'+designWahl()+'<div id=mon></div><button onclick="kachelFenster()">Kacheln</button><button onclick="customize()">Farben und Glas</button><button onclick="resetDesign()">Design zurücksetzen</button><p class=dim>Die Bildrate hängt von Display, GPU und Fenstergröße ab. Escape schließt Dialoge.</p>');if(desk)desk.screens().then(items=>{if($('#mon'))$('#mon').innerHTML='<label>Monitor<select onchange="desk.move(+this.value)"><option disabled selected>Wählen</option>'+items.map((s,i)=>'<option value='+i+'>'+esc(s)+'</option>').join('')+'</select></label>'})}
 on('#settings',()=>{settings();infoHD()})
 function apply(){window.redrawSky?.();v('fog',(cfg.fog??18)+'px');st.dataset.still=!!cfg.still;v('scale',cfg.scale/100);v('dx',cfg.x+'px');v('dy',cfg.y+'px');v('glass',cfg.glass/100);v('light',cfg.light/100);v('speed',700/cfg.speed+'s');save()}
 function resetDesign(){for(let k of Object.keys(defaults))if(!['tasks','events','city'].includes(k))cfg[k]=structuredClone(defaults[k]);cfg.layout={};cfg.surface={};cfg.tints={};apply();theme(5);mode(0);$('#panel').close()}
@@ -382,7 +376,8 @@ lists()
 on('#bell',()=>panel('Mitteilungen','<p>'+cfg.tasks.filter(x=>!x.done).length+' offene Aufgaben</p><p>'+cfg.events.filter(x=>new Date(x.at)>new Date()).length+' bevorstehende Termine</p><p id=notes></p>'))
 setInterval(()=>{cfg.events.forEach(o=>{let dt=Date.now()-new Date(o.at);if(!o.notified&&dt>=0&&dt<60000){o.notified=true;save();notify(o.txt);pulse(1)}})},3000)
 function weatherForm(){panel('Wetter','<form id=cityForm><input name=city required placeholder="Stadt" value="'+esc(cfg.city)+'"><button class=cta>Wetter abrufen</button></form><small>Ort und Wetterdaten werden über Open-Meteo abgerufen. Der Ort wird lokal gespeichert. Wetterdaten von Open-Meteo (CC BY 4.0).</small>');$('#cityForm').onsubmit=e=>{e.preventDefault();cfg.city=e.target.city.value.trim();save();$('#panel').close();weather()}}
-async function weather(){if(!cfg.city)return;$('#weather').textContent='Wetter wird geladen …';try{let geo=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent(cfg.city))).json(),p=geo.results[0],w=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,wind_speed_10m')).json();$('#weather').textContent=p.name+' · '+Math.round(w.current.temperature_2m)+' °C · '+Math.round(w.current.wind_speed_10m)+' km/h Wind'}catch{$('#weather').textContent='Ort oder Verbindung prüfen ↗'}}
+let wetterBild=null // Lage, Ort und Zeitzone für bewegung.js. Älter als eine Stunde gilt nicht mehr
+async function weather(){if(!cfg.city)return;$('#weather').textContent='Wetter wird geladen …';try{let geo=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent(cfg.city))).json(),p=geo.results[0],w=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto')).json();$('#weather').textContent=p.name+' · '+Math.round(w.current.temperature_2m)+' °C · '+Math.round(w.current.wind_speed_10m)+' km/h Wind';wetterBild={ort:cfg.city,wann:Date.now(),lat:p.latitude,lon:p.longitude,code:w.current.weather_code,wind:w.current.wind_speed_10m,versatz:w.utc_offset_seconds}}catch{$('#weather').textContent='Ort oder Verbindung prüfen ↗';if(wetterBild&&(wetterBild.ort!==cfg.city||Date.now()-wetterBild.wann>36e5))wetterBild=null}window.dispatchEvent(new CustomEvent('wetter-neu',{detail:wetterBild}))}
 weather();setInterval(weather,900000)
 let data={values:[24,38,51],temp:46,source:'Demo'},library=[],index=0,player=new Audio(),url=''
 async function metrics(){if(desk)try{data=await desk.stats()}catch{data={source:'Keine Daten',values:[]}};data.values.forEach((n,i)=>{$('#p'+i).style.width=(n||0)+'%';$('#n'+i).textContent=n==null?'–':n+' %'});zeigeGrad();$('#source').textContent=data.source}
@@ -403,11 +398,27 @@ $('#seek').oninput=e=>{if(player.duration)player.currentTime=player.duration*e.t
 function layout(){
  all('#stage article').forEach(a=>{const i=+a.id.slice(1);a.style.cssText='';let p=cfg.layout[cfg.mode+'-'+i];a.style.setProperty('--t',cfg.tints[i]||'var(--a)');if(innerWidth>900&&p)Object.assign(a.style,{position:'fixed',left:Math.min(innerWidth-p.w,p.x*innerWidth)+'px',top:Math.max(0,Math.min(innerHeight-p.h,p.y*innerHeight))+'px','--pinned':p.x*innerWidth+'px',width:p.w+'px',height:p.h+'px',maxHeight:'80vh',maxWidth:'90vw'});if(p&&innerWidth>900)a.style.setProperty('--pinned',a.style.left);a.style.resize=edit&&innerWidth>900?'both':'none'});surfaces()
 }
-function remember(a){let b=a.getBoundingClientRect();cfg.layout[cfg.mode+'-'+a.id.slice(1)]={x:b.x/innerWidth,y:b.y/innerHeight,w:b.width,h:b.height};save()}
-function griffe(a){a.onpointerdown=e=>{if(innerWidth<=900||!edit)return;if(e.target.closest('button,input'))return;if(!e.target.closest('h3')){a.addEventListener('pointerup',()=>remember(a),{once:true});return}let b=a.getBoundingClientRect();drag={a,x:e.clientX-b.x,y:e.clientY-b.y};remember(a);layout();a.setPointerCapture(e.pointerId)}}
+// Ziehen im Bearbeitungsmodus: Am Anfang wird einmal gemessen, danach verschiebt die Grafikkarte nur noch die Kachel. Erst beim Loslassen wird neu angeordnet.
+function rastet(v,liste){return cfg.snap?liste.reduce((p,k)=>Math.abs(v-k)<Math.min(14,Math.abs(v-p)||14)?k:p,v):v}
+function remember(a,b=a.getBoundingClientRect()){cfg.layout[cfg.mode+'-'+a.id.slice(1)]={x:b.x/innerWidth,y:b.y/innerHeight,w:b.width,h:b.height,s:typeof kSeite==='number'?kSeite:0};save()}
+function hebeAn(){
+ const {a,b}=drag,alt=typeof merke==='function'?merke():null;remember(a,b);layout();if(!drag.fest){a.style.height='auto';b.height=Math.min(a.offsetHeight+1,innerHeight*.8);a.style.height=b.height+'px'} // aus der engen Spalte gelöst: so hoch wie der Inhalt
+ st.dataset.zieht='1';a.classList.add('zieht')
+ const W=b.width,H=b.height,xs=[14,innerWidth/2-W/2,innerWidth-W-14],ys=[14,innerHeight/2-H/2,innerHeight-H-14];for(const m of all('#stage article'))if(m!==a&&!m.hidden){const q=m.getBoundingClientRect();xs.push(q.x,q.right-W,q.right+14,q.x-W-14);ys.push(q.y,q.bottom-H,q.bottom+14,q.y-H-14)}
+ Object.assign(drag,{xs,ys,an:true});if(alt){alt.delete(a);gleiteKacheln(alt,false)}
+}
+function griffe(a){a.onpointerdown=e=>{
+ if(innerWidth<=900||!edit||e.button||e.target.closest('button,input'))return
+ if(!e.target.closest('h3')){const w=a.offsetWidth,h=a.offsetHeight;st.dataset.zieht='groesse';window.addEventListener('pointerup',()=>{delete st.dataset.zieht;if(a.offsetWidth!==w||a.offsetHeight!==h){remember(a);layout()}},{once:true});return}
+ const r=a.getBoundingClientRect(),b={x:r.x,y:r.y,width:r.width,height:r.height};drag={a,b,fest:a.style.position==='fixed',sx:e.clientX,sy:e.clientY,X:b.x,Y:b.y};a.setPointerCapture(e.pointerId)}}
 all('#stage article').forEach(griffe)
-window.addEventListener('pointermove',e=>{if(!drag)return;let {a,x,y}=drag;snap(a,e.clientX-x,e.clientY-y)})
-window.addEventListener('pointerup',()=>{if(drag){drag.a.classList.remove('gridmark');remember(drag.a);drag=null}})
+window.addEventListener('pointermove',e=>{
+ if(!drag)return;if(!drag.an){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;hebeAn()}
+ const {a,b,xs,ys}=drag,x=b.x+e.clientX-drag.sx,y=b.y+e.clientY-drag.sy,X=rastet(x,xs),Y=rastet(y,ys);drag.X=Math.max(0,Math.min(innerWidth-b.width,X));drag.Y=Math.max(0,Math.min(innerHeight-b.height,Y));drag.rast=X!==x||Y!==y
+ if(!drag.geplant){drag.geplant=true;requestAnimationFrame(()=>{if(!drag)return;drag.geplant=false;a.style.translate=(drag.X-b.x).toFixed(1)+'px '+(drag.Y-b.y).toFixed(1)+'px';if(a.classList.contains('gridmark')!==drag.rast)a.classList.toggle('gridmark',drag.rast)})}
+})
+function lasseLos(){if(!drag)return;const {a,b,an,X,Y}=drag;drag=null;if(!an)return;delete st.dataset.zieht;a.classList.remove('zieht','gridmark');remember(a,{x:X,y:Y,width:b.width,height:b.height});layout()}
+window.addEventListener('pointerup',lasseLos);window.addEventListener('pointercancel',lasseLos)
 function customize(){widgetsUI()}
 function toggleEdit(){edit=!edit;$('#panel').close();$('#edit').classList.toggle('active',edit);layout();notify(edit?'Fenstertitel ziehen · Mit Regler-Symbol abschließen':'Layout gespeichert')}
 on('#edit',()=>edit?toggleEdit():customize())
@@ -430,7 +441,7 @@ function dispatchCommand(input){let t=input.trim().toLowerCase();st.classList.re
  if(/uhr/.test(t))return reply('Es ist '+$('#clock').textContent+' Uhr.')
  reply('Diesen Befehl kenne ich noch nicht. Öffne „Befehle“.')}
 $('#bar').onsubmit=e=>{e.preventDefault();command($('#cmd').value);$('#cmd').value=''}
-on('#help',()=>panel('Befehle ausprobieren','<p class=dim>Per Klick oder Texteingabe. Mikrofon nur nach Aktivierung. Spracherkennung im Browser kann Audiodaten online verarbeiten.</p><br>'+examples.map(x=>'<button class=glass style="margin:.25em" onclick="$(\'#panel\').close();command(\''+x+'\')">'+x+'</button>').join('')+'<p class=dim>Die sieben Designnamen funktionieren ebenfalls. „Gute Nacht“ dimmt das Dashboard. Mit Escape wieder aufhellen.</p>'))
+on('#help',()=>panel('Befehle ausprobieren','<p class=dim>Per Klick oder Texteingabe. Mikrofon nur nach Aktivierung. Spracherkennung im Browser kann Audiodaten online verarbeiten.</p><br>'+examples.map(x=>'<button class=glass style="margin:.25em" onclick="$(\'#panel\').close();window.command(\''+x+'\')">'+x+'</button>').join('')+'<p class=dim>Die sieben Designnamen funktionieren ebenfalls. „Gute Nacht“ dimmt das Dashboard. Mit Escape wieder aufhellen.</p>'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){st.classList.remove('night');if(mini)zentrale();if(edit)toggleEdit()}})
 let listening=false
 on('#mic',async()=>{if(wakeOn)return wakeStop();if(listening)return;let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R&&!desk)return notify('Keine Spracherkennung. Nutze das Textfeld.')
@@ -803,7 +814,7 @@ function render(now){
  let cx=x+rect.width*.016,cy=y+rect.height*.257,rad=rect.width*(.08+.012*Math.sin(3*t)+boost*.09)
  let g=ctx.createRadialGradient(cx,cy,0,cx,cy,rad);g.addColorStop(0,color(a*(.45+boost)));g.addColorStop(1,color(0));ctx.fillStyle=g;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2)
  if(!cfg.still&&boost>.02&&lightTarget)messageRay(x,y,r,cx,cy,orbits)
- boost=Math.max(0,boost-dt*.84)
+ window.leben?.bild(now);boost=Math.max(0,boost-dt*.84)
 }
 // Lichtring und Funken, die vom Stern auf der Brust ausgehen und mit der Welle im Bild laufen
 function wechselRing(x,y,r,rect,a){
@@ -837,9 +848,9 @@ function infoHD(){if($('#resolution'))$('#resolution').textContent='Effektebene 
 function optics(){v('fog',(cfg.fog??18)+'px');st.dataset.still=!!cfg.still;dirty=true}
 function glanz(el){
  el.addEventListener('pointermove',ev=>{if(edit||cfg.still)return
- const b=el.getBoundingClientRect(),u=(ev.clientX-b.left)/b.width,w=(ev.clientY-b.top)/b.height
+ const b=el.getBoundingClientRect(),u=(ev.clientX-b.left)/b.width,w=(ev.clientY-b.top)/b.height,tief=window.leben?.tiefe(el)??cfg.depth
  el.style.setProperty('--gx',Math.round(u*100)+'%');el.style.setProperty('--gy',Math.round(w*100)+'%')
- el.style.setProperty('--rx',(0.5-w)*cfg.depth*.045+'deg');el.style.setProperty('--ry',(u-.5)*cfg.depth*.055+'deg')})
+ el.style.setProperty('--rx',(0.5-w)*tief*.045+'deg');el.style.setProperty('--ry',(u-.5)*tief*.055+'deg')})
  el.addEventListener('pointerleave',()=>{for(const k of ['gx','gy','rx','ry'])el.style.removeProperty('--'+k)})
 }
 all('article,nav,#bar').forEach(glanz)
@@ -862,4 +873,4 @@ optics()
 window.redrawSky=()=>{dirty=true};requestAnimationFrame(render)
 ladeUrl(himmelURL).then(b=>{galaxieBild=b;maleGalaxie()}).catch(()=>{})
 if(blattURL)ladeUrl(blattURL).then(b=>{blattBild=b;for(const e of grund)if(e.dataset.i)maleGrund(e,+e.dataset.i)}).catch(()=>{})
-</script><script src="kacheln.js"></script><script src="tag.js"></script></body></html>
+</script><script src="kacheln.js"></script><script src="tag.js"></script><script src="bewegung.js"></script><script src="messung.js"></script></body></html>

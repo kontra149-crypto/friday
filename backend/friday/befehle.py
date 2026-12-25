@@ -17,12 +17,13 @@ from urllib.parse import quote_plus
 import psutil
 
 from .datenbank import Datenbank
-from .programme import WEBSEITEN, Programme, norm
+from .programme import BROWSER, Programme, norm, webadresse
 from .sicherheit import Freigaben
 from .sprache_de import _ZAHL, MONATE, TAGE, aufzaehlung, dauer, dauer_text, tag_text, zahl, zeitpunkt
 from .system import NichtVerfuegbar, System
 from .wissen import Nichts, Wissen
 
+_BROWSER = r"(?P<b>google chrome|chrome|microsoft edge|edge|mozilla firefox|firefox|opera gx|opera|brave|vivaldi|(?:web)?browser)"
 ZENTRALE = dict(wetter=0, kalender=1, aufgaben=2, system=3, musik=4, favoriten=5)  # Karten im Dashboard
 
 
@@ -239,10 +240,16 @@ class Befehle:
 
     @befehl(r"(?:zeig(?:e)? (?:mir )?)?(?:meine |alle )?(?:termine|kalender)(?: (?P<w>heute|morgen))?",
             r"was (?:steht|ist|habe ich)(?: (?P<w>heute|morgen))?(?: noch)?(?: alles)?(?: an| vor| geplant| los)?",
-            r"(?:welche|was für) termine habe ich(?: (?P<w>heute|morgen))?(?: noch)?")
+            r"(?:welche|was für) termine (?:habe ich|stehen)(?: (?P<w>heute|morgen))?(?: noch)?(?: an)?",
+            r"(?:was|welche termine)(?: (?:genau|alles))? (?:steht|stehen|ist|sind|habe ich)(?: denn| so)?(?: (?P<w>heute|morgen))?(?: noch)?(?: alles)?"
+            r" (?:in|im|auf) (?:meine[mnr]? |de[mn] )?(?:termin)?kalender(?: (?:für )?(?P<w2>heute|morgen))?(?: an| drin| eingetragen)?",
+            r"(?:zeig|lies|sag|nenn)e? (?:mir )?(?:meine[n]? |die |den )?(?:termine|kalender)(?: (?:von |für )?(?P<w>heute|morgen))?(?: an| vor)?",
+            r"habe ich(?: (?P<w>heute|morgen))?(?: noch)? (?:irgendwelche |einen )?termine?(?: (?P<w2>heute|morgen))?",
+            r"(?:wann|was) ist (?:mein|der) (?P<naechster>nächste[r]?) termin")
     async def termine(self, m):
         jetzt = datetime.now()
-        tag = (m["w"] or ("heute" if "steht" in m[0].lower() else "")).lower()
+        g = m.groupdict()
+        tag = (g.get("w") or g.get("w2") or ("heute" if "steht" in m[0].lower() and "kalender" not in m[0].lower() else "")).lower()
         kommende = []
         for t in self.k.termine:
             try:
@@ -253,6 +260,9 @@ class Befehle:
             if wann >= jetzt and (not tag or tage == (tag == "morgen")):
                 kommende.append((wann, str(t.get("txt", ""))))
         kommende.sort()
+        if g.get("naechster") and kommende:
+            w, x = kommende[0]
+            return Antwort(f"Dein nächster Termin ist {tag_text(w, jetzt)} um {w:%H:%M} Uhr: {x}.", karte=ZENTRALE["kalender"])
         offen = sum(1 for a in self.k.aufgaben if not a.get("done"))
         dazu = f" Außerdem {'ist eine Aufgabe' if offen == 1 else f'sind {offen} Aufgaben'} offen." if offen and tag != "morgen" else ""
         if not kommende:
@@ -448,16 +458,37 @@ class Befehle:
                 return False
             await asyncio.sleep(.4)
 
+    @befehl(r"(?:öffne?|oeffne|starte?|zeige?|ruf(?:e)?|geh(?:e)?|mach(?:e)?|spiele?)(?: mir| mal)* (?:auf |zu )?(?:die seite |die webseite )?(?P<x>.+?)(?: auf)?"
+            rf" (?:in|im|mit|über|auf|bei)(?: dem| der| meinem)? {_BROWSER}(?: auf| öffnen| starten| zeigen)?",
+            rf"(?:öffne?|oeffne|starte?|mach(?:e)?) {_BROWSER} (?:mit|und (?:dann )?(?:öffne|geh(?:e)? auf|geh(?:e)? zu|zeig(?:e)?|starte?|ruf(?:e)?)) (?:dort |da )?(?P<x>.+?)(?: auf)?",
+            rf"(?P<x>.+?) (?:in|im|mit|über)(?: dem)? {_BROWSER} (?:öffnen|starten|aufmachen|zeigen)", vorrang=True)
+    async def im_browser(self, m):
+        """Eine Seite in genau dem genannten Browser."""
+        name = m["x"].strip(" .")
+        browser = BROWSER.get(" ".join(m["b"].lower().split()))                 # None: „im Browser“ meint den Standardbrowser
+        web = webadresse(name, browser=True)
+        ziel = web or "https://www.google.com/search?q=" + quote_plus(name)
+        ok = bool(browser) and await asyncio.to_thread(self.system.oeffne_im_browser, browser, ziel)
+        ersatz = not ok and await asyncio.to_thread(self.system.oeffne_url, ziel)
+        self.freigaben.protokoll("webseite_oeffnen", f"{ziel[:200]} in {browser or 'Standardbrowser'}", ok or ersatz)
+        if not ok and not ersatz:
+            return Antwort("Der Browser lässt sich nicht öffnen.", "fehler")
+        name = name[:1].upper() + name[1:]
+        was = f"{name} ist" if web else f"Die Adresse von {name} kenne ich nicht. Die Google-Suche danach ist"
+        if browser and not ok:
+            return Antwort(f"{browser} finde ich auf diesem Computer nicht. {was} im Standardbrowser geöffnet.")
+        return Antwort(f"{was} in {browser} geöffnet." if browser else f"{was} im Browser geöffnet.")
+
     @befehl(r"(?:öffne?|oeffne|start(?:e|est)?|führe?|ruf(?:e)?) (?P<p>.+?)(?: auf| aus)?", r"(?P<p>.+?) (?:öffnen|starten|aufmachen)", r"mach (?P<p>.+?) auf")
     async def oeffne(self, m):
         offen, gestartet, fehlt = [], [], []
         for name in self._namen(m["p"]):
             p, mehrere = await asyncio.to_thread(self.programme.finde, name)
-            if norm(name) in WEBSEITEN and not (p and norm(p.name) == norm(name)):
+            web = webadresse(name)
+            if web and not (p and norm(p.name) == norm(name)):
                 p, mehrere = None, []       # „Google“ meint die Seite, nicht Google Chrome
             if mehrere:
                 return Antwort(f"Meinst du {' oder '.join(x.name for x in mehrere)}?", "frage")
-            web = WEBSEITEN.get(norm(name))
             if not p and web:
                 (offen if self.system.oeffne_url(web) else fehlt).append(name)
                 self.freigaben.protokoll("webseite_oeffnen", web, name in offen)

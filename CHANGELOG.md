@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.4.15 – 25.12.2026
+
+- Neu: Alle 16 Kacheln bewegen sich, gesteuert von deinen echten Daten. Zum Beispiel laufen Timerring, Budgetring und Aufgabenfortschritt mit, neue Mails fliegen als Licht in den Umschlag, Musik zeigt echte Frequenzen
+- Neu: Die Wetterkachel zeigt den Himmel an deinem Ort: Sonnenstand, Dämmerung, Mond, Wolken, Regen, Schnee mit Kristallen, Nebel, Gewitter und Wind
+- Neu: Spricht Friday über eine Kachel, läuft ein Lichtimpuls von ihrer Brust dorthin. Augen und Gesicht leuchten dabei nicht
+- Neu: Kacheln → Animationen mit Vorschau, Stil, Stärke, Tempo, Bildrate und Gaming-Modus, für alle oder für einzelne Kacheln
+- Fragen wie „Was steht in meinem Kalender?“ beantwortet Friday direkt, ohne Umweg über die KI
+- „Öffne YouTube in Chrome“ funktioniert, ebenso Edge, Firefox, Opera, Brave und Vivaldi und viele weitere Seiten
+- Neu: „Miss die FPS“ oder Zahnrad → Design zeigt, wie flüssig Friday auf deinem Computer läuft
+- Die Kachel Laufwerke zeigt echtes Lesen und Schreiben
+- Die Zentrale wirkt nicht mehr überfüllt: Passen nicht alle Kacheln in Ruhe hin, verteilt Friday sie auf Seiten. Blättern mit Mausrad oder Punkten unten links, angesprochene Kacheln holt sie selbst nach vorn
+- Kacheln lassen sich beim Bearbeiten flüssig verschieben
+- Behoben: Die Knöpfe der Kachel „Schnellbefehle“ und die Beispiele unter „Befehle“ reagierten nicht auf Klicks
+
 ## 0.4.14 – 25.12.2026
 
 - „Mein Tag“ ist jetzt eine richtige Uhr: große Zeitanzeige mit Datum und Feiertag, gut lesbare Stunden, Tag und Nacht in Farbe, Sonnenauf- und -untergang, Sekunden am Zeiger

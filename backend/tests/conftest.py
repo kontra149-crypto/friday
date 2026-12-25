@@ -77,6 +77,7 @@ class TestSystem(System):
     async def medien_aktuell(self): return getattr(self, "titel", None)
     def _oeffne_uri(self, u): self.aktionen.append(("entwurf", u))
     def oeffne_url(self, u): self.aktionen.append(("url", u)); return True
+    def oeffne_im_browser(self, b, u): self.aktionen.append((b, u)); return b != "Opera"
     def musikordner(self): return self.musik
 
 

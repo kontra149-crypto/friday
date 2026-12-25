@@ -62,7 +62,7 @@ function deute(status,roh){
   const r=Object.keys(RECHTE).find(k=>t.includes(k));return f('berechtigung','Dem API-Schlüssel fehlt '+(r?'das Recht „'+RECHTE[r]+'“':'eine Berechtigung')+'. Das änderst du bei ElevenLabs unter API Keys.')}
  if(hat('quota_exceeded','insufficient_credits','api_key_quota_exceeded','payment_required')||status===402){
   if(code==='api_key_quota_exceeded'||/api[ -]?key/.test(t)&&/quota|limit|credit/.test(t))return f('schluessellimit','Das Credit-Limit dieses API-Schlüssels ist erreicht. Du kannst es bei ElevenLabs unter API Keys erhöhen.')
-  if(code==='insufficient_credits'||/you have (?:only )?\d+ credits|your (?:account|quota|subscription)/.test(t))return f('guthaben','Dein ElevenLabs-Guthaben ist aufgebraucht.')
+  if(code==='insufficient_credits'||/you have (?:only )?\d+ credits|your (?:account|quota|subscription)/.test(t))return f('guthaben','ElevenLabs meldet: kein Guthaben mehr frei. Hat dein Konto noch Credits, ist das Credit-Limit deines Schlüssels erreicht: ElevenLabs, API Keys.')
   return f('kontingent','ElevenLabs meldet ein erschöpftes Kontingent. Ob Konto oder Schlüssel betroffen ist, lässt sich nicht erkennen. Bitte beides prüfen.')}
  if(hat('voice_not_found','invalid_voice_id','voice_access_denied'))return f('stimme',code==='voice_access_denied'?'Dein Konto darf diese Stimme nicht verwenden.':'Diese Stimme gibt es in deinem ElevenLabs-Konto nicht.')
  if(hat('model_not_found','unsupported_model','model_access_denied','invalid_model_id','model_can_not_do_text_to_speech'))return f('modell','Dieses Modell ist für dein Konto nicht verfügbar. Bitte ein anderes wählen.')

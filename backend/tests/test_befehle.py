@@ -206,3 +206,50 @@ def test_defekte_faehigkeit_reisst_nichts_mit(frag, sys_, db):
     assert frag("Lauter").stimmung == "fehler"
     assert db.protokoll()[0]["aktion"].startswith("fehler:laut_schritt")
     assert frag("Wie spät ist es?").stimmung == "fertig"
+
+
+def test_kalenderfragen_gehen_ohne_ki(frag):
+    """Was der Kalender weiß, beantwortet Friday selbst. Der Umweg über die KI kostet Sekunden und Geld."""
+    morgen = datetime.now() + timedelta(days=1)
+    t = [{"txt": "Zahnarzt", "at": f"{morgen:%Y-%m-%d}T09:30"}]
+    for satz in ("Was steht in meinem Kalender?", "Was steht denn in meinem Kalender?", "Was ist in meinem Kalender eingetragen?", "Was steht morgen in meinem Kalender?",
+                 "Was steht in meinem Kalender für morgen?", "Was habe ich morgen im Kalender?", "Welche Termine stehen morgen an?", "Welche Termine stehen in meinem Kalender?",
+                 "Lies mir meine Termine vor", "Zeig mir meinen Kalender", "Habe ich morgen einen Termin?", "Habe ich noch Termine?", "Wann ist mein nächster Termin?"):
+        a = frag(satz, termine=t)
+        assert a is not None and "Zahnarzt" in a.text, satz
+    assert "nichts mehr" in frag("Was steht heute in meinem Kalender?", termine=t).text
+    assert "keine Termine" in frag("Was steht in meinem Kalender?").text
+
+
+@pytest.mark.parametrize("satz", ["Miss die FPS", "Bildrate messen", "Wie viele FPS schaffst du?"])
+def test_fps_messung_startet(frag, satz):
+    assert frag(satz).ui == [{"aktion": "fps"}]
+
+
+@pytest.mark.parametrize("satz, browser, ziel", [
+    ("Öffne YouTube in Chrome", "Google Chrome", "https://www.youtube.com"),
+    ("Öffne You Tube in Google Chrome", "Google Chrome", "https://www.youtube.com"),
+    ("Öffne mir bitte YouTube in Chrome.", "Google Chrome", "https://www.youtube.com"),
+    ("Kannst du YouTube in Chrome öffnen?", "Google Chrome", "https://www.youtube.com"),
+    ("Mach YouTube in Chrome auf", "Google Chrome", "https://www.youtube.com"),
+    ("Öffne YouTube.com mit Chrome", "Google Chrome", "https://www.youtube.com"),
+    ("Starte Chrome und öffne YouTube", "Google Chrome", "https://www.youtube.com"),
+    ("Öffne Chrome mit YouTube", "Google Chrome", "https://www.youtube.com"),
+    ("Geh auf Netflix in Firefox", "Firefox", "https://www.netflix.com"),
+    ("Öffne Spotify in Edge", "Microsoft Edge", "https://open.spotify.com"),
+    ("Öffne heise.de in Chrome", "Google Chrome", "https://heise.de"),
+    ("Öffne Pizza Rezepte in Chrome", "Google Chrome", "https://www.google.com/search?q=Pizza+Rezepte"),
+])
+def test_seite_im_genannten_browser(frag, sys_, satz, browser, ziel):
+    a = frag(satz)
+    assert a is not None and sys_.aktionen == [(browser, ziel)] and "geöffnet" in a.text, (a, sys_.aktionen)
+
+
+def test_browser_fehlt_oder_ist_egal(frag, sys_):
+    a = frag("Öffne YouTube in Opera")
+    assert "Opera finde ich" in a.text and sys_.aktionen[-1] == ("url", "https://www.youtube.com")
+    sys_.aktionen.clear()
+    assert "im Browser" in frag("Öffne YouTube im Browser").text and sys_.aktionen == [("url", "https://www.youtube.com")]
+    sys_.aktionen.clear()
+    frag("Öffne You Tube")
+    assert sys_.aktionen == [("url", "https://www.youtube.com")]

@@ -8,6 +8,7 @@ Electron (main.cjs)              Fenster, Sensoren, Kurztasten, Autostart; start
  └─ app/index.html               dein Dashboard mit voice.js-Anbindung, Designwechsel und Porträt-Shader
      ├─ app/friday.ico, friday.png  App-Symbol: Programm, Installer, Fenster, Infobereich, Verknüpfungen, Kopfzeile. Nie als Gesicht verwenden
      ├─ app/voice.js             Tonwerk für alle Stimmen, Mundbilder, Gesicht beim Sprechen, Stimmfenster
+     ├─ app/bewegung.js          Bewegung in den Kacheln: ein Ablauf aus der Hauptschleife, je Kachel eine Zeichenfläche, Ereignisse aus friday-nachricht
      └─ app/friday-bridge.js     wird nach dem Laden eingefügt, ersetzt nur simulierte Funktionen
           │  WebSocket, nur 127.0.0.1, zufälliger Port, neuer Schlüssel pro Start
 Python (backend/friday/)
