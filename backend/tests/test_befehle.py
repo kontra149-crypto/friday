@@ -221,7 +221,9 @@ def test_kalenderfragen_gehen_ohne_ki(frag):
     assert "keine Termine" in frag("Was steht in meinem Kalender?").text
 
 
-@pytest.mark.parametrize("satz", ["Miss die FPS", "Bildrate messen", "Wie viele FPS schaffst du?"])
+@pytest.mark.parametrize("satz", [
+    "Miss die FPS", "Bildrate messen", "Wie viele FPS schaffst du?", "Miss noch mal die FPS", "Kannst du mal die FPS messen?", "Mach eine FPS-Messung",
+    "Starte die FPS Messung", "Messe die FPS", "Teste mal deine Bildrate", "FPS-Test", "Wie hoch sind deine FPS gerade?", "Mess mal die FPS bitte"])
 def test_fps_messung_startet(frag, satz):
     assert frag(satz).ui == [{"aktion": "fps"}]
 
@@ -260,3 +262,8 @@ def test_saetze_trennen_nicht_im_datum():
     assert saetze("Regen am Freitag, dem 25. Dezember. Danach mild.") == ["Regen am Freitag, dem 25. Dezember.", "Danach mild."]
     assert saetze("Ruf Dr. Meier an. Er wohnt in St. Gallen. Nr. 5 ist frei.") == ["Ruf Dr. Meier an.", "Er wohnt in St. Gallen.", "Nr. 5 ist frei."]
     assert saetze("Es waren 3 Mio. Euro. Das ist viel.") == ["Es waren 3 Mio. Euro.", "Das ist viel."]
+
+
+def test_fps_messung_greift_nicht_daneben(frag, sys_):
+    for satz in ("Erinnere mich morgen um 10 Uhr an die Rechnung", "Öffne YouTube", "Wie spät ist es?"):
+        assert {"aktion": "fps"} not in (frag(satz).ui or []), satz

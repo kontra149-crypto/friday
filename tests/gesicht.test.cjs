@@ -46,3 +46,7 @@ test('Bildtakt: fester Teiler je Monitor, nie 240 Bilder erzwungen',()=>{for(con
 test('Bildtakt: bei Aussetzern erst Hintergrund, dann 60; kein ständiges Hin und Her',()=>{
  const t=new T.Takt();t.monitor=120;let z=0;const lauf=(s,abstand)=>{for(let i=0;i<s*1000/abstand;i++){z+=abstand;if(t.schlag(z,120))t.bild(z,3)}};lauf(6,8.333);eq.equal(t.stufe,0);const w=[];for(let i=0;i<8;i++){lauf(3,16.67);w.push(t.stufe)}eq.deepEqual([...new Set(w)].sort(),[...new Set(w)]);eq.equal(t.stufe,3);lauf(10,8.333);eq.equal(t.stufe,3)
 })
+test('Bildtakt: Bei 280 Hz kostet ein Takt Verspätung keine Partikel, echte Aussetzer schon',()=>{
+ const lauf=(hz,teiler,spaet,anteil)=>{const t=new T.Takt();t.monitor=hz;t.hz=hz;t.teiler=teiler;let z=1000;for(let i=0;i<4000;i++){z+=1000/hz*(teiler+(i%10<anteil*10?spaet:0));t.bild(z,2)}return t.stufe}
+ eq.equal(lauf(280,2,1,.3),0,'ein Takt später');eq.ok(lauf(280,2,2,.3)>0,'zwei Takte später');eq.ok(lauf(120,1,1,.3)>0,'ausgelassenes Bild bei 120 Hz')
+})

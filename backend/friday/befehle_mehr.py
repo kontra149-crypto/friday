@@ -227,8 +227,8 @@ class AlleBefehle(Befehle):
     async def ansicht(self, m):
         return Antwort("", ui=[{"aktion": "ansicht", "text": m["x"].lower()}])
 
-    @befehl(r"(?:miss|messe|prüfe|teste) (?:mal )?(?:die |deine )?(?:fps|bildrate)", r"(?:die )?(?:fps|bildrate) (?:messen|prüfen|testen)",
-            r"wie viele fps (?:hast|schaffst|machst) du")
+    @befehl(r"(?=.*\b(?:fps|bildrate|bilder pro sekunde|flüssigkeit)\b)(?=.*\b(?:miss|messe?n?|mess|messung|prüfe?n?|teste?n?|test|check(?:e|en)?|starte?n?|zeige?n?|wie (?:viele?|hoch|ist))\b).{3,70}",
+            r"(?=.*\bfps[- ]?(?:messung|test|check)\b).{3,70}", vorrang=True)
     async def fps(self, m):
         return Antwort("", ui=[{"aktion": "fps"}])
 

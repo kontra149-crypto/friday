@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.5.1 – 25.12.2026
+
+- Friday nimmt auf schnellen Monitoren keine Partikel mehr weg, nur weil ein Bild wenige Millisekunden später kommt
+- „Mach eine FPS-Messung“, „Miss noch mal die FPS“ und Ähnliches starten die Messung direkt, ohne Umweg über die KI
+
 ## 0.5.0 – 25.12.2026
 
 - Neues Gesicht „Rosé“: Lippen, Zähne und Zunge bewegen sich passend zu jedem Laut, bei m, b und p schließt der Mund ganz
