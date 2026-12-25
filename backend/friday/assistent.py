@@ -23,7 +23,7 @@ from .extern import Extern
 from .fremdagenten import AGENTEN, AgentFehler, finde
 from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
-from .hoeren import STOPP, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
+from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
 from .routinen import Routinen
 from .sicherheit import Freigaben
@@ -80,6 +80,11 @@ class Assistent(Begleiter):
         self.folge_bis = 0.0           # Folgefragen ohne Aktivierungswort bis
         self.spielt = False            # Dashboard gibt gerade Sprache aus
         self.erwarte_antwort = False
+        self.gespraech_bis = 0.0       # nach einem gesprochenen Befehl bleibt das Mikrofon für „Stopp“ offen, bis die Antwort fertig ist
+        self.rede = ""                 # was Friday gerade sagt, damit sie nicht auf sich selbst hört
+        self._horch = np.zeros(0, dtype=np.float32)
+        self._horch_ab = 0.0
+        self._horcht = False
         self.lauf = 0
         self._aufgabe: asyncio.Task | None = None
         self._hoer_lock = asyncio.Lock()
@@ -250,19 +255,31 @@ class Assistent(Begleiter):
             self.d.db.protokolliere("fehler:assistent", 1, f"{type(f).__name__}: {f}")
             await self.sende({"type": "zustand", "name": "fehler", "text": "Da ist etwas schiefgegangen. Der Fehler steht im Protokoll."})
 
+    @property
+    def beschaeftigt(self) -> bool:
+        return self.spielt or bool(self._aufgabe and not self._aufgabe.done())
+
     async def stopp(self) -> None:
+        lief = self.beschaeftigt or self.d.freigaben.offen or time.monotonic() < self.gespraech_bis
         if self._aufgabe:
             self._aufgabe.cancel()
         self.lauf += 1
         self.spielt = self.erwarte_antwort = False
-        self.folge_bis = self.einmal_bis = 0
+        war = self.gespraech_bis or self.folge_bis or self.einmal_bis
+        self.folge_bis = self.einmal_bis = self.gespraech_bis = 0
+        self._horch = self._horch[:0]
+        if self.vad:
+            self.vad.leere()
         self.d.freigaben.verwerfen("gestoppt")
         self.d.befehle.diktat = False
-        await self.sende({"type": "stopp"})
+        await self.sende({"type": "stopp", "leer": not lief})      # leer: Es lief nichts, dann ist die Musik gemeint
+        if war:
+            await self._mikrofon_melden()
 
     async def notaus(self) -> None:
         """Hält alles an: Sprache, laufende Aufträge, Rückfragen, Timer, geplantes Herunterfahren, Mikrofon."""
         await self.stopp()
+        await self.sende({"type": "notaus"})       # bis zum nächsten Einschalten hört Friday nicht von selbst wieder zu
         await self.team.abbrechen()
         self.d.befehle.fremd.abbrechen()
         self.d.handy.freigaben.verwerfen("Not-Aus")
@@ -525,6 +542,7 @@ class Assistent(Begleiter):
         """ElevenLabs spricht der Electron-Teil, alle anderen Stimmen dieses Backend. Nie springt eine andere Stimme ein."""
         if self.e.stimme == "aus" or not texte:
             return
+        self.rede = glatt(" ".join(texte))
         if self.e.stimme == "elevenlabs":
             return await self.sende({"type": "sprich", "lauf": lauf, "saetze": [aussprache(t) for t in texte], "nur_cache": self.e.ki_modus == "offline"})
         if self.e.lautstaerke <= 0:
@@ -552,13 +570,13 @@ class Assistent(Begleiter):
                 await self.stopp()
             self.einmal_bis = time.monotonic() + 9
         else:
-            self.wach, self.einmal_bis, self.folge_bis = False, 0, 0
+            self.wach, self.einmal_bis, self.folge_bis, self.gespraech_bis = False, 0, 0, 0
         await self._mikrofon_melden()
 
     async def _mikrofon_melden(self) -> None:
         jetzt = time.monotonic()
         offen = max(self.einmal_bis, self.folge_bis) - jetzt
-        await self.sende({"type": "mikrofon", "modus": "wach" if self.wach else "einmal" if offen > 0 else "aus",
+        await self.sende({"type": "mikrofon", "modus": "wach" if self.wach else "einmal" if offen > 0 or self.gespraech_bis > jetzt else "aus",
                           "offen": max(0, round(offen, 1))})
 
     async def _wiedergabe(self, an: bool, lauf) -> None:
@@ -574,8 +592,12 @@ class Assistent(Begleiter):
 
     async def ton(self, pcm: bytes) -> None:
         jetzt = time.monotonic()
-        if not (self.wach or jetzt < self.einmal_bis or jetzt < self.folge_bis):
+        if not (self.wach or jetzt < max(self.einmal_bis, self.folge_bis, self.gespraech_bis)):
             return
+        if self.beschaeftigt:
+            self._horche(pcm, jetzt)
+        elif len(self._horch):
+            self._horch = self._horch[:0]
         if self.vad is None:
             self.vad = await asyncio.to_thread(Sprachabschnitte, self.e.empfindlichkeit)
         for abschnitt in self.vad.fuettere(pcm):
@@ -586,13 +608,40 @@ class Assistent(Begleiter):
             if self.folge_bis > jetzt:
                 self.folge_bis = max(self.folge_bis, jetzt + 2)
 
+    def _horche(self, pcm: bytes, jetzt: float) -> None:
+        """Während Friday spricht oder denkt, wird laufend auf „Stopp“ geprüft. Auf eine Sprechpause zu warten
+        reicht nicht: Kommt ihre Stimme über die Lautsprecher zurück, gibt es keine."""
+        neu = np.frombuffer(pcm[: len(pcm) // 2 * 2], dtype="<i2").astype(np.float32) / 32768
+        self._horch = np.concatenate([self._horch, neu])[-HORCH:]
+        ende = self._horch[-5600:]
+        if self._horcht or jetzt < self._horch_ab or len(ende) < 5600 or float(np.sqrt(np.mean(ende * ende))) < .0025:
+            return
+        self._horcht = True
+        self._nebenher(self._horche_nach(self._horch.copy()))
+
+    async def _horche_nach(self, ton: np.ndarray) -> None:
+        start, lauf = time.monotonic(), self.lauf
+        try:
+            text = glatt(await asyncio.to_thread(self.d.erkenner.text, ton))
+        finally:
+            self._horcht = False
+            dauer = time.monotonic() - start
+            self._horch_ab = time.monotonic() + max(.12, 1.5 * dauer)       # höchstens rund 40 % der Zeit rechnen
+        if lauf != self.lauf or not self.beschaeftigt or not STOPP_DRIN.search(text):
+            return
+        if STOPP_DRIN.search(self.rede) and not re.search(r"\b(?:friday|freitag) (?:stopp?|halt|ruhe|sei)\b", text) and self.spielt:
+            return                      # sie sagt das Wort selbst
+        await self.stopp()
+
     async def _verstehe(self, ton: np.ndarray, spielte: bool, wann: float) -> None:
-        einmal, folge = wann < self.einmal_bis, wann < self.folge_bis
+        einmal, folge, lauf = wann < self.einmal_bis, wann < self.folge_bis, self.lauf
         async with self._hoer_lock:
             text = await asyncio.to_thread(self.d.erkenner.text, ton)
         if not glatt(text):
             return
         nach = nach_aktivierung(text, self.e.wake_woerter)
+        if STOPP_DRIN.search(glatt(text)) and (lauf != self.lauf or self.beschaeftigt and STOPP.match(glatt(text))):
+            return await self.stopp() if lauf == self.lauf else None       # schon beim Horchen erledigt oder beim Nachdenken gesagt
         if spielte:                     # während Friday spricht zählen nur Stopp und das Aktivierungswort
             if STOPP.match(glatt(text)) or (nach is not None and (not nach or STOPP.match(glatt(nach)))):
                 await self.stopp()
@@ -611,6 +660,7 @@ class Assistent(Begleiter):
     async def _gehoert(self, text: str) -> None:
         """Das Dashboard bekommt den Text zuerst: Ansichten und Designs schaltet es selbst um."""
         self.einmal_bis = self.folge_bis = 0
+        self.gespraech_bis = 0 if self.wach else time.monotonic() + 5
         await self._mikrofon_melden()
         await self.sende({"type": "gehoert", "text": text})
 
@@ -625,6 +675,12 @@ class Assistent(Begleiter):
                 self.erwarte_antwort = False
                 await self._mikrofon_melden()
             war_offen = offen
+            if self.gespraech_bis:
+                if self.beschaeftigt:
+                    self.gespraech_bis = jetzt + 5      # die Stimme braucht nach dem Text noch einen Moment
+                elif jetzt > self.gespraech_bis:
+                    self.gespraech_bis = 0
+                    await self._mikrofon_melden()
             if self.spielt or offen or (self._aufgabe and not self._aufgabe.done()):
                 continue
             if self.ansagen and not (self.e.ruhe_bei_vollbild and await self._beschaeftigt()):

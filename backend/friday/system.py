@@ -134,30 +134,47 @@ def _hole_lhm() -> dict:
         return {}
 
 
-def aus_lhm(d: dict) -> list[tuple[str, float]]:
-    """Je Bauteil der aussagekräftigste Wert."""
-    funde: dict[str, tuple[int, float]] = {}
+BAUTEIL = {"cpu.png": "Prozessor", "nvidia.png": "Grafikkarte", "ati.png": "Grafikkarte", "amd.png": "Grafikkarte", "intel.png": "Grafikkarte",
+           "ram.png": "Arbeitsspeicher", "mainboard.png": "Mainboard", "hdd.png": "Festplatte"}
+KEINE_MESSUNG = re.compile(r"limit|resolution|warning|critical|distance", re.I)
 
-    def gehe(k: dict, art: str) -> None:
-        bild = str(k.get("ImageURL", ""))
-        art = "Prozessor" if "cpu" in bild else "Grafikkarte" if any(x in bild for x in ("nvidia", "amd.png", "ati", "gpu", "intel_gpu")) else \
-            "Festplatte" if any(x in bild for x in ("hdd", "ssd", "nvme", "drive")) else "Mainboard" if "mainboard" in bild else art
-        wert = str(k.get("Value", ""))
-        if art and "°C" in wert:
-            name = str(k.get("Text", "")).lower()
-            rang = 0 if any(x in name for x in ("package", "tctl", "gpu core")) else 1 if name in ("temperature", "composite temperature", "core average") else 2
+
+def aus_lhm(d: dict) -> list[tuple[str, float]]:
+    """Je Bauteil der aussagekräftigste Wert, ohne Grenzwerte. Dieselben Regeln wie `ausLhm` in sensoren.cjs."""
+    geraete: list[tuple[str, int, list[tuple[int, float]]]] = []     # Bauteil, Vorrang, Werte
+
+    def rang(art: str, n: str) -> int:
+        if art == "Prozessor":
+            return 0 if "package" in n or "tctl/tdie" in n else 3 if "ccd" in n else 1 if any(x in n for x in ("tctl", "core max", "cpu cores")) else 2
+        if art == "Grafikkarte":
+            return 0 if "gpu core" in n else 1
+        return 0 if art == "Arbeitsspeicher" or n in ("temperature", "composite temperature") else 1
+
+    def gehe(k: dict, werte: tuple | None, tiefe: int) -> None:
+        bild = str(k.get("ImageURL", "")).rsplit("/", 1)[-1]
+        if bild in BAUTEIL:
+            werte = (BAUTEIL[bild], {"nvidia.png": 0, "intel.png": 2}.get(bild, 1), [])
+            geraete.append(werte)
+        text, wert = str(k.get("Text", "")).lower(), str(k.get("Value", ""))
+        if werte and "°C" in wert and not KEINE_MESSUNG.search(text):
             try:
                 t = float(wert.replace("°C", "").replace(",", ".").strip())
             except ValueError:
                 t = 0
-            if 5 < t < 130 and (art not in funde or rang < funde[art][0]):
-                funde[art] = (rang, t)
-        for x in k.get("Children") or []:
+            if 5 < t < 130:
+                werte[2].append((rang(werte[0], text), t))
+        kinder = k.get("Children")
+        for x in kinder if isinstance(kinder, list) and tiefe < 12 else []:
             if isinstance(x, dict):
-                gehe(x, art)
+                gehe(x, werte, tiefe + 1)
     if isinstance(d, dict):
-        gehe(d, "")
-    return [(a, funde[a][1]) for a in ("Prozessor", "Grafikkarte", "Mainboard", "Festplatte") if a in funde]
+        gehe(d, None, 0)
+    aus = []
+    for art in dict.fromkeys(["Prozessor", "Grafikkarte", "Arbeitsspeicher", "Mainboard", "Festplatte"]):
+        da = [(v, max(t for r, t in w if r == min(r for r, _ in w))) for a, v, w in geraete if a == art and w]
+        if da:
+            aus.append((art, max(t for v, t in da if v == min(v for v, _ in da))))
+    return aus
 
 
 class WindowsSystem(System):

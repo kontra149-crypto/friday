@@ -183,17 +183,17 @@ class NeueBefehle(DienstBefehle):
         await asyncio.to_thread(self.system.oeffne_ordner, self.downloads.ordner)
         return Antwort("Der Download-Ordner ist offen.")
 
-    @befehl(r"(?:wie (?:warm|heiß|heiss) ist (?:mein(?:e)? |der |die |das )?(?P<a>computer|pc|rechner|cpu|prozessor|grafikkarte|gpu|festplatte|ssd)|"
-            r"(?:wie (?:hoch )?(?:ist|sind) |zeig(?:e)? (?:mir )?)?(?:die |meine )?(?:(?P<b>cpu|gpu|prozessor|grafikkarten?|pc|computer|system)[- ]?)?temperatur(?:en)?(?: (?:vo[nm]|der|des) (?:meine[mnrs] |de[mr] )?(?P<c>computers?|pcs?|cpu|gpu|prozessors?|grafikkarte))?)", vorrang=True)
+    @befehl(r"(?:wie (?:warm|heiß|heiss) ist (?:mein(?:e)? |der |die |das )?(?P<a>computer|pc|rechner|cpu|prozessor|grafikkarte|gpu|festplatte|ssd|arbeitsspeicher|ram)|"
+            r"(?:wie (?:hoch )?(?:ist|sind) |zeig(?:e)? (?:mir )?)?(?:die |meine )?(?:(?P<b>cpu|gpu|prozessor|grafikkarten?|pc|computer|system|ram|arbeitsspeicher|festplatten?|ssd)[- ]?)?temperatur(?:en)?(?: (?:vo[nm]|der|des) (?:meine[mnrs] |de[mr] )?(?P<c>computers?|pcs?|cpu|gpu|prozessors?|grafikkarte|ram|arbeitsspeichers?|festplatte|ssd))?)", vorrang=True)
     async def temperatur(self, m):
         werte = await asyncio.to_thread(self.system.temperaturen)
         x = (m["a"] or m["b"] or m["c"] or "").lower().rstrip("ns") if (m["a"] or m["b"] or m["c"]) else ""
-        art = "Prozessor" if x.startswith(("cpu", "prozess")) else "Grafikkarte" if x.startswith(("gpu", "grafik")) else "Festplatte" if x.startswith(("fest", "ssd")) else ""
+        art = "Prozessor" if x.startswith(("cpu", "prozess")) else "Grafikkarte" if x.startswith(("gpu", "grafik")) else "Festplatte" if x.startswith(("fest", "ssd")) else "Arbeitsspeicher" if x.startswith(("ram", "arbeits")) else ""
         treffer = [(n, t) for n, t in werte if not art or n == art]
         if not treffer:
-            fehlt = f"Die Temperatur {'des Prozessors' if art == 'Prozessor' else 'der ' + art}" if art else "Die Temperaturen"
-            return Antwort(f"{fehlt} gibt Windows ohne Administratorrechte nicht her. Mit dem kostenlosen LibreHardwareMonitor kann ich sie lesen. Wie das geht, steht in der Anleitung.", "fehler", karte=ZENTRALE["system"])
-        heiss = [n for n, t in treffer if t >= (90 if n in ("Prozessor", "Grafikkarte") else 65)]
+            fehlt = f"Die Temperatur {'des ' + art + 's' if art in ('Prozessor', 'Arbeitsspeicher') else 'der ' + art}" if art else "Die Temperaturen"
+            return Antwort(f"{fehlt} gibt Windows ohne Administratorrechte nicht her. Mit dem kostenlosen LibreHardwareMonitor kann ich sie lesen. Einrichten geht unter Zahnrad, Konten und Geräte, Temperaturen.", "fehler", karte=ZENTRALE["system"])
+        heiss = [n for n, t in treffer if t >= {"Prozessor": 90, "Grafikkarte": 85, "Arbeitsspeicher": 75}.get(n, 65)]
         text = aufzaehlung([f"{n} {round(t)} °C" for n, t in treffer]) + "."
         if not art and not any(n == "Prozessor" for n, _ in werte):
             text += " Für den Prozessor brauche ich den LibreHardwareMonitor."

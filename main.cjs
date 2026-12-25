@@ -44,7 +44,7 @@ function starteBackend(){
  proc.on('error',ende);proc.on('exit',ende)
 }
 ipcMain.handle('backend',()=>zugang||new Promise(r=>wartende.push(r)))
-app.on('before-quit',()=>{beendet=true;try{backend?.stdin.end()}catch{};const p=backend;setTimeout(()=>{try{p?.kill()}catch{}},3000).unref()})
+app.on('before-quit',()=>{beendet=true;try{session.defaultSession.flushStorageData()}catch{};try{backend?.stdin.end()}catch{};const p=backend;setTimeout(()=>{try{p?.kill()}catch{}},3000).unref()})
 
 // ---------------------------------------------------------------- Infobereich
 let tray=null,imHintergrund=false
@@ -142,11 +142,14 @@ ipcMain.handle('autostart',(_,an)=>{
 })
 
 // ---------------------------------------------------------------- Ursprüngliche Funktionen
+const fuehler=require('./sensoren.cjs').sensoren({melde:x=>{if(win&&!win.isDestroyed())win.webContents.send('sensoren-neu',x)}})
+ipcMain.handle('temperaturen',(_,op)=>op==='einrichten'?fuehler.richteEin():fuehler.stand())
 ipcMain.handle('stats',async()=>{
  const get=p=>p.catch(()=>null)
- let [cpu,mem,gpu,temp]=await Promise.all([get(si.currentLoad()),get(si.mem()),get(si.graphics()),get(si.cpuTemperature())])
+ let [cpu,mem,gpu,temp,lhm]=await Promise.all([get(si.currentLoad()),get(si.mem()),get(si.graphics()),get(si.cpuTemperature()),get(fuehler.lies())])
  let cards=gpu?.controllers||[],g=cards.find(x=>Number.isFinite(x.utilizationGpu))||cards[0]
- return {values:[cpu?Math.round(cpu.currentLoad):null,Number.isFinite(g?.utilizationGpu)?Math.round(g.utilizationGpu):null,mem?Math.round(mem.active/mem.total*100):null],temp:temp?.main>0?Math.round(temp.main):null,source:'Lokale Sensoren',cpu:require('node:os').cpus()[0]?.model,gpu:g?.model}
+ const grad=(...w)=>{const t=w.find(x=>Number.isFinite(x)&&x>0);return t?Math.round(t):null},ct=grad(lhm?.cpu,temp?.main)
+ return {values:[cpu?Math.round(cpu.currentLoad):null,Number.isFinite(g?.utilizationGpu)?Math.round(g.utilizationGpu):null,mem?Math.round(mem.active/mem.total*100):null],temp:ct,temps:[ct,grad(g?.temperatureGpu,lhm?.gpu),grad(lhm?.ram)],platte:grad(lhm?.platte),fuehler:!!lhm,windows:process.platform==='win32',source:'Lokale Sensoren',cpu:require('node:os').cpus()[0]?.model,gpu:g?.model}
 })
 ipcMain.handle('mini',(_,on)=>{if(on&&!previous){let box=screen.getDisplayMatching(win.getBounds()).workArea;previous={bounds:win.getBounds(),full:win.isFullScreen()};win.setFullScreen(false);win.setBounds({x:box.x+box.width-336,y:box.y+box.height-464,width:310,height:440});win.setAlwaysOnTop(true)}else if(!on&&previous){win.setAlwaysOnTop(false);win.setBounds(previous.bounds);if(previous.full)win.setFullScreen(true);previous=null}})
 ipcMain.handle('screens',()=>screen.getAllDisplays().map((d,i)=>d.label||'Monitor '+(i+1)))

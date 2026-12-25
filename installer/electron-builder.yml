@@ -9,6 +9,7 @@ files:
   - voice.cjs
   - eleven.cjs
   - update.cjs
+  - sensoren.cjs
   - app/**
   - package.json
   - LIZENZEN.md

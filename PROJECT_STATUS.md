@@ -1,4 +1,4 @@
-# Projektstand 24.12.2026, Version 0.4.5
+# Projektstand 24.12.2026, Version 0.4.6
 
 ## Nachweislich funktionsfähig
 
@@ -18,7 +18,7 @@
 ## Bekannte Punkte
 
 - Anrufe: Friday übergibt die Nummer an die Telefon-App, gewählt wird dort von Hand. Windows bietet dafür keine offene Schnittstelle.
-- Prozessor-Temperatur gibt Windows ohne Administratorrechte nicht her, dafür braucht es LibreHardwareMonitor.
+- Temperaturen von Prozessor, RAM und Festplatte gibt Windows ohne Administratorrechte nicht her. Dafür richtet Friday auf Klick LibreHardwareMonitor ein.
 - Telegram-Chats mit Bots sind nicht Ende-zu-Ende verschlüsselt.
 - Smartphone und Hinweise funktionieren nur, solange der Computer an und Friday geöffnet ist.
 - Das Projekt ist öffentlich. F.R.I.D.A.Y. ist ein Name aus dem Marvel-Universum. Vor einer Veröffentlichung umbenennen.

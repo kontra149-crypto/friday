@@ -1,11 +1,11 @@
-# F.R.I.D.A.Y. 0.4.5
+# F.R.I.D.A.Y. 0.4.6
 
 Deine persönliche, sprachgesteuerte Assistentin für Windows 11. Hören, lokale Stimme und alle Befehle laufen auf
 deinem Computer, ohne laufende Kosten. ElevenLabs und Cloud-KI sind freiwillig und haben harte Limits.
 
 ## Start
 
-**Mit Installer:** `FRIDAY-Setup-0.4.5.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
+**Mit Installer:** `FRIDAY-Setup-0.4.6.exe` doppelklicken. Node.js und Python sind nicht nötig. Der Installer ist nicht signiert,
 deshalb warnt Windows: *Weitere Informationen* → *Trotzdem ausführen*. Danach im Startfenster die Sprachmodelle laden (rund 590 MB).
 
 **Aus dem Projektordner:** ZIP mit Rechtsklick „Alle extrahieren…“, dann `Start.cmd`. Braucht Node.js LTS und Python 3.11 bis 3.14 (64 Bit).
@@ -78,8 +78,12 @@ Ist dein Handy über Telegram verbunden, kommt die Nummer auch dort an. Kontakte
 
 ## Temperaturen
 
-NVIDIA-Grafikkarten gehen sofort. Für Prozessor, Festplatte und andere Grafikkarten: **LibreHardwareMonitor** installieren (kostenlos, github.com/LibreHardwareMonitor),
-starten und unter *Options* den *Remote Web Server* auf Port 8085 einschalten. Friday liest dort nur mit.
+Die Systemkarte zeigt neben der Auslastung die Temperatur von CPU, GPU, RAM und darunter die der Festplatte. NVIDIA-Grafikkarten gehen sofort, der Rest braucht den kostenlosen **LibreHardwareMonitor**:
+
+1. Zahnrad → **Konten und Geräte** → *Temperaturen* → **Einrichten**. Friday lädt ihn aus der Paketquelle von Windows (winget), stellt ihn ein und startet ihn. Fragen von Windows mit *Ja* bestätigen.
+2. Im Fenster von LibreHardwareMonitor unter *Options* **Run On Windows Startup** und **Start Minimized** ankreuzen, dann ist er nach jedem Neustart da. Das X legt ihn nur neben die Uhr.
+
+Er läuft mit Administratorrechten, Friday nicht. Friday liest nur seine Messwerte auf Port 8085. RAM-Temperaturen gibt es nur, wenn die Riegel einen Fühler haben, bei DDR5 fast immer.
 
 ## MCP-Server
 

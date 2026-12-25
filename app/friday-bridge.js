@@ -35,7 +35,7 @@ function empfange(n){
   if(cfg.eleven&&!cfg.stimmeUebernommen&&voiceInfo?.saved){cfg.stimmeUebernommen=true;save();setze('stimme','elevenlabs')} // deine bisherige Einstellung gilt weiter
   if(!gegruesst){gegruesst=true;sende({type:'gruss',start:true,kontext:kontext()});if(n.fehlend.length)notify('Noch nicht installiert: '+n.fehlend.join(', '));}
   if(neu){desk?.infobereich?.(!!cfg.hintergrund);if(!cfg.willkommen)setTimeout(willkommen,9000)}
-  if(neu&&cfg.wach)setTimeout(()=>{if(F.modus!=='wach')wakeToggle()},600)
+  if(neu){wachVersuch=0;setTimeout(haltWach,600)}
   if($('#mcpliste')&&$('#panel').open)mcpPanel()
   zeichneEinstellungen();break
  case 'ui':if(n.karte!=null&&cfg.mode<2)pulse(n.karte);for(const u of n.ui)aktion(u,n);break
@@ -51,7 +51,8 @@ function empfange(n){
  case 'antwort':lauf=n.lauf;antwort(n);break
  case 'teil':if(n.lauf>=lauf){lauf=n.lauf;zeige(n.text)}break
  case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();break
- case 'stopp':tonStopp();schliesseFrage();ruhe(0);break
+ case 'stopp':if(n.leer&&!F.spricht){if(url&&!player.paused)player.pause();else if(fremdTitel?.spielt)sende({type:'medientaste',taste:'pause'})}tonStopp();schliesseFrage();ruhe(0);break
+ case 'notaus':F.wachPause=true;break
  case 'gehoert':zeige('„'+n.text+'“');command(n.text);break
  case 'mikrofon':mikrofonModus(n);break
  case 'hinweis':notify(n.text);break
@@ -390,7 +391,7 @@ const skipAlt=skip;skip=d=>fremdTitel&&(!url||player.paused)?sende({type:'medien
 const mikro={strom:null,ctx:null,knoten:null,startet:null,zeit:0,spitze:0,neustart:0}
 const WORKLET=`registerProcessor('friday-mikro',class extends AudioWorkletProcessor{constructor(){super();this.b=new Int16Array(1024);this.n=0;this.s=0}
 process(i){const x=i[0][0];if(x)for(let k=0;k<x.length;k++){const v=Math.max(-1,Math.min(1,x[k]));this.b[this.n++]=v*32767;this.s+=v*v;if(this.n===1024){const c=this.b.slice();this.port.postMessage([c.buffer,Math.sqrt(this.s/1024)],[c.buffer]);this.n=0;this.s=0}}return true}})`
-function mikroAn(){
+function mikroAn(leise){
  return mikro.startet||=(async()=>{
   const wahl=cfg.mikro?{deviceId:{exact:cfg.mikro}}:{}
   const ton={channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}
@@ -409,7 +410,7 @@ function mikroAn(){
   strom.getAudioTracks()[0].onended=()=>setTimeout(()=>mikroNeu('Das Mikrofon wurde getrennt.'),1500)
   mikro.zeit=performance.now()
   Object.assign(mikro,{strom,ctx,knoten:k})
- })().catch(e=>{mikro.startet=null;notify(e.name==='NotAllowedError'?'Windows erlaubt den Mikrofonzugriff nicht. Einstellungen, Datenschutz, Mikrofon.':'Kein Mikrofon gefunden.');throw e})
+ })().catch(e=>{mikro.startet=null;if(!leise)notify(e.name==='NotAllowedError'?'Windows erlaubt den Mikrofonzugriff nicht. Einstellungen, Datenschutz, Mikrofon.':'Kein Mikrofon gefunden.');throw e})
 }
 function mikroAus(){mikro.strom?.getTracks().forEach(t=>{t.onended=null;t.stop()});mikro.ctx?.close();mikro.strom=mikro.ctx=mikro.knoten=mikro.startet=null;F.pegel=0;F.modus='aus';F.offen=false;listening=false;$('#mic').classList.remove('active')}
 /** Mikrofon neu öffnen, ohne den Zuhör-Zustand zu verlieren: nach Standby, Umstecken oder wenn kein Ton mehr ankommt. */
@@ -481,9 +482,19 @@ intro=function(){if(!F.verbunden)return alt.intro();if(mini)mode(0);sende({type:
 wakeToggle=async function(){
  if(!F.verbunden)return alt.wakeToggle()
  if(F.modus==='wach')return wakeStop()
+ cfg.wach=true;F.wachPause=false;wachVersuch=0;save()
  try{await mikroAn()}catch{return}
- cfg.wach=true;save();sende({type:'mikrofon',modus:'wach'})
+ sende({type:'mikrofon',modus:'wach'})
 }
+// „Hey Friday“ bleibt an, bis du es ausschaltest: nach Neustart, Update, Standby und wenn das Mikrofon beim Hochfahren noch fehlt
+let wachVersuch=0,wachAb=0
+async function haltWach(){
+ if(!cfg.wach||F.wachPause||!F.verbunden||!F.status?.hoeren||F.modus==='wach'&&mikro.strom||F.offen||F.spricht||F.test||performance.now()<wachAb)return
+ wachAb=performance.now()+Math.min(30000,2500*2**Math.min(wachVersuch,4));const leise=wachVersuch++!==2
+ try{await mikroAn(leise)}catch{return}
+ if(cfg.wach)sende({type:'mikrofon',modus:'wach'})
+}
+setInterval(haltWach,2000)
 wakeStop=function(){if(!F.verbunden)return alt.wakeStop();cfg.wach=false;save();sende({type:'mikrofon',modus:'aus'});ruhe(0)}
 mode=function(i,c=true){const w=wakeOn;if(F.verbunden)wakeOn=false;alt.mode(i,c);wakeOn=w} // Aktivierungswort bleibt im Mini-Modus an
 on('#wakeBadge',()=>wakeStop())
@@ -515,11 +526,11 @@ on('#help',()=>panel('Befehle','<p class=dim>Anklicken, tippen oder sprechen. Be
 const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Aussehen','blend']]
 document.head.insertAdjacentHTML('beforeend',`<style>
 #panel{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
-#panel[open]:has(#einst){display:flex;flex-direction:column;width:min(900px,95vw);height:min(700px,90dvh);max-height:none;padding:0;overflow:hidden}
+#panel[open]:has(#einst){display:flex;flex-direction:column;width:min(max(900px,60em),95vw);height:min(max(700px,46em),90dvh);max-height:none;padding:0;overflow:hidden}
 #panel:has(#einst)>.spread{padding:1.1em 1.4em .9em;margin:0;border-bottom:1px solid #ffffff1c}
 #panel:has(#einst)>#content{flex:1;min-height:0}
-#einst{display:grid;grid-template-columns:215px minmax(0,1fr);height:100%}
-#einst nav{all:unset;display:flex;flex-direction:column;gap:.2em;padding:1em .8em;border-right:1px solid #ffffff1c;overflow:auto;box-sizing:border-box}
+#einst{display:grid;grid-template-columns:minmax(215px,max-content) minmax(0,1fr);height:100%}
+#einst nav{all:unset;display:flex;flex-direction:column;gap:.2em;padding:1em .8em;border-right:1px solid #ffffff1c;overflow:hidden auto;box-sizing:border-box}
 #einst nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:.75em;padding:.68em .85em;border-radius:10px;cursor:pointer;color:#c9d5e8;white-space:nowrap}
 #einst nav button:hover{background:#ffffff12}#einst nav button[aria-current=true]{background:color-mix(in srgb,var(--a) 22%,transparent);color:#fff;font-weight:600}
 #einst nav button:focus-visible{outline:2px solid var(--a);outline-offset:-2px}#einst nav svg{width:18px;height:18px;flex:none}
@@ -580,7 +591,7 @@ function setze(k,v){sende({type:'einstellung',werte:{[k]:v}})}
 F.setze=setze;F.sende=sende;F.empfange=empfange;F.willkommen=()=>{cfg.willkommen=false;willkommen()}
 F.anhoeren=()=>{$('#panel').close();sende({type:'sag',text:'So klinge ich. Na, wie findest du mich?'})}
 F.mikrotest=async()=>{F.test=!F.test;F.testMax=0;F.testStart=performance.now();if(F.test)try{await mikroAn()}catch{F.test=false}else if(F.modus==='aus')mikroAus();zeichneEinstellungen()}
-F.wach=an=>{if(an!==(F.modus==='wach'))an?wakeToggle():wakeStop()}
+F.wach=an=>{if(!an)wakeStop();else if(F.modus!=='wach')wakeToggle()}
 F.mikrowahl=async(id,name)=>{cfg.mikro=id;cfg.mikroName=id?name:'';save();const m=F.modus,t=F.test;mikroAus();F.modus=m;if(m!=='aus'||t)await mikroAn().catch(()=>{});showWake(m==='wach')}
 F.schluessel=(dienst,id)=>{const f=$(id),w=f.value.trim();if(!w)return notify('Füge zuerst etwas ein.');sende({type:'schluessel',dienst,wert:w});f.value='';}
 F.ordner=async(k='wissen_ordner')=>{const o=await desk?.ordner?.();if(o)setze(k,o)}
@@ -610,6 +621,8 @@ F.updateNeu=x=>{
  const k=$('#updkasten');if(x.zustand==='laedt'&&k)fuelle(k,x);else if(x.zustand!==vorher||!k)zeichneEinstellungen()
 }
 desk?.updateNeu?.(F.updateNeu)
+F.temperaturen=()=>{F.gradStand={...F.gradStand,arbeitet:true,text:'Ich sehe nach …'};desk.temperaturen('einrichten').then(()=>metrics());zeichneEinstellungen()}
+desk?.sensorenNeu?.(x=>{F.gradStand={...F.gradStand,...x};if($('#live'))zeichneEinstellungen()})
 F.hintergrund=an=>{cfg.hintergrund=an;save();desk?.infobereich?.(an)}
 F.verknuepfung=async()=>notify(await desk?.verknuepfung?.()?'Das Symbol liegt auf deinem Desktop.':'Das geht nur unter Windows.')
 F.zeigeTeam=()=>agenten({...(F.team||{auftrag:'',schritte:[],aktiv:false}),zeigen:true})
@@ -637,7 +650,7 @@ async function zeichneEinstellungen(){
  if(!F.verbunden){const t='<p class=dim>'+esc(F.fehler||'Das Backend ist nicht verbunden. Es laufen nur die ursprünglichen Dashboard-Funktionen.')+'</p>';ziel.innerHTML=SEITEN.filter(x=>x[0]!=='aussehen').map(x=>seite(x[0],t)).join('');return}
  const s=F.status,e=s.einstellungen,sch=s.schluessel
  const alleGeraete=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>!['default','communications'].includes(d.deviceId)),geraete=alleGeraete.filter(d=>d.kind==='audioinput'),ausgaben=alleGeraete.filter(d=>d.kind==='audiooutput')
- const start=await desk?.autostart?.();F.updateStand||=await desk?.update?.('status')
+ const start=await desk?.autostart?.();F.updateStand||=await desk?.update?.('status');if(!F.gradStand?.arbeitet)F.gradStand=await desk?.temperaturen?.('stand')
  if($('#live')!==ziel)return
  // Offene Klappen, halb Getipptes und die Schreibmarke überstehen das Neuzeichnen
  const offen=new Set([...ziel.querySelectorAll('details[open]')].map(d=>d.dataset.d)),getippt=[...ziel.querySelectorAll('[data-halt]')].map(x=>[x.id,x.value]),fokus=ziel.contains(document.activeElement)?document.activeElement:null
@@ -664,7 +677,7 @@ async function zeichneEinstellungen(){
    +(u.installiert?(u.eingebaut?'':'<label>'+n_('Update-Quelle auf GitHub')+'<input type=text data-k=quelle maxlength=140 placeholder="name/projekt" value="'+esc(u.quelle)+'" onchange="fridayLive.update(\'quelle\',this.value)"></label>')+'<label>'+n_('Automatisch suchen und laden')+'<input type=checkbox '+(u.auto?'checked':'')+' onchange="fridayLive.update(\'auto\',this.checked)"></label>'+(u.zustand==='laedt'?'<div id=updkasten><div class=reihe style="padding-bottom:0"><span>Update '+esc(u.neu||'')+'</span><b class=proz>'+Math.round(u.prozent||0)+' %</b></div>'+balken(u)+'<small class=dim>'+ladeText(u)+'</small></div>':'')+tasten(u.zustand==='laedt'?'':u.zustand==='fertig'?knopf('Neu starten und aktualisieren','fridayLive.update(\'installiere\')','cta'):knopf('Jetzt suchen','fridayLive.update(\'suche\')')):''):'')
   +'<h3>Sicherheit</h3>'+dim('Herunterfahren, Neustart, Löschen und Wiederherstellen führt Friday nur nach deinem Ja aus.')+tasten(knopf('Protokoll',S({type:'protokoll'})),knopf('Sicherung erstellen','command(\'Erstelle eine Sicherung\')'),knopf('Wiederherstellen','command(\'Letzte Sicherung wiederherstellen\')'),knopf('Not-Aus',S({type:'notaus'})))
 
- const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(F.modus==='wach'||cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label>'
+ const sprache='<h3>Zuhören</h3>'+(s.hoeren?'':fehlt)+'<label>'+n_('Auf „Hey Friday“ hören','Bleibt an, auch nach Neustart und Update. Aus: Sie hört nur nach Klick auf das Mikrofon oder Strg+Umschalt+Leertaste.')+'<input type=checkbox '+(cfg.wach?'checked':'')+' onchange="fridayLive.wach(this.checked)"></label>'
   +'<label>'+n_('Mikrofon')+'<select onchange="fridayLive.mikrowahl(this.value,this.selectedOptions[0].text)">'+geraet(geraete,cfg.mikro,'Mikrofon ')+'</select></label>'
   +'<div class=reihe><span>Pegel</span><span class=meter style="flex:1"><i id=pegel style="width:0"></i></span>'+knopf(F.test?'Test beenden':'Mikrofon testen','fridayLive.mikrotest()')+'</div><p class=urteil id=mikrourteil>'+(F.test?'Sprich jetzt …':'')+'</p>'
   +'<h3>Stimme</h3><label>'+n_('Ton kommt aus','Gilt für Fridays Stimme und die Musik in Friday.')+'<select onchange="fridayLive.ausgabe(this.value,this.selectedOptions[0].text)">'+geraet(ausgaben,cfg.ausgabe,'Ausgabe ')+'</select></label>'
@@ -697,11 +710,16 @@ async function zeichneEinstellungen(){
   :dim('Kostenlos über Telegram: 1. In Telegram <b>@BotFather</b> öffnen und <b>/newbot</b> schicken. 2. Einen Namen wählen, der Benutzername muss auf „bot“ enden. 3. Den Schlüssel hier einfügen.')+geheim('telegram','Bot-Schlüssel')+(sch.telegram?tasten(knopf('Code anzeigen',S({type:'telefon',op:'koppeln'}),'cta')):'')
  const spot=sch.spotify?dim('Sag zum Beispiel „Spiele Bohemian Rhapsody von Queen“.')+tasten(knopf('Trennen','fridayLive.trenne(\'spotify\')')):dim('Titel und Cover zeige ich auch ohne Anmeldung. Zum gezielten Abspielen brauchst du Premium und eine eigene Client-ID. Redirect-URI dort: http://127.0.0.1:43879/callback')+feld('spotify_client','Client-ID','32 Zeichen von developer.spotify.com')+tasten(knopf('Mit Spotify verbinden',S({type:'spotify'})))
  const ag=Object.entries({codex:'Codex',claude:'Claude Code',copilot:'Copilot'}),agDa=ag.filter(([k])=>s.agenten_da[k]).map(x=>x[1]),mcpAn=e.mcp_server.filter(x=>x.an).length
+ const gs=F.gradStand,gw=gs?.werte,gradTeile=gw?[['cpu','Prozessor'],['gpu','Grafikkarte'],['ram','Arbeitsspeicher'],['platte','Festplatte']].map(([k,n])=>n+' '+(gw[k]==null?'kein Messwert':Math.round(gw[k])+' °C')).join(' · '):''
+ const grad=!gs?'':'<h3>Computer</h3>'+klappe('temperatur','Temperaturen',(gw?dim(gradTeile)+dim('Damit sie nach jedem Neustart da sind: im Fenster von LibreHardwareMonitor unter <b>Options</b> die Haken bei <b>Run On Windows Startup</b> und <b>Start Minimized</b> setzen.')
+   :dim('Die Grafikkarte lese ich ohne Hilfe. Prozessor, Arbeitsspeicher und Festplatte gibt Windows nur an Programme mit Administratorrechten heraus. Das übernimmt der kostenlose <b>LibreHardwareMonitor</b>. Friday selbst bekommt keine höheren Rechte.')
+    +(gs.installiert?'':dim('Beim Einrichten lade ich ihn und seinen Treiber PawnIO aus der Paketquelle von Windows. Du stimmst damit ihren Lizenzen zu (Open Source). Windows fragt ein- bis zweimal nach, bitte mit Ja bestätigen.')))
+   +'<p class=urteil role=status>'+esc(gs.text||'')+'</p>'+(gw?'':tasten(gs.arbeitet?'':knopf(gs.installiert?'Starten':'Einrichten','fridayLive.temperaturen()','cta'))),gw?'Aktiv':gs.arbeitet?'Wird eingerichtet':gs.installiert?'Nicht gestartet':'Nicht eingerichtet',!!gw)
  const konten='<h3>Konten</h3>'+klappe('mail','E-Mail',mail,mailDa?e.mail_name:'Nicht verbunden',mailDa)+klappe('kalender','Kalender',kal,kalStand||'Nicht verbunden',!!kalStand)
   +klappe('spotify','Spotify und Musik',haken('medien_anzeige','Laufende Musik mit Cover zeigen')+spot,sch.spotify?'Verbunden':'Nicht verbunden',!!sch.spotify)
   +'<h3>Handy</h3>'+klappe('handy','Smartphone',handy+dim('Telegram kann Chats mit Bots lesen. Schick dort keine Passwörter.'),e.telefon_chat?'Verbunden mit '+e.telefon_name:'Nicht verbunden',!!e.telefon_chat)
   +klappe('anrufe','Kontakte und Anrufe',dim('Anrufe laufen über die Telefon-App von Windows, meist „Smartphone-Link“. Auf den Hörer klickst du selbst.')+tasten(knopf('Kontakte öffnen',S({type:'kontakte'}))),s.kontakte?s.kontakte+(s.kontakte===1?' Kontakt':' Kontakte'):'Keine Kontakte',!!s.kontakte)
-  +'<h3>Werkzeuge für Fortgeschrittene</h3>'+klappe('agenten','Codex, Claude Code und Copilot',dim(ag.map(([k,n])=>n+': '+(s.agenten_da[k]?'gefunden':'nicht installiert')).join(' · '))+'<div class=reihe>'+n_('Projektordner',esc(e.agent_ordner||'Noch keiner gewählt'))+knopf('Ordner wählen','fridayLive.ordner(\'agent_ordner\')')+'</div>'+haken('agent_schreiben','Darf Dateien im Projektordner ändern','Ich frage vor jedem Auftrag nach und sichere den Ordner vor Änderungen.'),agDa.join(', ')||'Nicht installiert',!!agDa.length)
+  +grad+'<h3>Werkzeuge für Fortgeschrittene</h3>'+klappe('agenten','Codex, Claude Code und Copilot',dim(ag.map(([k,n])=>n+': '+(s.agenten_da[k]?'gefunden':'nicht installiert')).join(' · '))+'<div class=reihe>'+n_('Projektordner',esc(e.agent_ordner||'Noch keiner gewählt'))+knopf('Ordner wählen','fridayLive.ordner(\'agent_ordner\')')+'</div>'+haken('agent_schreiben','Darf Dateien im Projektordner ändern','Ich frage vor jedem Auftrag nach und sichere den Ordner vor Änderungen.'),agDa.join(', ')||'Nicht installiert',!!agDa.length)
   +klappe('mcp','MCP-Server',dim((e.mcp_server.length?e.mcp_server.map(x=>esc(x.name)+(x.an?'':' (aus)')).join(' · ')+'. ':'')+'Neue Werkzeuge für Claude, GPT und Gemini. Vor jedem Aufruf frage ich, außer du erlaubst ein Werkzeug ausdrücklich.')+tasten(knopf('Verwalten','fridayLive.mcp()')),mcpAn?mcpAn+' aktiv':'Keiner aktiv',!!mcpAn)
 
  const wissen='<h3>Gedächtnis</h3>'+tasten(knopf('Was Friday über dich weiß',S({type:'erinnerungen'})),knopf('Notizen',S({type:'notizen'})))
@@ -714,10 +732,11 @@ async function zeichneEinstellungen(){
 
  ziel.innerHTML=seite('allgemein',allgemein)+seite('sprache',sprache)+seite('ki',ki)+seite('konten',konten)+seite('wissen',wissen)+seite('hinweise',hinweise)
  all('#live [data-a]').forEach(b=>b.onclick=()=>sende({type:'name_loeschen',name:b.dataset.a}))
- if(F.kontoAuf){offen.add(F.kontoAuf);F.kontoAuf=null}
+ const ziele=F.kontoAuf;if(ziele){offen.add(ziele);F.kontoAuf=null}
  ziel.querySelectorAll('details').forEach(d=>d.open=offen.has(d.dataset.d))
  for(const [id,w] of getippt){const x=document.getElementById(id);if(x&&w)x.value=w}
  $('#seiten').scrollTop=rolle
+ if(ziele)ziel.querySelector('[data-d="'+ziele+'"]')?.scrollIntoView({block:'center'})
  if(marke){const x=document.getElementById(marke)||ziel.querySelector('[data-k="'+marke+'"]');x?.focus({preventScroll:true});if(strich)try{x?.setSelectionRange(...strich)}catch{}}
 }
 // Der ursprüngliche Text beschreibt die alte Windows-Erkennung

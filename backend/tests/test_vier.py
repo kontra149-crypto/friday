@@ -252,6 +252,105 @@ def test_downloads(tmp_path):
     assert Downloads(tmp_path / "gibtsnicht").pruefe() == []
 
 
+# --- Stopp und dauerhaftes Zuhören ------------------------------------
+class Horcher:
+    """Spracherkennung, die der Reihe nach vorgegebene Texte liefert."""
+    bereit = True
+
+    def __init__(self): self.sagt, self.gefragt = "", 0
+    def lade(self): pass
+    def text(self, ton):
+        self.gefragt += 1
+        return self.sagt
+
+
+LAUT = (np.sin(np.arange(1024) / 5) * 9000).astype("<i2").tobytes()
+
+
+@pytest.fixture
+def hoert(assistent, monkeypatch):
+    a, sy, raus = assistent
+    a.d.erkenner = Horcher()
+
+    class Ohne:                              # Abschnitte liefert der Test selbst
+        spricht = False
+        def __init__(self, *_): pass
+        def fuettere(self, _): return []
+        def leere(self): pass
+    monkeypatch.setattr("friday.assistent.Sprachabschnitte", Ohne)
+
+    async def rufe(text, n=12):
+        a.d.erkenner.sagt, a._horch_ab = text, 0
+        raus.clear()
+        for _ in range(n):
+            await a.ton(LAUT)
+            await asyncio.sleep(.02)
+        await asyncio.sleep(.1)
+        return [x for x in raus if x["type"] == "stopp"]
+    return a, rufe, raus
+
+
+def test_stopp_mitten_im_satz(hoert):
+    a, rufe, _ = hoert
+
+    async def los():
+        a.wach, a.rede = True, "morgen wird es sonnig und warm"
+        for text, soll in (("Morgen wird es stopp und", True), ("sonnig Friday halt", True), ("sei bitte still", True), ("Morgen wird es sonnig", False), ("das ist halt so", False)):
+            a.spielt = True
+            assert bool(await rufe(text)) == soll, text
+            assert a.spielt != soll
+        # Sie sagt das Wort selbst: dann nur mit Namen
+        a.spielt, a.rede = True, "sag einfach stopp wenn es reicht"
+        assert not await rufe("sag einfach stopp wenn") and await rufe("einfach Friday stopp")
+        # Es läuft nichts: kein Dauerlauschen, kein Rechnen
+        a.spielt, vorher = False, a.d.erkenner.gefragt
+        assert not await rufe("stopp") and a.d.erkenner.gefragt == vorher
+    asyncio.run(los())
+
+
+def test_stopp_beim_nachdenken_und_nach_mikrofonklick(hoert):
+    a, rufe, raus = hoert
+
+    async def los():
+        a.wach = False
+        await a._gehoert("Erzähl mir etwas")
+        assert [x["modus"] for x in raus if x["type"] == "mikrofon"][-1] == "einmal"      # das Mikrofon bleibt für „Stopp“ offen
+        a._aufgabe = asyncio.create_task(asyncio.sleep(30))
+        assert await rufe("Stopp") == [{"type": "stopp", "leer": False}]
+        await asyncio.sleep(0)
+        assert a._aufgabe.cancelled() and [x["modus"] for x in raus if x["type"] == "mikrofon"][-1] == "aus"
+        assert not await rufe("Stopp")       # danach ist das Mikrofon zu
+        await a.befehl("Stopp")              # nichts läuft: das Dashboard hält die Musik an
+        assert raus[-1] == {"type": "stopp", "leer": True}
+    asyncio.run(los())
+
+
+def test_stopp_als_eigener_abschnitt(hoert):
+    a, _, raus = hoert
+
+    async def los():
+        a.wach, a.d.erkenner.sagt = True, "Stopp."
+        a._aufgabe = asyncio.create_task(asyncio.sleep(30))
+        await a._verstehe(np.zeros(8000), False, time.monotonic())
+        assert raus[-1]["type"] == "stopp"
+        raus.clear()
+        await asyncio.sleep(0)
+        await a._verstehe(np.zeros(8000), False, time.monotonic())      # fremdes Gespräch, Friday tut gerade nichts
+        assert raus == []
+    asyncio.run(los())
+
+
+def test_notaus_bleibt_still(hoert):
+    a, _, raus = hoert
+
+    async def los():
+        a.wach = True
+        await a.notaus()
+        arten = [x["type"] for x in raus]
+        assert arten.index("notaus") < arten.index("mikrofon") and not a.wach
+    asyncio.run(los())
+
+
 # --- Temperaturen -----------------------------------------------------
 LHM = {"Children": [{"Text": "PC", "ImageURL": "images_icon/computer.png", "Children": [
     {"Text": "AMD Ryzen", "ImageURL": "images_icon/cpu.png", "Children": [{"Text": "Temperatures", "ImageURL": "images_icon/temperature.png", "Children": [
@@ -261,6 +360,11 @@ LHM = {"Children": [{"Text": "PC", "ImageURL": "images_icon/computer.png", "Chil
 
 
 def test_temperaturen(frag, sys_):
+    voll = json.loads((Path(__file__).parents[2] / "tests/lhm.json").read_text(encoding="utf-8"))
+    assert aus_lhm(voll) == [("Prozessor", 61.5), ("Grafikkarte", 71.0), ("Arbeitsspeicher", 45.8), ("Mainboard", 44.0), ("Festplatte", 41.0)]
+    sys_.temperaturen = lambda: aus_lhm(voll)
+    assert frag("Wie warm ist der Arbeitsspeicher?").text == frag("RAM-Temperatur").text == "Arbeitsspeicher 46 °C."
+    assert frag("Wie warm ist die Festplatte?").text == "Festplatte 41 °C."
     assert aus_lhm(LHM) == [("Prozessor", 61.5), ("Grafikkarte", 71.0)] and aus_lhm({}) == [] and aus_lhm([]) == []
     sys_.temperaturen = lambda: [("Prozessor", 92.4), ("Grafikkarte", 55.0)]
     assert "Prozessor 92 °C und Grafikkarte 55 °C. Prozessor ist ziemlich heiß." in frag("Wie warm ist mein PC?").text

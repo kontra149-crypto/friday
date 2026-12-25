@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-229 automatische Tests (204 Backend, 25 Stimme und Mund), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+243 automatische Tests (208 Backend, 35 Stimme, Mund, Symbol und Temperaturen), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen
@@ -34,6 +34,9 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] „Ruf … an“: Öffnet sich Smartphone-Link mit der Nummer?
 - [ ] „Gibt es Unwetterwarnungen?“, „Wie warm ist meine Grafikkarte?“, einen Download abwarten
 - [ ] „Recherchiere …“: Laufen Suchen und Seiten live mit?
+- [ ] „Stopp“ sagen, während Friday spricht, über Lautsprecher und Kopfhörer
+- [ ] „Hey Friday“ einschalten, Friday beenden und neu starten: Es ist noch an
+- [ ] Zahnrad → Konten und Geräte → Temperaturen → *Einrichten*
 - [ ] Symbol: Desktop, Startmenü, Taskleiste, Alt+Tab und Infobereich zeigen Fridays Porträt
 - [ ] Alle sieben Designs durchklicken, langsam und schnell
 - [ ] Länger sprechen lassen, Lippen beobachten, dann „Stopp“ sagen

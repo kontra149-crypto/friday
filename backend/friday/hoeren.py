@@ -15,6 +15,10 @@ FENSTER = 512
 STOPP = re.compile(r"^(?:(?:hey |hallo )?(?:friday|freitag)\s*)?(?:stopp?|halt|sei (?:kurz |mal )?(?:ruhig|still|leise)|"
                    r"ruhe|abbrechen|abbruch|warte(?: kurz| mal)?|moment(?: mal)?|genug|not ?aus)(?:\s+(?:friday|freitag|bitte))?$")
 
+# Mitten im Mikrofonton, während Friday spricht: nur Wörter, die sonst kaum fallen. „Halt“ und „Ruhe“ zählen allein oder mit Namen.
+STOPP_DRIN = re.compile(r"\bstopp?(?:en)?\b|\babbrechen\b|\bsei (?:\w+ )?(?:ruhig|still|leise)\b|\b(?:friday|freitag) (?:halt|ruhe)\b|^(?:halt|ruhe|genug)$")
+HORCH = int(1.3 * RATE)      # so viel Ton wird dabei jeweils geprüft
+
 
 def glatt(text: str) -> str:
     return " ".join(re.sub(r"[^\wäöüß]+", " ", text.lower()).split())

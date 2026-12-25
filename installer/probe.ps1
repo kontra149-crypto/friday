@@ -69,3 +69,10 @@ if ([Math]::Abs($q.L - $r.L - 60) -gt 3 -or [Math]::Abs($q.T - $r.T - 48) -gt 3)
 if (($q.Re - $q.L) -ne ($r.Re - $r.L)) { throw 'Das Fenster hat beim Verschieben seine Größe geändert' }
 'Verschieben geht'
 Stop-Process -Name FRIDAY -Force -ErrorAction SilentlyContinue
+# Temperaturen: denselben Weg gehen wie der Knopf „Einrichten“. Hängt am Netz und an fremden Paketen, deshalb nur ein Hinweis, kein Abbruch.
+try {
+  node installer/sensoren-probe.cjs
+  if ($LASTEXITCODE) { '::warning::Einrichten der Temperaturen hat auf dem Prüfrechner nicht geklappt' }
+  Get-Process LibreHardwareMonitor -ErrorAction SilentlyContinue | Select-Object Id, Path | Format-List
+  Get-NetTCPConnection -LocalPort 8085 -State Listen -ErrorAction SilentlyContinue | Format-Table LocalAddress, LocalPort
+} catch { "::warning::$_" } finally { Stop-Process -Name LibreHardwareMonitor -Force -ErrorAction SilentlyContinue; $global:LASTEXITCODE = 0 }

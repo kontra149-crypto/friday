@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.6 – 25.12.2026
+
+- „Stopp“ wirkt sofort: mitten im Satz, auch über Lautsprecher, beim Nachdenken und nach einem Klick auf das Mikrofon. Läuft nichts, hält es die Musik an
+- „Hey Friday“ bleibt an, bis du es ausschaltest: nach Neustart, Update und wenn das Mikrofon erst später da ist
+- Die Systemkarte zeigt Temperaturen von CPU, GPU, RAM und Festplatte, zu hohe in Orange
+- Zahnrad → Konten und Geräte → Temperaturen: „Einrichten“ lädt, stellt und startet LibreHardwareMonitor
+- „Wie warm ist der Arbeitsspeicher?“ geht jetzt auch
+- Einstellungen: lange Menünamen werden nicht mehr abgeschnitten
+
 ## 0.4.5 – 25.12.2026
 
 - Neues App-Symbol: Friday selbst. Es steckt im Programm, im Installer und Deinstallierer, in Taskleiste, Alt+Tab, Infobereich, Verknüpfungen und oben links im Dashboard
