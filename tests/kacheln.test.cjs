@@ -38,5 +38,5 @@ test('Seiten: Reihenfolge bleibt, keine Kachel fehlt, nichts läuft über',()=>{
  for(let n=1;n<17;n++){const l=Array.from({length:n},(_,i)=>[i,60+i*37%170]),s=f(l,480,12);eq.deepEqual(j(s.flat()),l.map(x=>x[0]));for(const t of s)eq.ok(t.reduce((a,i)=>a+l[i][1]+12,-12)<=480&&t.length)}
 })
 test('Ziehen misst nur am Anfang und schreibt höchstens einmal je Bild',()=>{
- const s=fs.readFileSync(path.join(__dirname,'..','app/index.html'),'utf8'),i=s.indexOf("window.addEventListener('pointermove',e=>{\n if(!drag)"),z=s.slice(i,s.indexOf('function lasseLos',i));eq.ok(i>0);eq.ok(!/getBoundingClientRect|offsetWidth|layout\(|style\.left/.test(z));eq.match(z,/if\(!drag\.geplant\)/);eq.match(z,/a\.style\.translate=/)
+ const s=fs.readFileSync(path.join(__dirname,'..','app/index.html'),'utf8').replace(/\r/g,''),i=s.indexOf("window.addEventListener('pointermove',e=>{\n if(!drag)"),z=s.slice(i,s.indexOf('function lasseLos',i));eq.ok(i>0);eq.ok(!/getBoundingClientRect|offsetWidth|layout\(|style\.left/.test(z));eq.match(z,/if\(!drag\.geplant\)/);eq.match(z,/a\.style\.translate=/)
 })
