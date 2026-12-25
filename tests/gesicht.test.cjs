@@ -49,10 +49,10 @@ test('In Ruhe schwebt der Kopf nur minimal, Zuhören nickt ab und zu, bei „Bew
  const spanne=(st,opt={})=>{const G=M.gesicht(zz(41));let a=9,b=-9,l=0;for(let i=0;i<60*150;i++){G.bild(1/60,null,{...RUHE,...st},opt);if(i>300){a=Math.min(a,G.pose.nicken);b=Math.max(b,G.pose.nicken)}l=Math.max(l,G.mund.laecheln)}return [b-a,l]}
  const [r,l]=spanne({});eq.ok(r>.002&&r<.02,'Ruhe '+r);eq.ok(l>.2,'ein kleines Lächeln zwischendurch: '+l);eq.ok(spanne({zuhoeren:1})[0]>.018);eq.ok(spanne({},{ruhig:true})[0]<1e-6);eq.ok(spanne({schlaf:1})[0]<.001)
 })
-test('Freude: ein Lächeln kommt zügig, zeigt Zähne, vergeht langsam und weicht dem Lippenschluss',()=>{
- const G=M.gesicht(zz(51)),w=[];G.leben.naechste=1e9;G.freue(1,2);for(let i=0;i<120*6;i++){G.bild(1/120,null,RUHE);w.push([G.uniform[8],G.mund.spalt,G.mund.zahn])}
- const spitze=Math.max(...w.map(x=>x[0]));eq.ok(spitze>.7&&spitze<=1.08,''+spitze);eq.ok(w[96][0]>.6,'nach 0,8 s '+w[96][0]);eq.ok(w[96][1]>5&&w[96][2]>.8);eq.ok(w.at(-1)[0]<.02&&w.at(-1)[1]<.05)
- for(let i=1;i<w.length;i++)eq.ok(Math.abs(w[i][0]-w[i-1][0])*120<4.5,'Sprung');const an=w.findIndex(x=>x[0]>.35),ab=w.length-[...w].reverse().findIndex(x=>x[0]>.35);eq.ok(ab-an>200)
+test('Freude: ein geschlossenes Lächeln kommt weich, klingt lange aus und weicht dem Lippenschluss',()=>{
+ const G=M.gesicht(zz(51)),w=[];G.leben.naechste=1e9;G.freue(1,2);for(let i=0;i<120*8;i++){G.bild(1/120,null,RUHE);w.push([G.uniform[8],G.mund.spalt])}
+ const spitze=Math.max(...w.map(x=>x[0]));eq.ok(spitze>.6&&spitze<=.92,''+spitze);eq.ok(w.every(x=>x[1]<.05),'Lippen bleiben zu');eq.ok(w.at(-1)[0]<.02)
+ for(let i=1;i<w.length;i++)eq.ok(Math.abs(w[i][0]-w[i-1][0])*120<1.8,'zu schnell: '+Math.abs(w[i][0]-w[i-1][0])*120)
  const x=baue('mama mama mama mama'),H=M.gesicht(zz(52));H.freue(1,5);for(let i=0;i<=(x.dauer+.2)*120;i++){const t=-.2+i/120;H.bild(1/120,{id:1,kurven:x,t},RUHE);for(const l of x.laute)if(l.zuVon&&t>l.zuVon+.004&&t<l.zuBis-.004)eq.ok(H.mund.spalt<.6,'m bleibt zu: '+H.mund.spalt)}
 })
 test('Gruß und Dank lächeln, schlechte Nachrichten und Mitgefühl nicht',()=>{

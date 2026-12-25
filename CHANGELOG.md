@@ -1,13 +1,5 @@
 # Änderungen
 
-## 0.8.3 – 26.12.2026
-
-- Friday lächelt jetzt richtig: Mundwinkel, Wangen und Augen machen mit, bei großer Freude sieht man die Zähne. Vorher war selbst das stärkste Lächeln kaum zu erkennen
-- Sie lächelt, wenn sie dich begrüßt, wenn du dich bedankst oder ihr etwas Nettes sagst, wenn du nach einer Pause zurückkommst und wenn du sie anklickst. Über ihren eigenen Witz lacht sie mit
-- „Lächle mal“
-- Sagst du, dass es dir nicht gut geht, lächelt sie nicht und neigt mitfühlend den Kopf. Bei schlechten Nachrichten bleibt sie ernst
-- Ihr Gesicht ist auch in Ruhe eine Spur freundlicher
-
 ## 0.8.2 – 25.12.2026
 
 - Behoben: „Wie wird das Wetter für morgen?“ landete bei der KI und endete mit einer Meldung über eine Sperre. Friday versteht jetzt viele Arten, nach dem Wetter zu fragen, und antwortet direkt, ohne KI

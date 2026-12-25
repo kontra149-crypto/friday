@@ -261,9 +261,9 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
  // Phrasen zwischen den Pausen
  const ph=[];let a=start;for(const p of pausen){if(p.von>a)ph.push([a,p.von]);a=p.bis}if(ende>a)ph.push([a,ende])
  if(!ernst)for(const [re,st] of [[GRUSS,1],[FROH,.62]]){for(const m of text.matchAll(re)){const z=zeitVon(m.index);if(!z)continue;const [v,b]=z
-  add('freude',.62*st,v-.14,v+.34,b+.35,b+1.7);add('grinsen',.34*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
+  add('freude',.6*st,v-.25,v+.6,b+.4,b+2.4);add('grinsen',.34*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
  if(ernst){add('ernst',.36,start-.15,start+.3,ende,ende+.45);add('nicken',.008,start,start+.4,ende,ende+.5)}
- else{if(/!\s*$/.test(text))add('freude',.42,ende-.45,ende+.05,ende+.6,ende+2);add('waerme',.3,start-.2,start+.35,ende+.7,ende+2.1)}
+ else{if(/!\s*$/.test(text))add('freude',.38,ende-.7,ende+.1,ende+.6,ende+2.4);add('waerme',.3,start-.2,start+.35,ende+.7,ende+2.1)}
  // Jede Phrase hat eine kleine eigene Haltung
  let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{seite=-seite;const d=b-v;if(d<.35)return;const g=.55+.45*r()
   add('drehen',seite*.046*g,v-.08,v+Math.min(.85,d*.6),b-.05,b+.6);add('neigen',-seite*(.014+.022*r())*g,v+.05,v+.95,b,b+.85);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
