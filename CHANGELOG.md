@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.6.1 – 25.12.2026
+
+- Neutraler Testsatz im Stimmfenster. Dein eigener gespeicherter Testtext bleibt erhalten
+
 ## 0.6.0 – 25.12.2026
 
 - Friday erinnert sich an frühere Gespräche: „Was hatten wir gestern wegen des Druckers besprochen?“ Nach einem Neustart redet sie weiter, wo ihr aufgehört habt
