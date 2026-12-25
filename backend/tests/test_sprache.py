@@ -1,10 +1,11 @@
+import re
 from datetime import datetime
 
 import pytest
 
 from friday.config import Einstellungen
 from friday.hoeren import STOPP, glatt, nach_aktivierung
-from friday.sprache_de import aussprache, dauer, dauer_text, saetze, zeitpunkt
+from friday.sprache_de import aussprache, dauer, dauer_text, gesprochen, ohne_belege, saetze, zeitpunkt
 
 W = Einstellungen().wake_woerter
 J = datetime(2026, 12, 24, 13, 0)  # ein Donnerstag
@@ -74,3 +75,32 @@ def test_aussprache(roh, laut):
 def test_saetze():
     assert saetze("Das ist z. B. gut. Am 24. Dezember ist Fest. Ok!") == ["Das ist z. B. gut.", "Am 24. Dezember ist Fest.", "Ok!"]
     assert all(len(s) <= 260 for s in saetze("wort " * 200)) and saetze("…") == []
+
+
+@pytest.mark.parametrize("roh, laut", [
+    # Striche
+    ("Das ist gut - wirklich gut – ganz ehrlich — ja.", "Das ist gut, wirklich gut, ganz ehrlich, ja."), ("Deine CPU-Auslastung und der 3D-Drucker.", "Deine CPU Auslastung und der 3D Drucker."),
+    ("Geöffnet 10–12 Uhr, 9:00-17:30 Uhr und 3-4 Tage.", "Geöffnet 10 bis 12 Uhr, 9:00 bis 17:30 Uhr und 3 bis 4 Tage."), ("Es sind -5 °C.", "Es sind -5 °C."), ("Vor- und Nachteile, E-Mail, U-Bahn", "Vor und Nachteile, E-Mail, U-Bahn"),
+    ("Am 2026-12-25 ist frei.", "Am 25. Dezember 2026 ist frei."), ("Mit 120 km/h und und/oder.", "Mit 120 km/h und und oder."), ("Ein Spiel endete 3:1, Stand 12/2026.", "Ein Spiel endete 3 zu 1, Stand Dezember 2026."),
+    # Listen, Überschriften, Tabellen, Linien
+    ("## Ergebnis\n\n- Erstens gut\n- Zweitens **schnell**\n\n---\nFertig.", "Ergebnis. Erstens gut. Zweitens **schnell. Fertig."), ("| A | B |\n|---|---|\n| 1 | 2 |", "A, B 1, 2"),
+    ("Drei Tipps:\n1. Lüften\n2. Heizen auf 20-21 °C\n24. Dezember ist Fest", "Drei Tipps: Erstens: Lüften. Zweitens: Heizen auf 20 bis 21 °C. 24. Dezember ist Fest"),
+    # Quellen
+    ("Er kostet 699 € – siehe https://x.de/a-b. Mehr dazu unter https://y.de", "Er kostet 699 €."),
+    ("Der Kanzler war da. ([tagesschau.de](https://www.tagesschau.de/x?utm_source=openai))", "Der Kanzler war da."), ("Es regnet ([dwd.de](https://dwd.de/a), [zdf.de](https://zdf.de/b)). Morgen nicht.", "Es regnet. Morgen nicht."),
+    ("Das stimmt.[1][2] Und das auch 【3†Quelle】.", "Das stimmt. Und das auch."), ("Es kostet 20 Euro (heise.de). Fertig.", "Es kostet 20 Euro. Fertig."), ("Alles klar.\n\nQuellen:\n- https://a.de/x\n- [B](https://b.de)", "Alles klar."),
+    ("Alles klar.\n\n**Quellen**\n1. Tagesschau, https://a.de\n2. Spiegel", "Alles klar."), ("Alles klar. Quelle: tagesschau.de", "Alles klar."), ("Alles klar (Quelle: Wikipedia, 2024).", "Alles klar."), ("Sieh dir [die Anleitung](https://x.de/a) an.", "Sieh dir die Anleitung an."),
+    # bleibt unangetastet
+    ("Die Quellen der Donau liegen im Schwarzwald.", "Die Quellen der Donau liegen im Schwarzwald."), ("Quellen\nDie Donau hat zwei.", "Quellen Die Donau hat zwei."), ("Ich habe (wie immer) recht.", "Ich habe (wie immer) recht."),
+    ("Lautstärke 30 %.", "Lautstärke 30 %."), ("Guten Morgen, Dense. Na, gut geschlafen?", "Guten Morgen, Dense. Na, gut geschlafen?"),
+])
+def test_gesprochen(roh, laut):
+    assert gesprochen(roh) == laut
+
+
+def test_gesprochen_ohne_striche():
+    """Egal was hereinkommt: Am Ende steht kein Strich und keine Adresse, die vorgelesen würde."""
+    t = "- **Punkt** – GPT-6.2-sol (siehe https://a.de/b-c) → 10–12 % · WLAN-Name - Wi-Fi\n* [Mehr](https://x.de)\nQuelle: b.de"
+    laut = aussprache(gesprochen(t))
+    assert not re.search(r"[-–—*•→/\\\[\]]|https?|\.de", laut), laut
+    assert ohne_belege("Gut ([a.de](https://a.de/x)).") == "Gut."

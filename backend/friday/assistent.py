@@ -28,7 +28,7 @@ from .kosten import Kosten, LimitErreicht
 from .routinen import Routinen
 from .sicherheit import Freigaben
 from .spotify import SpotifyFehler
-from .sprache_de import aussprache, saetze
+from .sprache_de import aussprache, gesprochen, ohne_belege, saetze
 from .stimme import Stimme, StimmFehler
 from .system import System, erkenne_system
 from .wissen import Nichts, Wissen
@@ -460,14 +460,14 @@ class Assistent(Begleiter):
                     for satz in fertig[:-1]:
                         begonnen = True
                         await self.sende({"type": "teil", "text": ganz.strip(), "lauf": lauf})
-                        await self._sprich([satz], lauf)
+                        await self._sprich(saetze(gesprochen(satz)), lauf)
                     puffer = fertig[-1] + (" " if puffer.endswith(" ") else "")
         except KeinGehirn as f:
             if not begonnen:
                 return await self._gib(Antwort(OHNE_GEHIRN[str(f)], "fehler"))
         if puffer.strip():
             await self.sende({"type": "teil", "text": ganz.strip(), "lauf": lauf})
-            await self._sprich([puffer.strip()], lauf)
+            await self._sprich(saetze(gesprochen(puffer)), lauf)
         elif not begonnen:
             return await self._gib(Antwort(OHNE_GEHIRN["fehler"], "fehler"))
         await self.sende({"type": "sprechen_ende", "lauf": lauf, "stimmung": "fertig"})
@@ -597,13 +597,15 @@ class Assistent(Begleiter):
     async def _gib(self, a: Antwort) -> None:
         lauf = self.lauf
         self.erwarte_antwort = a.stimmung == "frage"
+        if a.quellen:                       # sie stehen in der Liste darunter
+            a.text = ohne_belege(a.text) or a.text
         await self.sende({"type": "antwort", "lauf": lauf, **a.als_dict()})
-        await self._sprich(saetze(a.text), lauf)
+        await self._sprich(saetze(gesprochen(a.text)), lauf)
         await self.sende({"type": "sprechen_ende", "lauf": lauf, "stimmung": a.stimmung})
 
     async def _sprich_text(self, text: str) -> None:
         lauf = self.lauf
-        await self._sprich(saetze(text), lauf)
+        await self._sprich(saetze(gesprochen(text)), lauf)
         await self.sende({"type": "sprechen_ende", "lauf": lauf, "stimmung": "fertig"})
 
     async def _sprich(self, texte: list[str], lauf: int) -> None:

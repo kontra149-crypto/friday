@@ -20,6 +20,78 @@ def zahl(wort: str) -> float:
     return float(ZAHLWORT[wort]) if wort in ZAHLWORT else float(wort.replace(",", "."))
 
 
+# --- Was gesprochen wird ------------------------------------------------
+ERSTENS = ["Erstens", "Zweitens", "Drittens", "Viertens", "Fünftens", "Sechstens", "Siebtens", "Achtens", "Neuntens", "Zehntens"]
+_ADRESSE = r"(?:https?://|www\.)[^\s)\]]*[^\s)\].,;:!?]"
+_SEITE = r"(?:[\w-]+\.)+(?:de|com|org|net|eu|at|ch|info|io|gov|edu|tv|news|dev|ai|uk|fr)(?:/[^\s)\],;]*)?"
+_VERWEIS = r"\[[^\[\]]*(?:\[[^\[\]]*\][^\[\]]*)*\]\(" + _ADRESSE + r"\)"
+_KLAMMER = re.compile(rf"(?<!\])\s*\((?:\s*(?:{_VERWEIS}|{_ADRESSE}|{_SEITE})\s*[,;|·]?)+\s*\)|\s*\((?:Quellen?|Sources?|laut|via)\b:?[^()]*(?:\([^()]*\)[^()]*)*\)", re.I)
+_NUMMER = re.compile(rf"\s*(?:\[\[?\d{{1,2}}\]?\](?:\({_ADRESSE}\))?|【[^】]*】)")
+_QUELLEN_KOPF = re.compile(r"(?:^|\n)[ \t]*(?:[-*•–—]\s*)?[#*_ ]*(?:Quellen(?:angaben|verzeichnis|nachweise?)?|Quelle|Sources?|Belege|Weiterführende Links|Links)[*_ ]*(?::.*|[ \t]*(?=\n|$))", re.I)
+
+
+def ohne_belege(text: str) -> str:
+    """Quellenangaben aus dem Fließtext nehmen. Die Quellen selbst stehen getrennt in der Anzeige."""
+    t = _KLAMMER.sub("", text)
+    t = _NUMMER.sub("", t)
+    return re.sub(r"[ \t]+([.,;:!?])", r"\1", t).strip()
+
+
+def gesprochen(text: str) -> str:
+    """Der Teil einer Antwort, den Friday vorliest: ohne Quellen, Adressen, Aufzählungszeichen und Striche. Angezeigt wird weiter alles."""
+    t = text.replace("\r", "")
+    if m := _QUELLEN_KOPF.search(t):
+        kopf, rest = t[m.start():m.end()], t[m.end():]
+        zeilen = [z for z in rest.split("\n") if z.strip()]
+        liste = all(re.search(rf"{_ADRESSE}|{_SEITE}|^\s*(?:[-*•–—]|\[?\d+[.)\]])\s*", z) for z in zeilen)
+        t = t[:m.start()] + ("" if liste else "\n" + rest) if ":" in kopf or liste and zeilen else t
+    t = re.sub(r"(?<=[.!?])\s+\(?Quellen?:\s[^\n]*", "", t)
+    t = re.sub(r"```.*?(?:```|$)", "\n", t, flags=re.S)
+    t = ohne_belege(t)
+    t = re.sub(rf"!?\[([^\[\]]*)\]\({_ADRESSE}\)", lambda m: "" if re.fullmatch(_SEITE, m[1].strip(), re.I) else m[1], t)
+    t = re.sub(rf"(?:\s*[,;–—-])?\s*\b(?:siehe(?: auch)?|(?:mehr|weitere(?:s| Infos| Informationen)?)(?: dazu)? (?:unter|auf|hier)|Link)\s*:?\s*{_ADRESSE}", "", t, flags=re.I)
+    t = re.sub(_ADRESSE, "", t)
+    zeilen = []
+    for z in t.split("\n"):
+        if re.fullmatch(r"[\s|:*_=\-–—]*", z):       # Trennlinien, leere Zeilen
+            continue
+        if m := re.match(r"\s*(\d{1,2})[.)]\s+(?=\S)", z):    # nummerierte Liste; „24. Dezember“ ist keine
+            if 1 <= int(m[1]) <= len(ERSTENS) and not re.match(r"(?:%s)\b" % "|".join(MONATE), z[m.end():], re.I):
+                z = f"- {ERSTENS[int(m[1]) - 1]}: {z[m.end():]}"
+        punkt = re.match(r"\s*(?:[-–—•*+▪‣]\s+|#{1,6}\s+)", z)
+        z = z[punkt.end():] if punkt else z
+        if z.count("|") > 1:                       # Tabellenzeile
+            z = ", ".join(x.strip() for x in z.strip().strip("|").split("|") if x.strip())
+        z = z.strip().strip("*_ ")
+        if z:
+            zeilen.append((bool(punkt), z))
+    t = ""
+    for i, (_, z) in enumerate(zeilen):
+        satzende = re.search(r"[.!?:;,…][\"“”*_)]*$", z)
+        liste = zeilen[i][0] or i + 1 < len(zeilen) and zeilen[i + 1][0]
+        t += z + ("" if satzende or not liste else ".") + " "
+    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", t)
+    # Striche: Bereich, Pause oder nur ein Bindeglied. Ein Minus vor einer Zahl bleibt und wird als Minus gelesen.
+    t = re.sub(r"\b(\d{4})-(\d\d)-(\d\d)\b", lambda m: f"{int(m[3])}. {MONATE[int(m[2]) - 1].capitalize()} {m[1]}" if 1 <= int(m[2]) <= 12 else m[0], t)
+    t = re.sub(r"(?<![\w.,–-])(\d{1,2}:\d\d|\d+(?:[.,]\d+)?)(\s*(?:Uhr|%|€|°C|°))?(\s*[–—]\s*|-)(?=(\d{1,2}:\d\d|\d+(?:[.,]\d+)?)(?![\w–-]))",
+               lambda m: f"{m[1]}{m[2] or ''} bis " if _wert(m[1]) < _wert(m[4]) else f"{m[1]}{m[2] or ''} ", t)
+    t = re.sub(r"\s+[-–—−]\s+|\s*—\s*|(?<=[^\W\d])–(?=[^\W\d])", ", ", t)
+    t = re.sub(r"(?<=\w)[-‐‑–](?=[\s,.;:!?)]|$)|(?<=[\s(])[-‐‑–](?=[^\W\d])", "", t)   # Vor- und Nachteile
+    t = re.sub(r"(?<=\w\w)[-‐‑](?=\w)|(?<=\d)[-‐‑](?=[^\W\d])", " ", t)               # CPU-Auslastung, 3D-Drucker; E-Mail bleibt
+    t = re.sub(r"\s*(?:→|➜|⇒|·|•)\s*", ", ", t)
+    t = re.sub(r"(?<=[^\W\d])\s*/\s*(?=[^\W\d])", lambda m: "/" if t[max(0, m.start() - 2):m.end() + 1].lower() == "km/h" else " ", t)
+    t = re.sub(r"\b(0?[1-9]|1[0-2])/((?:19|20)\d\d)\b", lambda m: f"{MONATE[int(m[1]) - 1].capitalize()} {m[2]}", t)
+    t = re.sub(r"(?<![\d:])(\d{1,3}):(\d{1,3})(?![\d:])", lambda m: m[0] if len(m[2]) == 2 and int(m[1]) < 24 and int(m[2]) < 60 else f"{m[1]} zu {m[2]}", t)   # Spielstand
+    t = re.sub(r"(?<=\d)/(?=\d)", " ", t)
+    t = re.sub(r"[{}\\~^]+", " ", t)
+    t = re.sub(r"\s+([.,;:!?])", r"\1", " ".join(t.split()))
+    return re.sub(r"([.!?:;,])(?:,)+", r"\1", t).strip(" ,;")
+
+
+def _wert(x: str) -> float:
+    return float(x.replace(":", ".").replace(",", ".")) if x.count(".") < 2 else 0.0
+
+
 # --- Aussprache ---------------------------------------------------------
 def aussprache(text: str) -> str:
     """Schreibt Zahlen, Uhrzeiten und Einheiten aus, damit jede Stimme sie richtig liest."""

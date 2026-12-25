@@ -49,3 +49,6 @@ test('Spalten und Orbit teilen sich eine Auswahl, auch die Reihenfolge',()=>{
 test('Designs stehen mit Vorschau in den Einstellungen unter „Design“, nicht mehr unten links',()=>{
  const h=lies('app/index.html'),b=lies('app/friday-bridge.js');eq.ok(!/id=themes|id=themeName|class=thumb/.test(h));eq.match(h,/designWahl\(\)\+'<div id=mon>/);eq.match(b,/\['aussehen','Design','blend'\]/);eq.match(b,/x\.id==='designs'\)\$\('#ausD'\)/);eq.ok(!/>Aussehen</.test(h+b))
 })
+test('Kein Bild ändert eine Variable an der ganzen Bühne, sonst rechnet der Browser jedes Mal alle Stile neu',()=>{
+ const h=lies('app/index.html'),i=h.indexOf('function skyFx('),f=h.slice(i,h.indexOf('\nfunction ',i+20));eq.ok(i>0&&/galaxie\.style\.transform=/.test(f));eq.ok(!/setProperty|\bv\('/.test(f))
+})

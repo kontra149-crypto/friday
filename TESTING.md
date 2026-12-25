@@ -8,7 +8,7 @@ cd ..
 npm test
 ```
 
-286 automatische Tests (239 Backend, 47 Stimme, Mund, Symbol, Temperaturen, Kacheln und Orbit), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
+314 automatische Tests (266 Backend, 48 Stimme, Mund, Symbol, Temperaturen, Kacheln und Orbit), alle mit simulierten Antworten und ohne Kosten: alle Beispielbefehle aus dem Master-Prompt, die schon umgesetzt sind, dazu Rückfragen, Datumsangaben, Aussprache,
 Aktivierungswort, Anmeldung am Server, Kostenlimits, ElevenLabs-Fehler und Cache, Claude, GPT, Gemini, Spotify, Codex, Agenten, Routinen, Kalender, Sicherung und kaputte Eingaben. Kein Test fasst echte Programme an.
 
 ## Von Hand auf deinem PC prüfen

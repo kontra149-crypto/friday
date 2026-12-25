@@ -138,6 +138,9 @@ def test_elevenlabs_spricht_der_electron_teil(ws):
     ws.send_json({"type": "sag", "text": "Hallo. Du!"})
     n = bis(ws, "sprich")[0]
     assert n["saetze"] == ["Hallo.", "Du!"] and n["nur_cache"] is True
+    # Striche und Quellen werden angezeigt, aber nie gesprochen
+    ws.send_json({"type": "sag", "text": "Das ist neu – seit heute. ([a.de](https://a.de/x-y))\n\nQuellen:\n- https://a.de/x-y"})
+    assert bis(ws, "sprich")[0]["saetze"] == ["Das ist neu, seit heute."]
 
 
 def test_ohne_stimme_bleibt_text(ws):

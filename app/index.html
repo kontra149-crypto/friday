@@ -114,7 +114,7 @@ dialog{background:#101b30f7;color:white;padding:1.55em;width:min(460px,94vw);max
 .grund{position:absolute;inset:0;z-index:-2;will-change:opacity;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--a) 25%,var(--base)),transparent 68%),linear-gradient(135deg,var(--base),var(--ink) 70%),var(--ink)}
 .grund.galaxie{background:radial-gradient(ellipse at 50% 40%,#29314e 0%,#11192e 38%,#070d1d 75%)}
 #stage .grund canvas{inset:-15%;width:130%;height:130%;max-height:none;opacity:.28;z-index:0}
-#stage #galaxie{inset:-1.6%;width:103.2%;height:103.2%;max-height:none;z-index:-1;transform:translate3d(var(--skyX,0px),var(--skyY,0px),0);will-change:transform,opacity}
+#stage #galaxie{inset:-1.6%;width:103.2%;height:103.2%;max-height:none;z-index:-1;will-change:transform,opacity}
 #stage #haze{display:none}
 #stage[data-gl] #photo{mask-image:none!important}#stage[data-gl] #avatar{mask-image:none!important}
 #stage #shine{mask-image:radial-gradient(#000,transparent 70%),linear-gradient(transparent,#000 17%,#000 73%,transparent 95%);mask-composite:intersect}
@@ -315,8 +315,8 @@ function faerbe(p){
  const g=(wandel.von===6?1-p:0)+(wandel.nach===6?p:0);wandel.g=g
  galaxie.style.opacity=(.52*g).toFixed(3);galaxie.style.visibility=g>.002?'visible':'hidden'
  grund[vorn].style.opacity=p.toFixed(3)
- // Farben der Oberfläche in jedem zweiten Bild: fürs Auge gleich, halbe Arbeit
- if(p>=1||wandel.takt++%2===0){v('a',p>=1?colors[wandel.nach]:'rgb('+c.join(' ')+')');st.style.setProperty('--gal',g.toFixed(3));faerbeSterne()}
+ // Farben der Oberfläche höchstens 30-mal je Sekunde: fürs Auge gleich, bei 120 Bildern ein Viertel der Arbeit
+ if(p>=1||performance.now()-wandel.takt>31){wandel.takt=performance.now();v('a',p>=1?colors[wandel.nach]:'rgb('+c.join(' ')+')');st.style.setProperty('--gal',g.toFixed(3));faerbeSterne()}
 }
 function wechselSchritt(dt){
  if(!wandel.aktiv)return
@@ -845,7 +845,7 @@ st.addEventListener('pointerdown',e=>{if(edit||cfg.still||e.target.closest('arti
 function skyFx(t,x,y,r,a){
  if(cfg.still)return
  if(cfg.theme===6){
- st.style.setProperty('--skyX',(ax*cfg.depth*.17+4*Math.sin(t*.25)).toFixed(2)+'px');st.style.setProperty('--skyY',(ay*cfg.depth*.18+4*Math.cos(t*.25)).toFixed(2)+'px')
+ galaxie.style.transform='translate3d('+(ax*cfg.depth*.17+4*Math.sin(t*.25)).toFixed(2)+'px,'+(ay*cfg.depth*.18+4*Math.cos(t*.25)).toFixed(2)+'px,0)' // direkt am Element: eine Variable an der Bühne ließe in jedem Bild alle Stile neu berechnen
  for(let j=0;j<2;j++){let s=(t+j*6.53)%13.4;if(s<1.38){let sign=j?-1:1,dx=sign*(.095+s*.29)*W,X=W/2+sign*W*.55-dx,Y=H*(.07+s*.16),len=Math.min(W*.11,195),p=ctx.createLinearGradient(X,Y,X+sign*len,Y-len*.38);p.addColorStop(0,'rgba('+rgb+','+a*Math.sin(Math.PI*s/1.38)*.86+')');p.addColorStop(1,'transparent');ctx.strokeStyle=p;ctx.lineWidth=1.15;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+sign*len,Y-len*.38);ctx.stroke()}}
  }
  let u=(t-pulseStart)/1.15

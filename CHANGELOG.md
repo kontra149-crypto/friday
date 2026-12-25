@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.11 – 25.12.2026
+
+- Friday liest keine Bindestriche, Aufzählungszeichen und Internetadressen mehr vor, aus „10–12 Uhr“ wird „zehn bis zwölf Uhr“
+- Quellen werden nur noch angezeigt, nicht mehr vorgelesen
+- Das Design Galaxy braucht deutlich weniger Rechenzeit je Bild, Farbwechsel ebenso
+
 ## 0.4.10 – 25.12.2026
 
 - Orbit und Zentrale sind jetzt eine Ansicht. Unten links wechselst du zwischen Spalten und Orbit, beide zeigen dieselben Kacheln
