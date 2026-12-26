@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.9.5 – 26.12.2026
+
+- Deutlichere Aussprache: Der Mund öffnet sich bei Vokalen weiter, auch bei kurzen. Vorher sah es aus, als würde sie nuscheln
+- Der Kiefer senkt sich sichtbar, Kinn und untere Gesichtshälfte gehen mit
+- Wangen: beim Öffnen länger, bei o und u schmaler, bei i und e voller
+- Runde Laute sind wirklich rund. Der dunkle Strich, der dabei neben den Lippen stehen blieb, ist weg
+- Die Oberlippe hebt sich mehr, die Zähne sind heller
+- M, B und P schließen weiter vollständig
+
 ## 0.9.4 – 26.12.2026
 
 - Behoben: Kacheln lagen weiter übereinander, zum Beispiel „Vorhersage“ über „Musik“. Links und rechts gibt es keine festen Plätze mehr, nur noch Reihenfolge und Seite. Alte feste Plätze werden beim Start einmal einsortiert

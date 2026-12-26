@@ -46,3 +46,7 @@ test('Mikrofontest: übersteuert, Nebengeräusch und gut werden am rohen Ton unt
  const bl=(l,g=.002)=>F.rohBlock(Float32Array.from({length:4096},(_,i)=>Math.max(-1,Math.min(1,l*Math.sin(i/9)+g*Math.sin(i*2.7))))),z=(l,g)=>[...Array(12)].map((_,i)=>bl(i%3?l:0,g))
  eq.equal(F.rohUrteil(z(.4)),'gut');eq.equal(F.rohUrteil(z(1.6)),'laut');eq.equal(F.rohUrteil(z(.4,.06)),'rauschen');eq.equal(F.rohUrteil(z(1.6).slice(0,5)),'')
 })
+test('Deutliche Aussprache: Vokale öffnen den Mund sichtbar, der Kiefer geht mit, Rundes bleibt rund, i macht die Wangen voll',()=>{
+ const max=(w,l,k)=>{const x=L.rechne({text:w,salz:1}),q=x.laute.find(y=>y.l===l);let m=-9;for(let t=q.von;t<=q.bis;t+=.005)m=Math.max(m,bei(x,t,k));return m}
+ eq.ok(max('Aber ja','A','spalt')>17);eq.ok(max('Aber ja','A','kieferMasse')>.6);eq.ok(max('Danke','a','spalt')>11);eq.ok(max('so gut','o','rund')>.85);eq.ok(max('viele','i','wange')>max('gut','u','wange')+.05)
+})

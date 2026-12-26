@@ -136,9 +136,9 @@ const MUND_V=`precision highp float;attribute vec4 q;
  float gap,rund,fv,seal,jaw,protrude,stretch,raised,reveal,strain,contact,bias;
  float weit; // weit offener, ungerundeter Mund: die Öffnung wird unten rund statt spitz
  float arch(float x){float r=x/(48.-14.*protrude-1.5*weit);return pow(max(0.,1.-pow(abs(r)+1e-5,2.+.55*protrude+.42*weit)),1.15-.29*protrude-.2*weit)*(1.-(.078-.056*protrude)*exp(-sq(x/8.))+.035*bias*r);}
- float raise(float x){return ((.225+.12*protrude)*gap+raised*reveal+2.5*fv)*arch(x);}
+ float raise(float x){return ((.262+.12*protrude)*gap+raised*reveal+2.5*fv)*arch(x);}
  float hoehe,licht,restY,unter;
- float kinnzug(float x,float y){float ax=abs(x);return 9.5*unter*ease((y+24.*ease((ax-54.)/58.))/43.);}
+ float kinnzug(float x,float y){float ax=abs(x);return 14.5*unter*ease((y+24.*ease((ax-54.)/58.))/43.);}
  vec3 strip(float u,float h,float low){
   float x=u*89.,s=low>.5?1.:-1.,base=-2.9*sq(x/55.)+.23*cos(.17*x),ar=arch(x),y=base+s*54.*h,skin=bell(x/77.,(y-base)/32.);
   float bend=(low>.5?gap*ar:0.)-raise(x);if(low>.5)bend-=.7*fv*ar;if(low>.5)bend+=gap*.68*(arch(x*.72)-ar)*protrude*ease(h/.35);
@@ -149,7 +149,7 @@ const MUND_V=`precision highp float;attribute vec4 q;
   yy-=s*cushion*(1.22*strain+.62*contact);
   yy+=.57*contact*ar*fall-.82*m4.y*bell((x+44.)/16.,h/.26)*(1.-protrude)+.43*strain*ar*fall;
   yy-=1.46*m4.x*bell((abs(x)-48.)/21.,h/.35)*(1.+.18*bias*x/52.);
-  float xx=x*(1.+(.09*stretch-.28*protrude-.05*weit)*skin*(1.+.37*sq(x/55.))*ease((87.-abs(x))/27.))+bias*.95*ar*fall*jaw-.096*x*cushion*purse;
+  float xx=x*(1.+(.11*stretch-.35*protrude-.05*weit)*skin*(1.+.37*sq(x/55.))*ease((87.-abs(x))/27.))+bias*.95*ar*fall*jaw-.096*x*cushion*purse;
   float bulge=sin(min(1.,h/.36)*3.14159),z=skin*(4.4*bulge+rund*8.6+1.1-1.7*seal)-.0016*x*x+cushion*(3.25*purse+1.24*contact-.87*strain);
   float across=1.-ease((abs(x)-12.)/42.),near=1.-ease((h-(low>.5?.377:.29))/(low>.5?.25:.24)),soft=(low>.5?.055:.065)*across*near*(1.-.18*contact-.12*protrude);
   yy+=s*54.*h*soft;float crown=sin(3.14159*min(1.,h/(low>.5?.424:.34)));z+=soft*10.*crown;
@@ -172,19 +172,21 @@ const MUND_V=`precision highp float;attribute vec4 q;
    float x=side*(w0+(w1-w0)*(u+1.)*.5),edge=1.65-.0015*x*x-.47*n-.81*pow(u,6.)-.16*side+.18*u*side,y=lower>.5?4.25+8.1*jaw+.002*x*x+12.*v:edge-14.*v;
    p=vec3(x,y,-10.-.01*x*x-1.6*u*u-2.6*exp(-v*18.)-lower*3.1);
    float occ=ease((y+raise(x)+2.5)/6.4)*(.65+.35*zahn),ill=occ*(.995-.64*sq(x/37.))*(1.-.93*protrude),gl=exp(-sq((u+.22*side+kopf.x*6.)/.28)-sq((v-.18)/.12));
-   float l=(.14+.86*ill)*(.97-.155*pow(u,6.)+.11*gl)*(.66+.34*ease(gap/6.2)+.24*fv)*(lower>.5?.36:1.),tr=exp(-v*15.);l*=(1.-.025*n+.012*side)*(1.-.12*tr);float sp=gl*ill*reveal*6.;
-   a=vec4(193.*l+8.+sp,179.*l+2.+sp,185.*l+5.+sp+tr*l*6.,1.);
+   float l=(.14+.86*ill)*(.97-.155*pow(u,6.)+.11*gl)*(.8+.3*ease(gap/7.)+.24*fv)*(lower>.5?.36:1.),tr=exp(-v*15.);l*=(1.-.025*n+.012*side)*(1.-.12*tr);float sp=gl*ill*reveal*6.;
+   a=vec4(212.*l+8.+sp,200.*l+3.+sp,199.*l+5.+sp+tr*l*6.,1.);
   }else if(art<3.5){ // Lippen als zwei Bänder, danach ihre nach innen rollende Kante
    p=strip(u,art<2.5?v:0.,q.w);float ar=arch(u*89.);a=vec4(licht,u*89.,restY,art<2.5?2.:3.);b=vec4(hoehe,q.w,0.,0.);
    if(art>2.5){float d=v,w=ar*reveal*min(gap*.16,q.w>.5?1.76:1.04);p.y-=(q.w>.5?1.:-1.)*w*sin(d*1.5708);p.z-=ar*(1.9*d+4.4*d*d)*reveal+.35;b.zw=vec2(d*ease(w/.13),(q.w>.5?6.5:2.)*bell((d-.26)/.18,(u+.09)/.24)*reveal);}
   }else{p=vec3(u*90.,v*55.,-95.);a=vec4(0.,0.,0.,4.);b.z=ease(gap/14.);c=p.xy;gl_Position=vec4(u,v,.999,1.);return;}
   float persp=850./(850.-p.z);c=p.xy;
   gl_Position=vec4((p.x+p.z*kopf.x)*persp/90.,(p.y+p.z*kopf.y)*persp/55.,-(p.z+35.)/66.,1.);}`
-const MUND_F=`precision highp float;varying vec4 a;varying vec4 b;varying vec2 c;uniform vec4 lippen;uniform vec2 ton;uniform float rot;${GL_TEX}
+const MUND_F=`precision highp float;varying vec4 a;varying vec4 b;varying vec2 c;uniform vec4 lippen;uniform vec2 ton;uniform float rot;uniform vec4 m0;${GL_TEX}
  float bell(float x,float y){return exp(-x*x-y*y);}float ease(float t){t=clamp(t,0.,1.);return t*t*(3.-2.*t);}
  vec3 lippenfarbe(float x,float y,float h,float low,float l,vec2 mitte){
   vec2 p=(mitte+vec2(x,y)*${MASS})/vec2(1024.,1536.),s=vec2(1./1024.,1./1536.);vec3 k=tex(p),w=.25*(tex(p+vec2(s.x,0.))+tex(p-vec2(s.x,0.))+tex(p+vec2(0.,s.y))+tex(p-vec2(0.,s.y)));
-  k=(k+clamp((k-w)*.37,vec3(-.052),vec3(.052)))*255.*l;
+  // Der dunkle Strich im Mundwinkel gehört zum geschlossenen Mund. Zieht er sich zusammen, glättet sich dort die Haut
+  float falte=ease((abs(x)-43.)/9.)*ease((76.-abs(x))/12.)*exp(-sq(h*54./6.5))*clamp(.95*m0.y+.4*ease(m0.x/12.),0.,.9);if(falte>.01)k=mix(k,.5*(tex(p+s*vec2(0.,15.))+tex(p-s*vec2(0.,15.))),falte);
+  k=(k+clamp((k-w)*.37,vec3(-.052),vec3(.052))*(1.-falte))*255.*mix(l,1.,falte);
   float r=abs(x)/55.,taper=max(0.,1.-pow(r+1e-5,2.52)),grenze=low>.5?24.7*taper:15.2*taper+2.15*exp(-sq((abs(x)-12.)/7.)),maske=ease((grenze+3.45-54.*h)/7.6)*ease((55.-abs(x))/11.);
   float warm=mix(ton.x,ton.y,gW),t=rot*maske*ease((k.r-25.)/83.)*(1.-.84*ease((k.g-93.)/79.));
   return k+t*vec3(38.-20.*warm,-12.-3.*warm,-21.+24.*warm);}
@@ -238,17 +240,17 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   dy+=-lift*(side<0.?8.:6.)*brow+focus*brow*(4.-.11*(ax-70.))-smile*(3.65*corner+4.8*cheek+1.7*gB((ax-73.)/34.,(y-15.)/10.))-4.1*AU1*inner-3.3*AU2*outer+3.1*focus*inner;
   dy+=auf*((-1.94*AU5+.56*AU7+.39*loesen)*lidO-1.47*AU7*lidU);
   dy-=nah*(grin*(.78*corner+.41*outer)+.8*waerme*(.6*cheek+.3*lidU*auf));dy+=loesen*(.43*corner+.36*inner);
-  dx+=side*(1.72*flare*wing+.94*cheekRaise*fold+buccal*(2.32*breit-2.65*rund-1.35*jaw)+(.58*breit-.42*rund)*fold+(ol+ul)*(.48*breit-.54*rund)*gE(ax/16.));
-  dy+=-.87*flare*wing-1.94*cheekRaise*fold-2.55*cheekRaise*cheek+buccal*(2.48*lower-1.6*breit)-corner*(.42*breit-.46*rund)+ul*(-1.45*fv-.8*druck+.56*rund)-ol*(.58*breit+.65*fv);
+  dx+=side*(1.72*flare*wing+.94*cheekRaise*fold+buccal*(3.1*breit-4.3*rund-3.4*jaw)+(.58*breit-.42*rund)*fold+(ol+ul)*(.48*breit-.54*rund)*gE(ax/16.));
+  dy+=-.87*flare*wing-1.94*cheekRaise*fold-2.55*cheekRaise*cheek+buccal*(4.6*lower-2.9*breit)-corner*(.42*breit-.46*rund)+ul*(-1.45*fv-.8*druck+.56*rund)-ol*(.58*breit+.65*fv);
   dy-=(side<0.?.93:1.04)*(1.72*malar*bridge+.89*orbital*lidU*auf);dx+=side*(.98*malar*bridge-.81*rund*corner);dy+=.81*lower*bridge-.53*mental*ul;
   float halb=grin*(side<0.?1.:.22)*(1.-.66*rund);dx+=side*(1.12*corner+.56*bridge)*halb;dy-=halb*(1.76*corner+1.34*cheek+.85*bridge+.62*lidU*auf);
   dy+=-frage*(side>0.?1.38:.62)*outer+hoert*.58*lidO;float rs=loesen*(side<0.?1.:.56);dy+=rs*(.84*corner+.65*bridge+.33*cheek)-vorb*(.56*wing+.54*lidO*auf+.34*inner);dx+=side*(.45*vorb*wing-.41*rs*corner);
   dy+=(.37*blickNeu.y)*lidO+.23*blickNeu.y*lidU;
   // Unterkiefer dreht um das Gelenk nahe am Ohr
   float maske=(1.-gE((sqrt((x/246.)*(x/246.)+((y+39.)/296.)*((y+39.)/296.))-.84)/.39)),z=maske*(38.+106.*gB(x/163.,(y-25.)/236.)+46.*gB(x/28.,(y-78.)/25.)+17.*cheek+17.*lip+16.*gB(x/57.,(y-196.)/35.)-12.*gB((ax-74.)/35.,y/20.));
-  float kief=gE((y-144.+24.*gE((ax-54.)/58.))/43.)*gE((262.-y)/50.)*gE((159.-ax)/60.),w=.091*lower,jy=y-64.,jz=z-7.;
+  float kief=gE((y-144.+24.*gE((ax-54.)/58.))/43.)*gE((276.-y)/50.)*gE((159.-ax)/60.),w=.091*lower,jy=y-64.,jz=z-7.;
   dx+=kief*(.7*neig*lower-side*1.35*lower)+side*(.66*los*buccal-.68*druck*corner);
-  dy+=kief*(jy*cos(w)+jz*sin(w)-jy+9.5*lower)-2.3*tension*chin+1.25*part*buccal+.96*(folge-lower)*buccal+.43*los*chin+(.64*loesen-.38*vorb-.42*hals)*chin;
+  dy+=kief*(jy*cos(w)+jz*sin(w)-jy+14.5*lower)-2.3*tension*chin+1.25*part*buccal+.96*(folge-lower)*buccal+.43*los*chin+(.64*loesen-.38*vorb-.42*hals)*chin;
   dy+=gB((ax-53.)/14.,(y-143.)/13.)*(2.3*rund+1.36*lower-.42*breit);
   // Hals, Schlüsselbein, Schultern: leicht nacheinander
   float sehne=gB((ax-67.-.16*(y-277.))/18.,(y-286.)/59.),kehle=gB(x/40.,(y-279.)/36.),clav=gB((ax-93.)/82.,(y-345.+.0015*(ax-35.)*(ax-35.))/22.),trap=gB((ax-163.)/75.,(y-363.)/47.),basis=gB(x/68.,(y-323.)/39.);
@@ -261,7 +263,9 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   float hoch=smoothstep(-119.,-64.,y)*(1.-smoothstep(-61.,-19.,y)),tief=smoothstep(-107.,-38.,y)*(1.-smoothstep(-37.,-15.,y));
   dy-=1.2*(max(0.,hebt)*hoch+min(0.,hebt)*tief);dx-=side*(5.3*a1.y+3.1*a0.z)*gB((ax-44.)/35.,(y+39.)/25.);
   dy-=auf*(5.4*a1.x*lidO+(1.8*a0.w+2.8*a2.x+1.2*a1.y)*lidU);
-  float l=.024*malar*bridge-.062*smile*dimple-.026*mental*chin+.032*cheekRaise*cheek-.051*cheekRaise*fold-.038*flare*wing+.033*tension*chin-.042*lower*gB(x/43.,(y-174.)/7.)+.018*sehne*ein;
+  // Wangen: Beim Öffnen werden sie lang und flach, bei runden Lauten hohl, bei i und e voll
+  float hohl=gB((ax-86.)/26.,(y-112.)/34.),voll=gB((ax-84.)/30.,(y-74.)/24.);dy-=2.2*breit*voll*(1.-rund);
+  float l=-.05*hohl*(.75*lower+.7*rund)+.034*voll*breit*(1.-rund)+.024*malar*bridge-.062*smile*dimple-.026*mental*chin+.032*cheekRaise*cheek-.051*cheekRaise*fold-.038*flare*wing+.033*tension*chin-.042*lower*gB(x/43.,(y-174.)/7.)+.018*sehne*ein;
   l+=-.065*smile*gB((ax-58.)/13.,(y-127.)/23.)+.035*smile*cheek-.07*lift*gB((ax-73.)/37.,(y+29.)/11.)+.075*smile*gB((ax-109.)/37.,(y-45.)/36.)-.046*cheekRaise*fold-.058*lower*gB(x/46.,(y-178.)/9.);
   l+=-.055*a0.w*gB((ax-68.)/9.,(y-130.)/18.)-.07*a1.y*gB((ax-10.)/7.,(y+40.)/18.)+.018*a0.x*wv-.03*a1.w*gB((ax-62.)/12.,(y-150.)/12.);
   l+=halb*(.026*cheek-.049*dimple)-.065*gB((ax-74.)/30.,(y+8.)/5.)*AU7-.057*focus*inner+.052*lift*outer-.054*lower*gB(x/71.,(y-223.)/20.)+.028*ein*kehle+.020*rippe*clav-.013*hals*basis+.009*ruecken*trap;

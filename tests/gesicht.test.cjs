@@ -15,7 +15,7 @@ test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Guten Abend'),G=M.g
 test('Abbruch: der Mund geht weich in Ruhe, ohne Sprung',()=>{const x=baue('Aaaaah ja'),G=M.gesicht(zz(4));for(let t=-.2;t<.3;t+=1/120)G.bild(1/120,{id:1,kurven:x,t},RUHE);let v=G.mund.spalt;eq.ok(v>5);for(let i=0;i<90;i++){G.bild(1/120,null,RUHE);eq.ok(Math.abs(G.mund.spalt-v)<1.2);v=G.mund.spalt}eq.ok(v<.1)})
 test('Zwei Antworten direkt hintereinander: kein Sprung, Lippenschluss bleibt dicht',()=>{
  const a=baue('Ja aaa'),b=baue('Boss mama'),G=M.gesicht(zz(5));let v=0;for(let t=-.2;t<.3;t+=1/120){G.bild(1/120,{id:1,kurven:a,t},RUHE);v=G.mund.spalt}
- for(let t=-.12;t<.6;t+=1/120){G.bild(1/120,{id:2,kurven:b,t},RUHE);eq.ok(Math.abs(G.mund.spalt-v)<3.7);v=G.mund.spalt;for(const l of b.laute)if(l.zuVon&&t>l.zuVon+.004&&t<l.zuBis-.004)eq.ok(G.mund.spalt<.6,'bei '+t+': '+G.mund.spalt)}
+ for(let t=-.12;t<.6;t+=1/120){G.bild(1/120,{id:2,kurven:b,t},RUHE);eq.ok(Math.abs(G.mund.spalt-v)<4.8);v=G.mund.spalt;for(const l of b.laute)if(l.zuVon&&t>l.zuVon+.004&&t<l.zuBis-.004)eq.ok(G.mund.spalt<.6,'bei '+t+': '+G.mund.spalt)}
 })
 test('Lidschlag: rasch zu, kurz geschlossen, weich auf, rund 251 ms',()=>{const f=t=>M.Lid.form(t,[.083,.009,.159]);eq.equal(f(0),0);eq.ok(f(.0415)>.49&&f(.0415)<.51);eq.equal(f(.087),1);eq.ok(f(.17)>0&&f(.17)<1);eq.equal(f(.2511),0);let zu=0,auf=0;for(let t=0;t<.251;t+=.001){if(f(t)>.5)t<.0875?zu++:auf++}eq.ok(auf>zu)})
 test('Ein Impuls für beide Augen, unregelmäßig, nie doppelt, auch bei Blicksprüngen',()=>{

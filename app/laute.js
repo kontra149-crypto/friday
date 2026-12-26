@@ -212,19 +212,19 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
  const pausen=[];const reihe=laute.filter(x=>x.bis>x.von)
  const mitRuhe=[{l:'_',von:-9,bis:reihe[0]?.von??0},...reihe,{l:'_',von:reihe.at(-1)?.bis??0,bis:dauer+9}]
  const stark=x=>{ // 0,62 flüchtig bis 1,12 betont
-  const d=x.bis-x.von;let l=.5;if(mk){let m=0;for(let i=I(x.von);i<=I(x.bis);i++)m=Math.max(m,laut[i]);l=sat(m/lautOben)}return .62+.26*weich((d-.04)/.1)+.24*l*l}
+  const d=x.bis-x.von;let l=.5;if(mk){let m=0;for(let i=I(x.von);i<=I(x.bis);i++)m=Math.max(m,laut[i]);l=sat(m/lautOben)}return .74+.3*weich((d-.04)/.1)+.28*l*l}
  for(const x of mitRuhe){
   const q=L[x.l];if(x.l==='_'&&x.bis-x.von>.28&&x.von>0&&x.bis<dauer)pausen.push(x)
   const setze=(k,ziel,macht)=>{const [vor,nach]=KAN[k],a=x.von,b=x.bis;for(let i=I(a-vor);i<=I(b+nach);i++){const t=T(i),w=macht*Math.min(weich((t-a+vor)/vor),weich((b+nach-t)/nach));s[k][i]+=w*ziel;g[k][i]+=w}}
   const kurz=x.l==='_'?Math.min(1,(x.bis-x.von)/.12):1
-  const vokal=/[aAEeIiOoUuYy92@6]/.test(x.l)?stark(x):1;setze('g',q.g[0]*vokal,q.g[1]*kurz);setze('r',q.r[0],q.r[1]*kurz);setze('w',q.w[0],q.w[1]*kurz);setze('z',q.z,q.fv?3:1);if(x.l!=='_'){setze('t',q.t||0,q.t?1.6:.5);setze('d',q.d||0,q.d?1.2:.4)}
+  const vokal=/[aAEeIiOoUuYy92@6]/.test(x.l)?stark(x):1;setze('g',q.g[0]*vokal*(vokal===1?1:1.17),q.g[1]*kurz*(vokal===1?1:1.5));setze('r',q.r[0],q.r[1]*kurz);setze('w',q.w[0],q.w[1]*kurz);setze('z',q.z,q.fv?3:1);if(x.l!=='_'){setze('t',q.t||0,q.t?1.6:.5);setze('d',q.d||0,q.d?1.2:.4)}
  }
- for(const k in KAN){const roh=c();for(let i=0;i<n;i++)roh[i]=s[k][i]/g[k][i];glatt(roh,s[k],{g:.017,r:.036,w:.03,z:.03,t:.014,d:.03}[k])}
+ for(const k in KAN){const roh=c();for(let i=0;i<n;i++)roh[i]=s[k][i]/g[k][i];glatt(roh,s[k],{g:.02,r:.036,w:.03,z:.03,t:.014,d:.03}[k])}
  // Kraft, Lippenschluss, F und W
  const huelle=c().fill(1),druck0=c(),fv=c()
  for(const x of reihe){
   if(L[x.l].zu){let a=x.von+.010,b=x.bis-.010;if(b-a<.034){const m=(x.von+x.bis)/2;a=m-.017;b=m+.017}x.zuVon=a;x.zuBis=b
-   for(let i=I(a-.09);i<=I(b+.09);i++){const t=T(i);huelle[i]=Math.min(huelle[i],t>=a-1e-9&&t<=b+1e-9?0:weich(Math.max(a-t,t-b)/.05));druck0[i]=Math.max(druck0[i],weich((t-a+.068)/.068)*(1-weich((t-b+.004)/.054)))}}
+   for(let i=I(a-.09);i<=I(b+.09);i++){const t=T(i);huelle[i]=Math.min(huelle[i],t>=a-1e-9&&t<=b+1e-9?0:weich(Math.max(a-t,t-b)/.068));druck0[i]=Math.max(druck0[i],weich((t-a+.068)/.068)*(1-weich((t-b+.004)/.054)))}}
   if(L[x.l].fv)for(let i=I(x.von-.06);i<=I(x.bis+.06);i++){const t=T(i);fv[i]=Math.max(fv[i],Math.min(weich((t-x.von+.045)/.05),weich((x.bis+.045-t)/.05)))}
  }
  for(let i=1,k=0;i<n;i++){k+=(laut[i]-k)*antwort(.32);kraft[i]=k}
@@ -244,7 +244,7 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
   rw+=(rund-rw)*antwort(.39);bw+=(breit-bw)*antwort(.37);druck+=(druck0[i]-druck)*antwort(.62);zahn+=(sat(s.z[i]+.1*reib[i])-zahn)*antwort(.56)
   sp+=(s.t[i]-sp)*antwort(s.t[i]>sp?.74:.43);ru+=(.42*Math.max(0,breit)*.5+s.d[i]*.8+.2*reib[i]-ru)*antwort(.36);vo+=(.86*sp+.24*breit-.33*rund-vo)*antwort(.47)
   const jaw=satt(kiefer/15),traeg=fS(spalt),oben=fO(rund),unten=fU(rund),kontakt=fK(druck*(1-weich(spalt/5.5))),masse=fM(jaw),unter=(.61*jaw+.39*masse)*(1-.2*druck),folge=fW(unter)
-  wange+=antwort(.19)*(.26*breit+.095*jaw+.105*kraft[i]-wange);kinn+=(druck+.23*rund-kinn)*antwort(.31)
+  wange+=antwort(.21)*(.46*breit+.06*jaw+.13*kraft[i]-wange);kinn+=(druck+.23*rund-kinn)*antwort(.31)
   const o=i*N,w={kiefer:jaw,rundWeich:rw,breitWeich:bw,druck,spalt,hoehe:hoehe[i]*sat(laut[i]*2.7),betont:betont[i],kraft:kraft[i],reibung:reib[i],fv:fv[i],spitze:sp,ruecken:ru,vorschub:vo,rund,breit,zahn,traegSpalt:traeg,rundOben:oben,rundUnten:unten,kontakt,kieferMasse:masse,kieferWange:folge,wange,kinn,laut:laut[i],atem:atem[i]}
   for(const k in w)K[o+IX[k]]=w[k];for(const k in M)K[o+IX[k]]=M[k][i]
  }
