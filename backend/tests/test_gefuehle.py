@@ -241,3 +241,107 @@ def test_eingebauter_witz_bringt_ein_schmunzeln(db, monkeypatch):
     w = Welt(db, [], monkeypatch)
     asyncio.run(w.sag("Erzähl mir einen Witz"))
     assert gefuehle(w) == [("humor", "sprechen")]
+
+
+# ---- 0.9.7: Nichts wird doppelt beantwortet
+@pytest.mark.parametrize("gehoert, seit, soll", [
+    ("durch sie hindurchsieht", .3, True), ("weil man direkt durch sie hin durch sieht", .5, True), ("hindurchsieht", .2, True), ("Weil man direkt durch sie hindurchsieht", 9, False),
+    ("noch einen Witz", .5, False), ("Kannst du mir das erklären", .4, False), ("ja", 1.5, False), ("den verstehe ich nicht", .5, False), ("warum können Geister das", 1, False), ("", 1, False)])
+def test_ihr_eigenes_echo_ist_keine_frage(gehoert, seit, soll):
+    from friday.hoeren import eigenes_echo
+    assert eigenes_echo(gehoert, "warum können geister so schlecht lügen weil man direkt durch sie hindurchsieht", seit) is soll
+
+
+def test_echo_nach_der_antwort_loest_keine_zweite_aus(db, monkeypatch):
+    import time
+
+    import numpy as np
+    w = Welt(db, [], monkeypatch)
+    a = w.a
+
+    async def ablauf():
+        for text, ton_her in (("durch sie hindurchsieht", 0.1), ("Und jetzt noch einen anderen", 1.5)):
+            a.rede, jetzt = "weil man direkt durch sie hindurchsieht", time.monotonic()
+            a._ton_aus, a.folge_bis = jetzt - .5 - ton_her, jetzt + 5
+            monkeypatch.setattr(type(w.d.erkenner), "text", lambda s, t, x=text: x)
+            await a._verstehe(np.zeros(8000), False, jetzt)
+    asyncio.run(ablauf())
+    assert [n["text"] for n in w.gesendet if n["type"] == "gehoert"] == ["Und jetzt noch einen anderen"]
+
+
+def test_eine_aeusserung_in_zwei_stuecken_gibt_eine_antwort(db, monkeypatch):
+    import time
+
+    import numpy as np
+    w = Welt(db, [], monkeypatch)
+    a = w.a
+
+    async def ablauf():
+        a.folge_bis = time.monotonic() + 5
+        monkeypatch.setattr(type(w.d.erkenner), "text", lambda s, t: "Erzähl mir was über Hamster")
+        jetzt = time.monotonic()
+        await asyncio.gather(a._verstehe(np.zeros(8000), False, jetzt), a._verstehe(np.zeros(8000), False, jetzt))
+    asyncio.run(ablauf())
+    assert sum(n["type"] == "gehoert" for n in w.gesendet) == 1
+
+
+def _rede(runden, ende):
+    from friday.redefluss import Redefluss
+    aus = []
+
+    async def lauf():
+        async def gib(_, s):
+            aus.extend(s)
+        f = Redefluss(gib)
+        for i, t in enumerate(runden):
+            if i:
+                f.melde("runde", "")
+            for k in range(0, len(t), 5):
+                f.melde("text", t[k:k + 5])
+                await asyncio.sleep(0)
+        f.text(ende)
+        await f.schluss()
+    asyncio.run(lauf())
+    return aus
+
+
+def test_zweite_runde_sagt_nicht_dasselbe_mit_anderen_worten():
+    aus = _rede(["Morgen wird es in Berlin regnerisch bei acht Grad. Moment noch.", "Morgen wird es in Berlin bei acht Grad regnerisch. Nimm einen Schirm mit."], "Morgen wird es in Berlin bei acht Grad regnerisch. Nimm einen Schirm mit.")
+    assert sum("Berlin" in s for s in aus) == 1 and any("Schirm" in s for s in aus)
+    # Innerhalb einer Antwort dürfen Sätze ähnlich sein
+    t = "Am Montag wird es sonnig bei acht Grad. Am Dienstag wird es sonnig bei neun Grad. Am Mittwoch wird es sonnig bei zehn Grad."
+    assert len(_rede([t], t)) == 3
+
+
+def test_aufzaehlung_mit_link_wiederholt_nichts():
+    t = "Das Sonnensystem hat acht Planeten:\n- Merkur\n- Venus\n- Erde\n\nDer größte ist Jupiter ([Wikipedia](https://de.wikipedia.org/wiki/Jupiter)). Er ist riesig."
+    for ende in (t, t.replace("\n\n", "\n")):
+        assert " ".join(_rede([t], ende)).count("Venus") == 1
+
+
+def test_gpt_selbstgespraech_wird_nicht_gesprochen():
+    import json
+
+    from friday.cloud_mehr import Gpt
+
+    class Antwort:
+        def __init__(self, zeilen):
+            self.zeilen = zeilen
+
+        async def aiter_lines(self):
+            for z in self.zeilen:
+                yield z
+
+    def strom(*teile):
+        aus = []
+        for phase, text in teile:
+            aus.append({"type": "response.output_item.added", "item": {"type": "message", "phase": phase}})
+            aus.append({"type": "response.output_text.delta", "delta": text})
+        return Antwort([z for e in [*aus, {"type": "response.completed", "response": {"ok": 1}}] for z in ("data: " + json.dumps(e), "")])
+
+    def lauf(*teile):
+        aus = []
+        asyncio.run(Gpt._sammle(strom(*teile), lambda art, t: aus.append((art, t))))
+        return "".join(t for art, t in aus if art == "text")
+    assert lauf(("commentary", "Ich schaue kurz nach dem Wetter."), ("final_answer", "Morgen regnet es.")) == "Morgen regnet es."
+    assert lauf((None, "Morgen regnet es.")) == "Morgen regnet es."

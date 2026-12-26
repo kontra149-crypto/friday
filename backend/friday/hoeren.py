@@ -27,6 +27,22 @@ def glatt(text: str) -> str:
     return " ".join(re.sub(r"[^\wäöüß]+", " ", text.lower()).split())
 
 
+def eigenes_echo(text: str, rede: str, seit: float) -> bool:
+    """Kam das aus dem eigenen Lautsprecher? rede: was Friday zuletzt gesagt hat, seit: Sekunden seit dem letzten Ton.
+
+    Verglichen wird unscharf, weil ein Rest am Satzende oft verstümmelt ankommt. Kurze Antworten wie „Ja“ oder „Morgen“
+    zählen nur unmittelbar danach als Echo."""
+    w = glatt(text).split()
+    r = glatt(rede).split()[-(len(w) + 5):]     # nachklingen kann nur das Ende
+    if not w or not r or seit > (4 if len(w) > 2 else .7):
+        return False
+    treffer = sum(any(x == y or len(x) > 3 and difflib.SequenceMatcher(None, x, y).ratio() > .74 for y in r) for x in w)
+    if treffer < .75 * len(w):
+        return False
+    paare = set(zip(r, r[1:]))              # die Wörter müssen auch zusammenhängen, „noch einen Witz“ ist kein Echo
+    return len(w) <= 2 or sum(any(difflib.SequenceMatcher(None, f"{a} {b}", f"{c} {d}").ratio() > .8 for c, d in paare) for a, b in zip(w, w[1:])) >= .5 * (len(w) - 1)
+
+
 class Erkenner:
     """Spracherkennung. Lädt erst beim ersten Gebrauch und wird thread-sicher benutzt."""
 

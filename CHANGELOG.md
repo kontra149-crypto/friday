@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.9.7 – 26.12.2026
+
+- Doppelte Antworten, vier Ursachen behoben:
+  - Das Ende ihrer eigenen Antwort aus dem Lautsprecher zählt nicht mehr als neue Frage
+  - Kommt eine Frage in zwei Stücken an, gibt es nur eine Antwort
+  - Zwischentexte von GPT werden nicht mehr vorgelesen. Sagt sie nach dem Nachschauen fast dasselbe noch einmal, entfällt die Wiederholung
+  - Kurze Wörter in Aufzählungen kamen manchmal zweimal
+
 ## 0.9.6 – 26.12.2026
 
 - Kacheln füllen erst beide Spalten. Ist eine voll, rücken Kacheln von selbst in die andere. Eine zweite Seite gibt es erst, wenn wirklich nichts mehr passt

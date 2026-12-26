@@ -26,7 +26,7 @@ from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
 from .gewohnheiten import Gewohnheiten
 from .gespraeche import Gespraeche, als_text, wann, zeitraum
-from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, glatt, nach_aktivierung
+from .hoeren import HORCH, STOPP, STOPP_DRIN, Erkenner, Sprachabschnitte, eigenes_echo, glatt, nach_aktivierung
 from .kosten import Kosten, LimitErreicht
 from .platten import Platten
 from .rechnen import rechne_text
@@ -117,6 +117,9 @@ class Assistent(Begleiter):
         self.spielt = False            # Dashboard gibt gerade Sprache aus
         self.erwarte_antwort = False
         self.gespraech_bis = 0.0       # nach einem gesprochenen Befehl bleibt das Mikrofon für „Stopp“ offen, bis die Antwort fertig ist
+        self._ton_aus = -99.0          # wann ihr letzter Ton verklungen ist
+        self._genommen = -99.0         # wann zuletzt eine Äußerung als Auftrag galt
+        self._letzte_frage = ""
         self.rede = ""                 # was Friday gerade sagt, damit sie nicht auf sich selbst hört
         self._rede_lauf = -1
         self._horch = np.zeros(0, dtype=np.float32)
@@ -465,6 +468,9 @@ class Assistent(Begleiter):
             return
         if STOPP.match(glatt(text)) and not self.d.freigaben.offen:
             return await self.stopp()
+        if glatt(text) == self._letzte_frage and self._aufgabe and not self._aufgabe.done() and not self.d.freigaben.offen:
+            return                          # dieselbe Frage kam doppelt an und wird schon beantwortet
+        self._letzte_frage = glatt(text)
         self.einmal_bis = self.folge_bis = 0
         gesagt = self._uhr.get("gesagt")
         self._neu(self._bearbeite(text))
@@ -977,6 +983,7 @@ class Assistent(Begleiter):
         if an:
             self._gemessen()
         if not an:
+            self._ton_aus = time.monotonic()
             if self.vad:
                 self.vad.leere()       # Reste der eigenen Stimme verwerfen
             if self.d.erkenner.bereit and (self.erwarte_antwort or self.wach) and self.e.folgefenster:
@@ -1034,6 +1041,12 @@ class Assistent(Begleiter):
         if not glatt(text):
             return
         nach = nach_aktivierung(text, self.e.wake_woerter)
+        if not nach and not spielte and (einmal or folge) and wann >= self.probe_bis:
+            # Der Ton begann, bevor er hier als Abschnitt ankam
+            if eigenes_echo(text, self.rede, wann - len(ton) / 16000 - self._ton_aus):
+                return                      # das war sie selbst aus dem Lautsprecher
+            if wann <= self._genommen:
+                return                      # zweiter Teil einer Äußerung, die schon beantwortet wird
         if wann < self.probe_bis:       # nur anzeigen, nichts ausführen und nichts speichern
             return await self.sende({"type": "verstanden", "text": text[:200], "treffer": nach is not None})
         if STOPP_DRIN.search(glatt(text)) and (lauf != self.lauf or self.beschaeftigt and STOPP.match(glatt(text))):
@@ -1056,6 +1069,7 @@ class Assistent(Begleiter):
     async def _gehoert(self, text: str, gesagt: float = 0) -> None:
         """Das Dashboard bekommt den Text zuerst: Ansichten und Designs schaltet es selbst um."""
         self._uhr = {"gesagt": gesagt or time.monotonic()}
+        self._genommen = time.monotonic()
         self.einmal_bis = self.folge_bis = 0
         self.gespraech_bis = 0 if self.wach else time.monotonic() + 5
         await self._mikrofon_melden()

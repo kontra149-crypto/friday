@@ -93,11 +93,13 @@ class Gpt(_Basis):
 
     @staticmethod
     async def _sammle(r: httpx.Response, melde: Fortschritt) -> dict:
-        schreiber, begonnen = Schreiber(melde), False
+        schreiber, begonnen, still = Schreiber(melde), False, False
         async for e in ereignisse(r):
             art = e.get("type")
-            if art == "response.output_item.added" and (e.get("item") or {}).get("type") == "message" and begonnen:
-                melde("neu", "")            # GPT schickt manchmal zwei Nachrichten in einer Antwort, die zweite zählt
+            if art == "response.output_item.added" and (e.get("item") or {}).get("type") == "message":
+                still = e["item"].get("phase") == "commentary"      # Selbstgespräch von GPT. Die Antwort kommt danach noch einmal richtig
+                if begonnen:
+                    melde("neu", "")        # GPT schickt manchmal zwei Nachrichten in einer Antwort, die letzte zählt
                 begonnen = False
             if art == "response.output_item.done" and (e.get("item") or {}).get("type") == "web_search_call":
                 a = e["item"].get("action") or {}
@@ -105,6 +107,8 @@ class Gpt(_Basis):
                     melde("suche", str(f))
                 if a.get("url"):
                     melde("liest", str(a["url"]))
+            elif art == "response.output_text.delta" and still:
+                continue
             elif art == "response.output_text.delta":
                 begonnen = True
                 schreiber.dazu(str(e.get("delta", "")))
@@ -151,7 +155,10 @@ class Gpt(_Basis):
             rest -= gesucht
             fremd |= gesucht > 0
             neu = ""
+            fertig = any(b.get("phase") == "final_answer" for b in inhalt)
             for b in inhalt:
+                if fertig and b.get("phase") == "commentary":
+                    continue
                 if b.get("type") == "message" and any(c.get("text") for c in b.get("content") or []):
                     neu = ""
                 for c in (b.get("content") or []) if b.get("type") == "message" else []:
