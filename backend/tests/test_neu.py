@@ -342,3 +342,13 @@ def test_sicherung(frag, b, db):
     frag("Ja")
     assert [x["text"] for x in b.gedaechtnis.alle()] == ["A gilt"]
     db.notiz_neu("geht weiter")
+
+
+def test_insel_nachbar_und_ansicht(db, monkeypatch):
+    w = Welt(db, [], monkeypatch)
+    assert asyncio.run(w.sag("Dynamic Island"))["ui"] == [{"aktion": "ansicht", "text": "insel"}]
+    w.sys.inseln = lambda: [(900, 300, 200, 90), (887, 0, 146, 30)]
+    w.sys.beschaeftigt = lambda: True
+    asyncio.run(w.a.nachricht({"type": "insel"}))
+    n = [x for x in w.gesendet if x["type"] == "insel"][-1]
+    assert n["rect"] == {"x": 887, "y": 0, "width": 146, "height": 30} and n["voll"] is True

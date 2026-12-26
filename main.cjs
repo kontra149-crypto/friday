@@ -53,7 +53,7 @@ function infobereich(an){
  if(an&&!tray){
   tray=new Tray(path.join(__dirname,'app','friday.ico'));tray.setToolTip('F.R.I.D.A.Y.')
   const sende=x=>()=>win.webContents.send('kurztaste',x)
-  tray.setContextMenu(Menu.buildFromTemplate([{label:'Öffnen',click:zeigeFenster},{label:'Sprechen',click:sende('sprechen')},{label:'Fenster zurückholen',click:()=>{gross=null;win.setFullScreen(false);const a=screen.getPrimaryDisplay().workArea,b=passend(1500,910,a);win.setBounds(b);zeigeFenster()}},{label:'Not-Aus',click:sende('notaus')},{type:'separator'},{label:'Beenden',click:()=>{beendet=true;app.quit()}}]))
+  tray.setContextMenu(Menu.buildFromTemplate([{label:'Öffnen',click:zeigeFenster},{label:'Sprechen',click:sende('sprechen')},{label:'Fenster zurückholen',click:()=>{if(insel.aktiv)return win.webContents.send('kurztaste','zentrale');gross=null;win.setFullScreen(false);const a=screen.getPrimaryDisplay().workArea,b=passend(1500,910,a);win.setBounds(b);zeigeFenster()}},{label:'Not-Aus',click:sende('notaus')},{type:'separator'},{label:'Beenden',click:()=>{beendet=true;app.quit()}}]))
   tray.on('click',zeigeFenster)
  }else if(!an&&tray){tray.destroy();tray=null}
  return imHintergrund
@@ -112,8 +112,11 @@ function maximiere(an=!gross){
  else if(!an&&gross){const b=gross;gross=null;win.setBounds(sichtbar(b)?b:passend(b.width,b.height,screen.getDisplayMatching(win.getBounds()).workArea))}
  merke();return !!gross
 }
+// Die Insel: klein am oberen Rand. Dazu der Zeiger für ihren Blick
+const insel=require('./insel.cjs').insel({ipcMain,screen,fs,getWindow:()=>win,datei:()=>path.join(app.getPath('userData'),'insel.json')})
 ipcMain.handle('ziehen',(_,was,griff)=>{
  if(!win||win.isDestroyed())return
+ if(insel.aktiv)return insel.zieh(was)
  const c=screen.getCursorScreenPoint()
  if(was==='start'){
   let b=win.getBounds(),dx=+griff?.x||0,dy=+griff?.y||0 // Griffstelle im Fenster beim Drücken, nicht jetzt: sonst hinkt das Fenster nach
@@ -148,7 +151,7 @@ function main(){
  win.on('closed',()=>app.quit())
 }
 app.whenReady().then(()=>{
- starteBackend();main()
+ starteBackend();main();insel.start()
  const taste=(k,x)=>globalShortcut.register(k,()=>{if(win&&!win.isDestroyed())win.webContents.send('kurztaste',x)})
  taste('Control+Shift+Space','sprechen');taste('Control+Shift+F12','notaus')
 })
@@ -172,7 +175,7 @@ ipcMain.handle('stats',async()=>{
  const grad=(...w)=>{const t=w.find(x=>Number.isFinite(x)&&x>0);return t?Math.round(t):null},ct=grad(lhm?.cpu,temp?.main)
  return {values:[cpu?Math.round(cpu.currentLoad):null,Number.isFinite(g?.utilizationGpu)?Math.round(g.utilizationGpu):null,mem?Math.round(mem.active/mem.total*100):null],temp:ct,temps:[ct,grad(g?.temperatureGpu,lhm?.gpu),grad(lhm?.ram)],platte:grad(lhm?.platte),fuehler:!!lhm,windows:process.platform==='win32',source:'Lokale Sensoren',cpu:require('node:os').cpus()[0]?.model,gpu:g?.model}
 })
-ipcMain.handle('mini',(_,on)=>{if(on&&!previous){let box=screen.getDisplayMatching(win.getBounds()).workArea;previous={bounds:win.getBounds(),full:win.isFullScreen()};win.setFullScreen(false);win.setBounds({x:box.x+box.width-336,y:box.y+box.height-464,width:310,height:440});win.setAlwaysOnTop(true)}else if(!on&&previous){win.setAlwaysOnTop(false);win.setBounds(previous.bounds);if(previous.full)win.setFullScreen(true);previous=null}})
+ipcMain.handle('mini',(_,on)=>{if(on==='insel'&&previous)return insel.an();if(on&&!previous){let box=screen.getDisplayMatching(win.getBounds()).workArea;previous={bounds:win.getBounds(),full:win.isFullScreen()};win.setFullScreen(false);if(on==='insel')return insel.an();win.setBounds({x:box.x+box.width-336,y:box.y+box.height-464,width:310,height:440});win.setAlwaysOnTop(true)}else if(!on&&previous){insel.aus();win.setAlwaysOnTop(false);win.setBounds(previous.bounds);if(previous.full)win.setFullScreen(true);previous=null}})
 ipcMain.handle('monitor',()=>{const d=screen.getDisplayMatching(win.getBounds());return {hz:d.displayFrequency||0,breite:Math.round(d.size.width*d.scaleFactor),hoehe:Math.round(d.size.height*d.scaleFactor),skala:d.scaleFactor}})
 ipcMain.handle('screens',()=>screen.getAllDisplays().map((d,i)=>d.label||'Monitor '+(i+1)))
 ipcMain.handle('move',(_,i)=>{let d=screen.getAllDisplays()[i];if(d){win.setFullScreen(false);gross||=passend(1500,910,d.workArea);win.setBounds(d.workArea);merke()}})

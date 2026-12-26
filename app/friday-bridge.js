@@ -53,6 +53,7 @@ function empfange(n){
  case 'medien':laeuft(n.titel);break
  case 'laden':F.laden=n.text;all('.ladestand').forEach(x=>x.textContent=n.text);break
  case 'oeffne':desk?.oeffne?desk.oeffne(n.url):window.open(n.url,'_blank','noopener');break
+ case 'insel':desk?.insel?.('nachbar',n);break
  case 'zustand':zustand(n.name,n.text);break
  case 'antwort':lauf=n.lauf;antwort(n);break
  case 'teil':if(n.lauf>=lauf){lauf=n.lauf;zeige(n.text)}break
@@ -195,7 +196,7 @@ function aktion(u,n){
  }
  else if(u.aktion==='ergebnis')biete('Details',()=>{panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])})
 }
-const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
+const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='insel'?inselModus():t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
 const quellenListe=q=>q.length?'<br><b>Quellen</b>'+q.map((x,i)=>'<p><a href="#" data-q="'+i+'">'+esc(x.titel)+'</a></p>').join(''):''
 function verknuepfe(q){all('#content [data-q]').forEach(a=>a.onclick=e=>{e.preventDefault();const u=q[+a.dataset.q].url;desk?.oeffne?desk.oeffne(u):window.open(u,'_blank','noopener')})}
 function quellenPanel(n){panel('Antwort mit Quellen','<p>'+esc(n.text)+'</p>'+quellenListe(n.quellen));verknuepfe(n.quellen)}
@@ -534,7 +535,7 @@ async function sprechen(){
 }
 
 // ------------------------------------------------------------ Ersetzte Dashboard-Funktionen
-const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|spalten|(?:pure )?avatar|kino|cinematic|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
+const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|spalten|(?:pure )?avatar|kino|cinematic|(?:dynamic |dynamische )?(?:island|insel)|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
 const TEST=/^(?:mimik(?: testen)?|warnung|erfolg|nachdenken|sprechen|zuhören|aufwachen|wach auf|(?:gute nacht|schlaf(?:e|en)?|schlafmodus)(?: friday)?)$/
 doCommand=function(roh){
  if(!F.verbunden)return alt.doCommand(roh)
@@ -545,6 +546,7 @@ doCommand=function(roh){
  F.zeigen=/^(?:zeig|öffne)/.test(q) // ausdrücklich verlangt: dann gleich aufmachen
  if(/^(friday|hallo|hi|hey|demo)$/.test(q))return intro()
  if(/^(?:öffne )?(?:die )?(?:dashboard[- ]?)?einstellungen(?: öffnen)?$/.test(q))return settings()
+ if(ANSICHT.test(q)&&/island|insel/.test(q)){inselModus();return}
  if(TEST.test(q)||ANSICHT.test(q)||names.some(x=>q.replace(/^(?:design|zeige|wechsle zu)\s+/,'')===x.toLowerCase()))return alt.doCommand(q)
  const tagT=tagBefehl(q);if(tagT)return reply(tagT)
  const kachel=kachelBefehl(q);if(kachel)return reply(kachel)
@@ -552,7 +554,7 @@ doCommand=function(roh){
 }
 reply=function(x){if(!F.verbunden)return alt.reply(x);zeige(x);sende({type:'sag',text:x})}
 {const ruheAlt=idleNow;idleNow=function(){delete st.dataset.antwort;ruheAlt()}}
-intro=function(){if(!F.verbunden)return alt.intro();if(mini)zentrale();sende({type:'gruss',kontext:kontext()});if(F.status.hoeren)mikroAn().catch(()=>{})}
+intro=function(){if(!F.verbunden)return alt.intro();if(mini&&!window.insel?.an)zentrale();sende({type:'gruss',kontext:kontext()});if(F.status.hoeren)mikroAn().catch(()=>{})}
 wakeToggle=async function(){
  if(!F.verbunden)return alt.wakeToggle()
  if(F.modus==='wach')return wakeStop()
@@ -580,7 +582,7 @@ wakeStop=function(){if(!F.verbunden)return alt.wakeStop();cfg.wach=false;save();
 mode=function(i,c=true){const w=wakeOn;if(F.verbunden)wakeOn=false;alt.mode(i,c);wakeOn=w} // Aktivierungswort bleibt im Mini-Modus an
 on('#wakeBadge',()=>wakeStop())
 const micAlt=$('#mic').onclick;$('#mic').onclick=e=>F.verbunden?(F.modus==='wach'&&!F.offen?sende({type:'mikrofon',modus:'einmal'}):sprechen()):micAlt(e)
-desk?.kurztaste?.(x=>x==='notaus'?sende({type:'notaus'}):sprechen())
+desk?.kurztaste?.(x=>x==='notaus'?sende({type:'notaus'}):x==='zentrale'?zentrale():sprechen())
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&(F.spricht||F.offen))sende({type:'stopp'})})
 $('#focusKey').onclick=()=>F.spricht?sende({type:'stopp'}):mood==='idle'||mood==='success'?intro():idleNow()
 

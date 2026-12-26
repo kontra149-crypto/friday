@@ -228,6 +228,13 @@ class Assistent(Begleiter):
                 await self.sende({"type": "hinweis", "text": str(f)})
         elif art == "wiedergabe":
             await self._wiedergabe(bool(n.get("an")), n.get("lauf"))
+        elif art == "insel":                # Insel-Modus: neben eine andere Insel rücken, bei Vollbild verschwinden
+            try:
+                da = await asyncio.to_thread(self.d.system.inseln)
+            except Exception:
+                da = []
+            x = dict(zip(("x", "y", "width", "height"), min(da, key=lambda r: (r[1], -r[2])))) if da else None
+            await self.sende({"type": "insel", "rect": x, "voll": self.e.ruhe_bei_vollbild and await self._beschaeftigt()})
         elif art == "status":
             await self.sende(await self.status())
         elif art == "einstellung":

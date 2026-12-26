@@ -460,9 +460,9 @@ apply();theme(cfg.theme);mode(cfg.mode,false)
 if(desk){$("#screen").style.display="inline-flex";$(".brandtext").parentElement.style.webkitAppRegion='drag';$('#settings').parentElement.insertAdjacentHTML('beforeend',button('minus','Minimieren',"desk.window('min')")+button('square','Maximieren',"desk.window('max')")+button('x','Schließen',"desk.window('close')"))}
 immersiveSetup();setupWake();let drawPortrait=()=>{}
 let vxG=0,vyG=0;let cursorTarget=null,lookX=0,lookY=0,lastGaze=0,headX=0,headY=0,showLook=0;
-window.addEventListener('pointermove',ev=>{if(cursorTarget&&Math.hypot(ev.clientX-cursorTarget[0],ev.clientY-cursorTarget[1])<(performance.now()-lastPointer>2800?7:2))return;lastPointer=performance.now();cursorTarget=[ev.clientX,ev.clientY];showLook=0},true)
-window.addEventListener('blur',()=>{cursorTarget=null;px=py=0})
-document.addEventListener('pointerleave',()=>{cursorTarget=null;px=py=0})
+window.addEventListener('pointermove',ev=>{if(cursorTarget&&Math.hypot(ev.clientX-cursorTarget[0],ev.clientY-cursorTarget[1])<(performance.now()-lastPointer>7000?7:2))return;lastPointer=performance.now();cursorTarget=[ev.clientX,ev.clientY];showLook=0},true)
+window.addEventListener('blur',()=>{if(!window.zeigerWelt){cursorTarget=null;px=py=0}})
+document.addEventListener('pointerleave',()=>{if(!window.zeigerWelt){cursorTarget=null;px=py=0}})
 window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')cursorTarget=null})
 function initPortrait(){
  const c=document.createElement('canvas'),gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
@@ -726,11 +726,11 @@ void main(){
  [von,nach].forEach((n,e)=>{if(gebunden[e]!==n){gl.activeTexture(gl.TEXTURE0+e);gl.bindTexture(gl.TEXTURE_2D,bilder[n].tx);gebunden[e]=n}})
  gl.uniform1f(ort.wandel,wandel.p);gl.uniform2f(ort.galax,+(von===6),+(nach===6));gl.uniform4fv(ort.centers,augen[von]);gl.uniform4fv(ort.centersB,augen[nach]);gl.uniform3fv(ort.tonA,toene[von]);gl.uniform3fv(ort.tonB,toene[nach])
  // Zeichenfläche erst anpassen, wenn die Größe steht: sonst würde sie bei jeder Bewegung in jedem Bild neu angelegt
- let h=Math.min(3072,Math.ceil($('#avatar').offsetHeight*dpr*cfg.scale/100*1.35/3)*3),uhr=performance.now();if(h!==zielH){zielH=h;zielSeit=uhr}if(h>0&&c.height!==h&&(!c.dataset.da||uhr-zielSeit>220)){c.dataset.da='1';c.height=h;c.width=h*2/3;gl.viewport(0,0,c.width,c.height)}const G=window.gesichtBild,neu=!!(mundBau&&G&&cfg.gesicht!=='klassisch'),blink=neu||cfg.still?0:blinkAt(seconds);gl.uniform2f(tile,cfg.theme%3,Math.floor(cfg.theme/3));let A=cfg.depth/100,turn=cfg.track?1:0;
+ let h=Math.min(3072,Math.ceil($('#avatar').offsetHeight*dpr*cfg.scale/100*1.35/3)*3);if(window.insel?.an)h=Math.max(h,768);let uhr=performance.now();if(h!==zielH){zielH=h;zielSeit=uhr}if(h>0&&c.height!==h&&(!c.dataset.da||uhr-zielSeit>220)){c.dataset.da='1';c.height=h;c.width=h*2/3;gl.viewport(0,0,c.width,c.height)}const G=window.gesichtBild,neu=!!(mundBau&&G&&cfg.gesicht!=='klassisch'),blink=neu||cfg.still?0:blinkAt(seconds);gl.uniform2f(tile,cfg.theme%3,Math.floor(cfg.theme/3));let A=cfg.depth/100,turn=cfg.track?1:0;
  const ptsEye=augen[nach];
  const box=c.getBoundingClientRect(),now=performance.now(),delta=Math.min(.16,(now-lastGaze)/1000);lastGaze=now;
  let aimX=0,aimY=0;
- const rest=Math.min(1,Math.max(0,((now-lastPointer)/1000-2.8)/1.55)),easeRest=rest*rest*(3-2*rest);
+ const rest=Math.min(1,Math.max(0,((now-lastPointer)/1000-7)/1.55)),easeRest=rest*rest*(3-2*rest);
  const idle=turn&&mood==='idle'?easeRest:0;
  if(cursorTarget&&turn&&mood!=='sleep'){aimX=Math.tanh((cursorTarget[0]-box.left-box.width*.525)/Math.max(84,box.width*.76));aimY=Math.tanh((cursorTarget[1]-box.top-box.height*ptsEye[1]/1536)/Math.max(70,box.height*.44))}
  const dead=v=>{let q=Math.max(0,(Math.abs(v)-.028)/.972);return Math.sign(v)*q*q*1.065/(q+.065)};
@@ -805,7 +805,7 @@ function render(now){
  if(now-epoch>1600){let hz=Math.round(count*1000/(now-epoch));if($('#actual'))$('#actual').textContent=hz+' FPS';quality=[1,.62,.45,.45][bildtakt.stufe];count=0;epoch=now}
  wechselSchritt(dt);if(dirty||(!cfg.renderSize&&devicePixelRatio!==dpr))resize();if(!cfg.still)faceUpdate(dt,phase);if(document.hidden)return
  let t=phase,z=cfg.depth/100,blend=1-Math.exp(-dt*5);if(!cfg.still){ax+=(px-ax)*blend;ay+=(py-ay)*blend}
- drawPortrait(t);window.nachPortrait?.();const fertig=()=>bildtakt.bild(now,performance.now()-arbeit,!cfg.still&&!standbyFPS);if(mini||bildtakt.stufe>=2&&bildtakt.n/bildtakt.teiler%2>=1){fertig();return} // ab Stufe 2 zeichnet der Hintergrund nur jedes zweite Bild
+ drawPortrait(t);window.nachPortrait?.();window.insel?.male();const fertig=()=>bildtakt.bild(now,performance.now()-arbeit,!cfg.still&&!standbyFPS);if(mini||bildtakt.stufe>=2&&bildtakt.n/bildtakt.teiler%2>=1){fertig();return} // ab Stufe 2 zeichnet der Hintergrund nur jedes zweite Bild
  let rect=$("#avatar").getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+scrollY+rect.height*.49,r=Math.min(rect.height*.57,W*.46),a=cfg.light/100
  ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter'
  if(wandel.p>0&&wandel.p<1){const m=rgb,n=cfg.theme;cfg.theme=wandel.von;atmosphere(t,x,y,r,a*(1-wandel.p));cfg.theme=wandel.nach;atmosphere(t,x,y,r,a*wandel.p);cfg.theme=n;rgb=m;wechselRing(x,y,r,rect,a)}else{const n=cfg.theme;cfg.theme=wandel.p<1?wandel.von:wandel.nach;atmosphere(t,x,y,r,a);cfg.theme=n}
@@ -934,4 +934,4 @@ optics()
 window.redrawSky=()=>{dirty=true};requestAnimationFrame(render)
 ladeUrl(himmelURL).then(b=>{galaxieBild=b;maleGalaxie()}).catch(()=>{})
 if(blattURL)ladeUrl(blattURL).then(b=>{blattBild=b;for(const e of grund)if(e.dataset.i)maleGrund(e,+e.dataset.i)}).catch(()=>{})
-</script><script src="kacheln.js"></script><script src="tag.js"></script><script src="bewegung.js"></script><script src="messung.js"></script></body></html>
+</script><script src="kacheln.js"></script><script src="tag.js"></script><script src="bewegung.js"></script><script src="messung.js"></script><script src="insel.js"></script></body></html>

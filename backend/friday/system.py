@@ -69,6 +69,7 @@ class System:
     def helligkeit(self, prozent: int | None = None) -> int: self._fehlt()
     def audiogeraete(self) -> list[tuple[str, str]]: return []
     def waehle_audiogeraet(self, kennung: str) -> bool: self._fehlt()
+    def inseln(self) -> list[tuple[int, int, int, int]]: return []      # andere Dynamic Islands: x, y, Breite, Höhe
     def beschaeftigt(self) -> bool: return False      # Spiel, Präsentation oder Vollbild
     def untaetig(self) -> float: return 0.0           # Sekunden ohne Eingabe
 
@@ -537,6 +538,26 @@ class WindowsSystem(System):
         comtypes.CoInitialize()
         AudioUtilities.SetDefaultDevice(kennung, [ERole.eConsole, ERole.eMultimedia, ERole.eCommunications])
         return AudioUtilities.GetSpeakers().id == kennung
+
+    def inseln(self) -> list[tuple[int, int, int, int]]:
+        import psutil
+
+        pids = {p.pid for p in psutil.process_iter(["name"]) if (p.info["name"] or "").lower() == "edgeglass.exe"}
+        aus: list[tuple[int, int, int, int]] = []
+        if not pids:
+            return aus
+
+        def eins(hwnd, _):
+            pid = self.w.DWORD()
+            self.u.GetWindowThreadProcessId(hwnd, self.ct.byref(pid))
+            if pid.value in pids and self.u.IsWindowVisible(hwnd) and self.u.GetWindowLongW(hwnd, -20) & 0x8:      # nur das Fenster, das immer vorn ist
+                r = self.w.RECT()
+                if self.u.GetWindowRect(hwnd, self.ct.byref(r)) and 60 <= r.right - r.left <= 2000 and 20 <= r.bottom - r.top <= 900:
+                    aus.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
+            return True
+
+        self.u.EnumWindows(self.ENUM(eins), 0)
+        return aus
 
     def beschaeftigt(self) -> bool:
         zustand = self.ct.c_int()

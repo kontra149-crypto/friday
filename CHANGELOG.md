@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.14 – 26.12.2026
+
+- Augen folgen der Maus überall: auch über der Kopfleiste, über anderen Programmen, auf dem zweiten Bildschirm und ohne Fokus. Erst nach 7 Sekunden ohne Mausbewegung schaut Friday wieder geradeaus, vorher nach knapp 3
+- Neuer Insel-Modus: Friday als kleine Dynamic Island am oberen Bildschirmrand. Ruhe 146 × 30, beim Reden und Zuhören 270 × 42, unter der Maus 364 × 151 mit Antwort, Eingabe, Mikrofon, Stopp und Rückweg ins große Fenster
+- Die Insel steht immer vorn, rückt neben EdgeGlass, lässt sich am Rand verschieben und merkt sich die Stelle. Klicks daneben gehen an das Programm darunter. Bei Vollbild verschwindet sie
+
 ## 0.9.13 – 26.12.2026
 
 - Mund mit Tiefe: Lippen sind rund schattiert, mit feinen Fältchen. Der Glanz klebt nicht mehr fest, er wandert mit Kopfdrehung und Öffnung

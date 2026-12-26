@@ -299,9 +299,10 @@ class AlleBefehle(Befehle):
         x = self.wortlaut(m["x"])
         return Antwort(x[:1].upper() + x[1:] + ("" if x[-1:] in ".!?" else "."))
 
-    @befehl(r"(?P<x>zentrale|spalten|orbit|mein tag|mein team|avatar|mini|kino|gute nacht|arctic blue|cosmic aurora|emerald core|solar eclipse|crimson ai|pearl infinity|galaxy)")
+    @befehl(r"(?P<x>zentrale|spalten|orbit|mein tag|mein team|avatar|mini|(?:dynamic |dynamische )?(?:insel|island)(?:[- ]?modus)?|kino|gute nacht|arctic blue|cosmic aurora|emerald core|solar eclipse|crimson ai|pearl infinity|galaxy)")
     async def ansicht(self, m):
-        return Antwort("", ui=[{"aktion": "ansicht", "text": m["x"].lower()}])
+        x = m["x"].lower()
+        return Antwort("", ui=[{"aktion": "ansicht", "text": "insel" if "insel" in x or "island" in x else x}])
 
     @befehl(r"(?=.*\b(?:fps|bildrate|bilder pro sekunde|flüssigkeit)\b)(?=.*\b(?:miss|messe?n?|mess|messung|prüfe?n?|teste?n?|test|check(?:e|en)?|starte?n?|zeige?n?|wie (?:viele?|hoch|ist))\b).{3,70}",
             r"(?=.*\bfps[- ]?(?:messung|test|check)\b).{3,70}", vorrang=True)

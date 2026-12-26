@@ -10,6 +10,7 @@ files:
   - eleven.cjs
   - update.cjs
   - sensoren.cjs
+  - insel.cjs
   - app/**
   - package.json
   - LIZENZEN.md
