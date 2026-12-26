@@ -244,11 +244,12 @@ st.addEventListener('wheel',e=>{
  radZeit=z;radWeg=0;blaettere(kSeite+Math.sign(e.deltaY))
 },{passive:true})
 document.addEventListener('keydown',e=>{const r={PageDown:1,PageUp:-1}[e.key];if(r&&cfg.mode===0&&!$('#panel').open&&!e.target.closest?.('input,textarea,select'))blaettere(kSeite+r)})
-function gleiteKacheln(alt,neu=true){
+/** dauer: beim Verschieben kurz und alle zugleich, sonst ruhig und leicht versetzt */
+function gleiteKacheln(alt,neu=true,dauer=0){
  if(cfg.still||innerWidth<=900)return
  sichtbare().forEach((a,j)=>{
   a.getAnimations().filter(x=>x.id==='kachel').forEach(x=>x.cancel());const n=a.getBoundingClientRect(),v=alt.get(a);if(!n.width)return
-  if(v){const k=v.width/n.width,dx=v.x+v.width/2-n.x-n.width/2,dy=v.y+v.height/2-n.y-n.height/2;if(Math.abs(dx)+Math.abs(dy)>1||Math.abs(k-1)>.01)a.animate([{translate:dx+'px '+dy+'px',scale:String(k)},{translate:'0 0',scale:'1'}],{id:'kachel',duration:760,delay:Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.85,.2,1)'})}
+  if(v){const k=v.width/n.width,dx=v.x+v.width/2-n.x-n.width/2,dy=v.y+v.height/2-n.y-n.height/2;if(Math.abs(dx)+Math.abs(dy)>1||Math.abs(k-1)>.01)a.animate([{translate:dx+'px '+dy+'px',scale:String(k)},{translate:'0 0',scale:'1'}],{id:'kachel',duration:dauer||760,delay:dauer?0:Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.85,.2,1)'})}
   else if(neu)a.animate([{opacity:0,scale:'.82',translate:'0 18px'},{opacity:1,scale:'1',translate:'0 0'}],{id:'kachel',duration:520,delay:90+Math.min(j,8)*22,fill:'backwards',easing:'cubic-bezier(.2,.9,.25,1)'})})
 }
 let passeZeit;const passeBald=()=>{clearTimeout(passeZeit);passeZeit=setTimeout(passe,120)}
@@ -276,9 +277,10 @@ function freierPlatz(r,andere,b,h,oben=0){
 window.ablegen=(a,r)=>{
  if(cfg.mode!==0||innerWidth<=900)return false
  const i=kachelNr(a),z=cfg.kacheln,andere=sichtbare().filter(x=>x!==a).map(x=>{const q=x.getBoundingClientRect();return {el:x,x:q.x,y:q.y,w:q.width,h:q.height}})
+ const lk=luecke.isConnected?luecke:null,neben=r=>{let x=lk;do x=x?.[r];while(x&&(x===a||x.hidden||x.tagName!=='ARTICLE'||kFrei(x)));return x&&{el:x}}
  zielWeg()
- const c=spalteVon(r);if(c){
-  const s=c==='l'?'#left':'#right',da=andere.filter(x=>x.el.parentNode===$(s)&&!kFrei(x.el)).sort((x,y)=>x.y-y.y),vor=da.find(x=>mitteY(x)>mitteY(r)),nach=da.at(-1)
+ const c=lk?(lk.parentNode===$('#left')?'l':'r'):spalteVon(r);if(c){
+  const s=c==='l'?'#left':'#right',da=andere.filter(x=>x.el.parentNode===$(s)&&!kFrei(x.el)).sort((x,y)=>x.y-y.y),vor=lk?neben('nextElementSibling'):da.find(x=>mitteY(x)>mitteY(r)),nach=lk?neben('previousElementSibling'):da.at(-1);lk?.remove()
   z.l=z.l.filter(x=>x!==i);z.r=z.r.filter(x=>x!==i);const l=z[c]
   // Ist die Spalte auf dieser Seite leer, kommt die Kachel hinter alles, was auf früheren Seiten steht
   const davor=kSeiten.slice(0,kSeite).flat(),letzte=l.reduce((n,x,j)=>davor.includes(x)?j+1:n,0),k=vor?l.indexOf(kachelNr(vor.el)):nach?l.indexOf(kachelNr(nach.el))+1:letzte
@@ -290,14 +292,43 @@ window.ablegen=(a,r)=>{
 }
 /** Größe geändert: In der Spalte bleibt die Kachel an ihrem Platz und wird nur höher oder flacher. */
 window.kachelGroesse=a=>{if(cfg.mode!==0||kFrei(a))return false;(cfg.khoehe??={})[kachelNr(a)]=Math.round(a.offsetHeight/innerHeight*1000)/1000;save();return true}
+// ---- Lücke: Schon beim Ziehen rücken die anderen Kacheln beiseite und zeigen, wohin sie kommt
+const luecke=document.createElement('div');luecke.id='kluecke'
+/** Welcher Platz? orte: Kacheln der Spalte von oben nach unten, jetzt: Platz der Lücke oder −1. Erst wenn die Kante die Mitte der Nachbarin erreicht, wird getauscht, sonst flattert es. */
+function lueckePlatz(orte,r,jetzt){
+ if(jetzt<0)return orte.filter(o=>mitteY(o)<mitteY(r)).length
+ let k=jetzt;while(k>0&&r.y<mitteY(orte[k-1]))k--;if(k===jetzt)while(k<orte.length&&r.y+r.h>mitteY(orte[k]))k++;return k
+}
+/** Gemessen wird nur, wenn sich etwas verschoben hat, nicht in jedem Bild */
+function spaltenMessen(){
+ const seiten={};for(const [s,c] of [['#left','l'],['#right','r']]){const e=$(s),q=ortVon(e);seiten[c]={e,x:q.x,w:q.w,orte:[...e.children].filter(x=>x.tagName==='ARTICLE'&&x!==drag.a&&!x.hidden&&!kFrei(x)).map(x=>({el:x,...ortVon(x)}))}}
+ drag.spalten=seiten;drag.punkte=null
+}
+function lueckeSetzen(c,k){
+ const alt=merke();alt.delete(drag.a);luecke.remove();drag.platz=c?k:-1;drag.spalte=c
+ if(c){const {e,orte}=drag.spalten[c];if(orte[k])orte[k].el.before(luecke);else if(orte.length)orte.at(-1).el.after(luecke);else e.append(luecke)
+  const frei=e.clientHeight-orte.reduce((x,o)=>x+o.h+innerHeight*.0145,0);luecke.style.height=Math.max(44,Math.min(drag.h0,Math.max(frei,drag.h0*.35)))+'px'}
+ gleiteKacheln(alt,false,260);spaltenMessen()
+}
+function lueckeFolgt(){
+ if(!drag.spalten)spaltenMessen();const r={x:drag.x,y:drag.y,w:drag.b.width,h:drag.b.height};let c=null
+ for(const n of ['l','r']){const q=drag.spalten[n];if(Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x)>=.3*Math.min(r.w,q.w)){c=n;break}}
+ if(!c){if(drag.spalte)lueckeSetzen(null);return}
+ const k=lueckePlatz(drag.spalten[c].orte,r,drag.spalte===c?drag.platz:-1);if(c!==drag.spalte||k!==drag.platz)lueckeSetzen(c,k)
+}
+/** Kachel aufgenommen: Ihre Lücke bleibt zuerst genau dort, es verschiebt sich nichts. */
+window.angehoben=a=>{
+ if(cfg.mode!==0||innerWidth<=900||drag.fest)return;const s=a.parentNode,c=s===$('#left')?'l':s===$('#right')?'r':null;if(!c)return
+ luecke.style.height=drag.h0+'px';a.before(luecke);spaltenMessen();drag.spalte=c;drag.platz=drag.spalten[c].orte.filter(o=>o.el.compareDocumentPosition(luecke)&4).length
+}
 // Ziehen auf die Seitenpunkte oder Pfeile blättert, die Kachel kommt mit
 let zielSeite=null,zielZeit=0
 const zielWeg=()=>{clearTimeout(zielZeit);zielSeite=null;all('#kseiten .ziel').forEach(b=>b.classList.remove('ziel'))}
 window.ziehtUeber=(x,y)=>{
- if(cfg.mode!==0||!drag?.an||kSeiten.length<2)return
- const nah=all('#kseiten button').map(b=>{const q=b.getBoundingClientRect();return {b,x:q.x,r:q.right,y:q.y,u:q.bottom,d:Math.abs(x-(q.x+q.right)/2)}}).filter(q=>x>q.x-6&&x<q.r+6&&y>q.y-10&&y<q.u+10).sort((a,b)=>a.d-b.d),b=nah[0]?.b,n=b?Math.max(0,Math.min(kSeiten.length-1,b.dataset.s?kSeite+ +b.dataset.s:+b.dataset.p)):null
+ if(cfg.mode!==0||!drag?.an||innerWidth<=900)return;lueckeFolgt();if(kSeiten.length<2)return
+ const nah=(drag.punkte??=all('#kseiten button').map(b=>{const q=b.getBoundingClientRect();return {b,x:q.x,r:q.right,y:q.y,u:q.bottom}})).map(q=>({...q,d:Math.abs(x-(q.x+q.r)/2)})).filter(q=>x>q.x-6&&x<q.r+6&&y>q.y-10&&y<q.u+10).sort((a,b)=>a.d-b.d),b=nah[0]?.b,n=b?Math.max(0,Math.min(kSeiten.length-1,b.dataset.s?kSeite+ +b.dataset.s:+b.dataset.p)):null
  if(n===zielSeite&&b?.classList.contains('ziel'))return;zielWeg();if(n===null||n===kSeite)return
- zielSeite=n;b.classList.add('ziel');zielZeit=setTimeout(()=>{if(!drag)return;const i=kachelNr(drag.a);kSeiten=kSeiten.map((s,j)=>j===n?[...s.filter(k=>k!==i),i]:s.filter(k=>k!==i));kSeite=n;if(cfg.layout['0-'+i])cfg.layout['0-'+i].s=n;seiteZeigen();zielWeg()},380)
+ zielSeite=n;b.classList.add('ziel');zielZeit=setTimeout(()=>{if(!drag)return;const i=kachelNr(drag.a);kSeiten=kSeiten.map((s,j)=>j===n?[...s.filter(k=>k!==i),i]:s.filter(k=>k!==i));kSeite=n;if(cfg.layout['0-'+i])cfg.layout['0-'+i].s=n;luecke.remove();drag.spalte=null;drag.platz=-1;seiteZeigen();zielWeg();spaltenMessen();if(!drag.geplant){drag.geplant=true;requestAnimationFrame(ziehBild)}},380)
 }
 
 /** Kachel zeigen oder entfernen */
@@ -349,7 +380,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #stage article{scrollbar-width:thin;scrollbar-color:#cfe3fb55 transparent}#stage article::-webkit-scrollbar{width:6px;height:6px}#stage article::-webkit-scrollbar-thumb{background:#cfe3fb55;border-radius:6px}
 #kseiten{position:absolute;left:3.35%;width:23%;bottom:3.2%;z-index:6;display:flex;justify-content:center;align-items:center;gap:.15em}#kseiten[hidden]{display:none}#kseiten button{border:0;background:none;padding:.55em;border-radius:50%;color:#cfe3fb;display:inline-flex}#kseiten button:hover:not(:disabled),#kseiten .ziel{background:#ffffff2e}#stage[data-edit] #kseiten{background:#0e1a33d9;border:1px solid #ffffff2b;border-radius:2em;width:auto;z-index:21}#kseiten button:disabled{opacity:.25;cursor:default}#kseiten span{display:flex}#kseiten small{color:#dbe8fb;font-size:.86em;padding:0 .9em 0 .2em;white-space:nowrap}#kseiten span button{padding:.62em .34em}#kseiten i{display:block;width:.55em;height:.55em;border-radius:1em;background:#d8e8ff;opacity:.38;transition:width .35s cubic-bezier(.2,.85,.2,1),opacity .35s}#kseiten [aria-current] i{width:1.5em;opacity:1;background:var(--a);box-shadow:0 0 10px color-mix(in srgb,var(--a) 60%,transparent)}
 #stage aside:has(.klang) article:not(.klang){flex-shrink:0}#stage article.klang{flex-shrink:1;min-height:7em}
-#stage[data-edit] article h3{cursor:grab}#stage[data-zieht] article{transition:none!important}#stage article.zieht{will-change:translate;z-index:20;cursor:grabbing;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgb(10 22 50 / .93)!important;box-shadow:0 22px 60px #01051299,0 0 0 1px var(--t)}#stage article.zieht h3{cursor:grabbing}
+#stage[data-edit] article h3{cursor:grab}#stage[data-zieht] article{transition:none!important}#stage article.zieht{will-change:translate;z-index:20;cursor:grabbing;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgb(10 22 50 / .93)!important;box-shadow:0 22px 60px #01051299,0 0 0 1px var(--t)}#stage article.zieht h3{cursor:grabbing}#stage article.landet{z-index:19}
+#kluecke{flex:none;border-radius:20px;border:1.5px dashed color-mix(in srgb,var(--a) 45%,transparent);background:color-mix(in srgb,var(--a) 7%,transparent);pointer-events:none}
 @media(min-width:901px){#stage[data-mode="1"]:not([data-antwort=lang]) #identity{bottom:11.6%}#stage[data-mode="1"][data-antwort=lang] #identity{z-index:9;bottom:12%}}
 #stage aside[data-dicht]{gap:1vh}#stage aside[data-dicht] article{padding:.78em 1.2em}#stage aside[data-dicht] article h3{margin-bottom:.4em}#stage aside[data-dicht] .metric{margin:.42em 0}#stage aside[data-dicht] .line{padding:.24em 0}#stage aside[data-dicht] #clock{font-size:clamp(28px,2.6vw,58px)}#stage aside[data-dicht] #seek{margin:.8em 0 .4em}
 #stage aside[data-voll]{justify-content:flex-start;overflow:hidden auto;scrollbar-width:none;pointer-events:auto;padding:10px 0;mask-image:linear-gradient(transparent,#000 14px calc(100% - 26px),transparent)}#stage aside[data-voll] article{flex:none}#stage aside[data-voll] :is(article,#nie){background-color:rgb(8 17 40 / var(--opacity,.86))!important}

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.12 – 26.12.2026
+
+- Kacheln verschieben ohne Ruckeln: Die Kachel hängt direkt am Zeiger, die anderen rücken schon beim Ziehen zur Seite, eine Lücke zeigt den Platz, beim Loslassen gleitet sie hinein. Hilfslinien gibt es nur noch in der freien Mitte und sie ziehen weich an
+- Friday schärfer und räumlicher: Haare, Brauen, Lippen und Kleidung bekommen Relief, das Licht wandert mit der Kopfdrehung. Schläfen, Augenhöhlen, Nasenflanken und Wangen liegen tiefer, das Kinn wirft einen Schatten auf den Hals
+- Mehr Raum: Strähnen hängen vor den Schultern, der Sternenhimmel verschiebt sich gegen die Blickrichtung, der Kopf dreht etwas weiter mit
+- „39,2 × 40,6“ und „2x2“ werden als „mal“ gesprochen, „mm“, „cm“, „m²“ und „m³“ ausgeschrieben
+
 ## 0.9.11 – 26.12.2026
 
 - Beim Reden bewegt sich das Kinn ohne den Hals: Der Unterkiefer gleitet vor dem Hals, statt die Haut darunter mitzuziehen. Unter dem Kinn liegt dabei ein weicher Schatten

@@ -164,3 +164,13 @@ def test_leise_sprache_wird_angehoben_laute_nicht():
     laut = leise * 60
     assert angehoben(laut) is laut
     assert np.abs(angehoben(np.zeros(100, dtype=np.float32))).max() == 0
+
+
+@pytest.mark.parametrize("roh, laut", [
+    ("Er ist 39,2 × 40,6 Zentimeter groß.", "Er ist neununddreißig Komma zwei mal vierzig Komma sechs Zentimeter groß."),
+    ("Das 2×2-KALLAX misst 77 x 77 cm.", "Das zwei mal zwei KALLAX misst siebenundsiebzig mal siebenundsiebzig Zentimeter."),
+    ("Druckraum 256 × 256 × 260 mm", "Druckraum zweihundertsechsundfünfzig mal zweihundertsechsundfünfzig mal zweihundertsechzig Millimeter"),
+    ("50cm x 70cm", "fünfzig Zentimeter mal siebzig Zentimeter"), ("Nimm sie 3x täglich.", "Nimm sie drei mal täglich."), ("Nur 1x am Tag", "Nur einmal am Tag"),
+    ("3*4 ist 12", "drei mal vier ist zwölf"), ("Der X2D und Xbox", "Der X2D und Xbox")])
+def test_mal_statt_x(roh, laut):
+    assert aussprache(gesprochen(roh)) == laut

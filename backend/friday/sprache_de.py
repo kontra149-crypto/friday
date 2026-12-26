@@ -97,6 +97,11 @@ def aussprache(text: str) -> str:
     """Schreibt Zahlen, Uhrzeiten und Einheiten aus, damit jede Stimme sie richtig liest."""
     t = text.replace("F.R.I.D.A.Y.", "Friday").replace("FRIDAY", "Friday")
     t = re.sub(r"https?://\S+", "", t)
+    # Maße und Rechnungen: „39,2 × 40,6 cm“ und „1920x1080“ heißen „mal“, nicht „x“. „0x1F“ und Namen wie „X2D“ bleiben
+    t = re.sub(r"(?<=\d)(\s*(?:mm|cm|dm|km|m|px|Zoll))?\s*(?:[×✕✖]|(?<!\b0)[xX]|\*)\s*(?=\d)", lambda m: f"{m[1] or ''} mal ", t)
+    t = re.sub(r"\b1\s?(?:[×✕✖]|x)(?![\w×])", "einmal", t)
+    t = re.sub(r"(?<=\d)\s?(?:[×✕✖]|x)(?![\w×])", " mal", t)
+    t = re.sub(r"\s*[×✕✖]\s*", " mal ", t)
     t = re.sub(r"[*_#`>|\[\]]+", " ", t)
 
     def uhr(m):
@@ -111,7 +116,7 @@ def aussprache(text: str) -> str:
     t = re.sub(r"\b(der |Der )?(\d{1,2})\. (?=(?:%s)\b)" % "|".join(m.capitalize() for m in MONATE),
                lambda m: (m[1] or "") + num2words(int(m[2]), lang="de", to="ordinal") + (" " if m[1] else "n "), t)
     for muster, wort in [(r"\s*°\s*C\b", " Grad"), (r"\s*%", " Prozent"), (r"\s*km/h\b", " Kilometer pro Stunde"),
-                         (r"\s*GB\b", " Gigabyte"), (r"\s*€", " Euro"), (r"\bz\. ?B\.", "zum Beispiel"),
+                         (r"\s*GB\b", " Gigabyte"), (r"(?<=\d)\s*mm\b", " Millimeter"), (r"(?<=\d)\s*cm\b", " Zentimeter"), (r"(?<=\d)\s*m²", " Quadratmeter"), (r"(?<=\d)\s*m³", " Kubikmeter"), (r"\s*€", " Euro"), (r"\bz\. ?B\.", "zum Beispiel"),
                          (r"\bca\.", "circa"), (r"\s&\s", " und ")]:
         t = re.sub(muster, wort, t)
     t = re.sub(r"(?<![\w,.])[-−–](?=\d)", "minus ", t)

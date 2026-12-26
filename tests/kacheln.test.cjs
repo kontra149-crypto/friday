@@ -80,3 +80,12 @@ test('Spalten gleichen sich aus: Eine zweite Seite gibt es erst, wenn beide Spal
  n=j(f([],[[1,200],[2,200],[3,200]],430,430,10,3));eq.ok(n.r.includes(3)&&n.rest===0,'die gerade abgelegte Kachel bleibt')
  for(let k=0;k<200;k++){const h=()=>90+Math.floor(Math.random()*160),a=Array.from({length:1+k%6},(_,i)=>[i,h()]),b=Array.from({length:k%5},(_,i)=>[20+i,h()]);n=f(a,b,600,600,12);eq.equal(n.l.length+n.r.length,a.length+b.length);eq.equal(new Set([...n.l,...n.r]).size,a.length+b.length)}
 })
+test('Lücke beim Ziehen: folgt der Kachel, springt nicht hin und her, bleibt in der Spalte',()=>{
+ const i=q.indexOf('function lueckePlatz'),f=vm.runInNewContext('const mitteY=r=>r.y+r.h/2;'+q.slice(i,q.indexOf('\n}',i)+2)+';lueckePlatz')
+ const h=[100,200,80,150],stelle=k=>{let y=0;return h.map((x,j)=>{if(j===k)y+=130;const o={y,h:x};y+=x+12;return o})} // Lücke von 118 Punkten an Platz k
+ let k=0,wechsel=0,alt=0;for(let y=0;y<700;y+=3){const n=f(stelle(k),{y,h:118},k);if(n!==k){wechsel++;eq.ok(n>k)}k=n;eq.equal(f(stelle(k),{y,h:118},k),k,'flattert bei '+y)}
+ eq.equal(k,4);eq.equal(wechsel,4);for(let y=700;y>=0;y-=3)k=f(stelle(k),{y,h:118},k);eq.equal(k,0);eq.equal(f([],{y:50,h:100},-1),0)
+})
+test('Ziehen: keine Hilfslinien in den Spalten, Anziehen ist weich, beim Loslassen gleitet alles',()=>{
+ const s=lies('app/index.html');eq.match(s,/drag\.spalte\?x:rastet\(x,xs\)/);eq.match(s,/drag\.ox\+=\(drag\.zx-drag\.ox\)\*k/);eq.match(s,/gleiteKacheln\(alt,false,320\)/);eq.match(q,/duration:dauer\|\|760/)
+})

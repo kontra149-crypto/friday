@@ -109,3 +109,9 @@ test('Kinn gleitet vor dem Hals: Unter der Kieferkante endet die Bewegung, und d
   eq.equal(w(229.5),1);eq.equal(w(229.5+45),0,'Hals steht')}
  eq.doesNotMatch(M.KOPF_V,/sehne\*jaw/)
 })
+test('Tiefe: Relief und Formlicht sind eingebaut, begrenzt und lassen Mund, Augen und Lider in Ruhe',()=>{
+ const T=require('../app/tiefe.js'),h=fs.readFileSync(path.join(__dirname,'../app/index.html'),'utf8');eq.ok(h.indexOf('src="tiefe.js"')>0&&h.indexOf('src="tiefe.js"')<h.indexOf('src="voice.js"'))
+ for(const x of ['${tiefe.FRAG}','${tiefe.FORM}'])eq.equal(h.split(x).length,2,x)
+ eq.match(T.FRAG,/clamp\(s\/\(m\+\.12\),-\.34,\.30\)/);eq.match(h,/plastisch\(base,uv0,\(1\.-\.8\*exp\(.*\(1\.-\.75\*openEye\)\*\(1\.-kB/);eq.match(h,/lichtW=vec2\(-\.42-5\.5\*yaw/)
+ const s=fs.readFileSync(path.join(__dirname,'../app/tiefe.js'),'utf8');eq.doesNotMatch(s,/Date|performance|random/,'ruhiges Bild ohne Flimmern')
+})
