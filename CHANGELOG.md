@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.21 – 26.12.2026
+
+- Friday wohnt jetzt in der Notch von EdgeGlass (ab Version 1.16.0): eigener Reiter mit ihrem lebenden Gesicht, Antwort, Eingabefeld, Mikrofon, Stopp, Gaming-Modus und großem Fenster. Hört sie zu oder spricht, erscheint sie auch in der zugeklappten Notch
+- Beide Programme verbinden sich nur lokal auf diesem PC, ohne Netzwerk. Sieht niemand zu, zeichnet Friday nicht
+- „Geh in die Notch“ blendet das große Fenster aus. Aus der Notch lässt sich Friday auch ohne großes Fenster starten
+- Die eigene Dynamic Island und ihr Reiter sind entfernt
+
 ## 0.9.20 – 26.12.2026
 
 - Friday öffnet jetzt 86 Webseiten auf Zuruf, darunter Twitch, Disney+, Prime Video, WOW, RTL+, Joyn, ARD, ZDF, Crunchyroll, TikTok, Instagram, Amazon und eBay. Leicht falsch verstandene Namen erkennt sie auch

@@ -345,14 +345,10 @@ def test_sicherung(frag, b, db):
     db.notiz_neu("geht weiter")
 
 
-def test_insel_nachbar_und_ansicht(db, monkeypatch):
+def test_notch_befehl(db, monkeypatch):
     w = Welt(db, [], monkeypatch)
-    assert asyncio.run(w.sag("Dynamic Island"))["ui"] == [{"aktion": "ansicht", "text": "insel"}]
-    w.sys.inseln = lambda: [(900, 300, 200, 90), (887, 0, 146, 30)]
-    w.sys.beschaeftigt = lambda: True
-    asyncio.run(w.a.nachricht({"type": "insel"}))
-    n = [x for x in w.gesendet if x["type"] == "insel"][-1]
-    assert n["rect"] == {"x": 887, "y": 0, "width": 146, "height": 30} and n["voll"] is True
+    for satz in ("Dynamic Island", "Geh in die Notch", "Notch"):
+        assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "ansicht", "text": "notch"}], satz
 
 
 def test_vollbild_nur_bei_echtem_vollbild():

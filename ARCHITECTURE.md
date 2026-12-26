@@ -79,8 +79,8 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 |---|---|
 | `app/laute.js` | Text → deutsche Laute, Ausrichtung am Ton, Bewegungskurven (40 Kanäle, 200 Stützstellen je Sekunde). Läuft im Hintergrund-Worker |
 | `app/mimik.js` | Mischt Sprache, Stimmung, Lidschlag, Atem und Blick zu einem Gesicht und zeichnet Lippen, Zähne, Zunge und Mundraum |
-| `insel.cjs` | Insel-Fenster: Lage am oberen Rand, Klickdurchlass, Ziehen, dazu der Mauszeiger für den Blick |
-| `app/insel.js` | Insel-Modus in der Oberfläche: Formen, Kurztext, Eingabe. Blendet beim Wechsel aus, lässt das Fenster versteckt umbauen und blendet ein. Gibt den Zeiger an den Blick weiter |
+| `notch.cjs` | Verbindung zu EdgeGlass über die Named Pipe `friday-notch`, eine JSON-Zeile je Nachricht. Prüft jeden Befehl. Dazu der Mauszeiger für den Blick |
+| `app/notch.js` | Schickt Zustand, Text und das gezeichnete Gesicht an die Notch, führt deren Befehle aus. Gibt den Zeiger an den Blick weiter. Gegenstück: `FridayLink.cs` in EdgeGlass |
 | `app/gaming.js` | Gaming-Modus: Schnellknopf, Effekte ruhen, höchstens 30 FPS, Mini-Modus. Öffnet keine Programme |
 | `app/takt.js` | Bildtakt passend zum Monitor, Qualitätsstufen, Messung |
 | `app/voice.js` | `sprachTon`: Wiedergabe und `lage()`, die gerade hörbare Stelle |
