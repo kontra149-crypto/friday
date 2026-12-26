@@ -17,7 +17,7 @@ _ETWAS = r"(?P<v>(?:etwas |ein bisschen |ein wenig |viel |deutlich |noch |mal |d
 
 
 # Reine Auskünfte ohne Persönliches: Die darf die KI auch abrufen, nachdem sie fremde Texte gelesen hat
-HARMLOS = frozenset({"wetter", "wetter_frage", "uhrzeit", "datum", "tage_bis", "timer_rest", "auslastung", "speicherplatz", "rechnen"})
+HARMLOS = frozenset({"wetter", "wetter_frage", "uhrzeit", "datum", "tage_bis", "timer_rest", "auslastung", "speicherplatz", "systemcheck", "rechnen"})
 _WETTER = re.compile(r"\b(?:wetter(?:bericht|vorhersage|lage|aussichten)?|regne[nt]|regen|schnei(?:t|en)|schnee|(?:regen)?schirm|wie (?:warm|kalt)|temperatur(?:en)?|wieviel grad|wie viel grad)\b", re.I)
 _TAGWORT = re.compile(r"\b(?:(?:am|für|den|das|dieses|kommenden|nächsten|kommendes|nächstes) )*(?:heute|übermorgen|morgen|wochenende|%s|\d{1,2}\. ?(?:%s))\b" % ("|".join(TAGE), "|".join(MONATE)), re.I)
 _FUELL = set("wie was wird ist sind werden das der die den dem es denn so mal eigentlich mir uns sag sage zeig zeige gib nenn nenne kannst du für am um im zum hier bei draußen aus sieht soll gibt haben wir kriegen bekommen "

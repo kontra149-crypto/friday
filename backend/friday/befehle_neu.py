@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import asyncio
 import re
+import time
 from datetime import datetime, timedelta
+
+import psutil
 
 from .befehle import ZENTRALE, Antwort, befehl
 from .befehle_dienste import DienstBefehle
@@ -17,6 +20,35 @@ from .wissen import Nichts
 
 _KAL = r"(?:in|im|bei|auf|zu) (?:de[nmr] |meine[nmr]? |das )?(?P<ziel>google|outlook)(?:[- ]?kalender)?"
 _TAGWORT = re.compile(r"\b(?:heute|morgen|übermorgen|%s|\d{1,2}\. ?(?:%s|\d{1,2}\.))" % ("|".join(TAGE), "|".join(MONATE)), re.I)
+
+
+def heiss_ab(bauteil: str) -> int:
+    return {"Prozessor": 90, "Grafikkarte": 85, "Arbeitsspeicher": 75}.get(bauteil, 65)
+
+
+def laufwerke() -> list[tuple[str, int, int]]:
+    """(Name, frei, gesamt) in Bytes, ohne CD und Kleinstlaufwerke."""
+    aus = []
+    for p in psutil.disk_partitions():
+        if "cdrom" in p.opts or not p.fstype:
+            continue
+        try:
+            u = psutil.disk_usage(p.mountpoint)
+        except OSError:
+            continue
+        if u.total > 5 * 2**30:
+            aus.append((p.mountpoint.rstrip("\\").rstrip(":") or "/", u.free, u.total))
+    return aus[:8]
+
+
+def speicherfresser(anzahl: int = 3) -> list[tuple[str, int]]:
+    """Programme mit dem meisten Arbeitsspeicher, gleiche Namen zusammengezählt."""
+    summe: dict[str, int] = {}
+    for p in psutil.process_iter(["name", "memory_info"]):
+        if (n := p.info["name"]) and (s := p.info["memory_info"]) and n not in ("MemCompression", "System", "Registry"):
+            n = re.sub(r"\.exe$", "", n, flags=re.I)
+            summe[n] = summe.get(n, 0) + s.rss
+    return sorted(summe.items(), key=lambda x: -x[1])[:anzahl]
 
 
 class NeueBefehle(DienstBefehle):
@@ -201,11 +233,49 @@ class NeueBefehle(DienstBefehle):
         if not treffer:
             fehlt = f"Die Temperatur {'des ' + art + 's' if art in ('Prozessor', 'Arbeitsspeicher') else 'der ' + art}" if art else "Die Temperaturen"
             return Antwort(f"{fehlt} gibt Windows ohne Administratorrechte nicht her. Mit dem kostenlosen LibreHardwareMonitor kann ich sie lesen. Einrichten geht unter Zahnrad, Konten und Geräte, Temperaturen.", "fehler", karte=ZENTRALE["system"])
-        heiss = [n for n, t in treffer if t >= {"Prozessor": 90, "Grafikkarte": 85, "Arbeitsspeicher": 75}.get(n, 65)]
+        heiss = [n for n, t in treffer if t >= heiss_ab(n)]
         text = aufzaehlung([f"{n} {round(t)} °C" for n, t in treffer]) + "."
         if not art and not any(n == "Prozessor" for n, _ in werte):
             text += " Für den Prozessor brauche ich den LibreHardwareMonitor."
         return Antwort(text + (f" {aufzaehlung(heiss)} {'ist' if len(heiss) == 1 else 'sind'} ziemlich heiß." if heiss else ""), karte=ZENTRALE["system"])
+
+    @befehl(r"(?:(?:mach(?:e)?|starte?|führ(?:e)?|prüf(?:e)?|zeig(?:e)?|gib|kannst du|könntest du|ich (?:möchte|will|brauche|hätte gern)) (?:mir |mal |bitte |jetzt )*)?(?:(?:ein(?:en?)?|den|die|das|mein(?:en?)?) )?(?:kurzen |kompletten |kleinen )?"
+            r"(?:system|pc|computer|rechner)[- ]?(?:s?check(?:[- ]?up)?|scheck(?:[- ]?up)?|prüfung|überprüfung|diagnose|analyse|test)(?: (?:bitte|mal|jetzt|machen|starten|durchführen|durch|von meinem (?:pc|computer|rechner)))*",
+            r"(?:check(?:e)?|prüf(?:e)?|überprüf(?:e)?|untersuch(?:e)?|teste?) (?:mal |bitte |jetzt )*(?:meine?n?|den|das|de[nr]) (?:pc|computer|rechner|system)(?: (?:durch|mal|bitte))*",
+            r"(?:ist|läuft) (?:mit )?(?:mein(?:em?)?|der|dem|das) (?:pc|computer|rechner|system) (?:alles )?(?:in ordnung|okay|ok|gesund|gut|rund|normal)", vorrang=True)
+    async def systemcheck(self, m):
+        """Nur lesen: Auslastung, Speicher, Laufwerke, Temperaturen, Laufzeit. Was nicht messbar ist, steht als nicht messbar da."""
+        cpu, warm, platten, viel = await asyncio.gather(asyncio.to_thread(psutil.cpu_percent, .8), asyncio.to_thread(self.system.temperaturen),
+                                                       asyncio.to_thread(laufwerke), asyncio.to_thread(speicherfresser))
+        ram, tage, gb = psutil.virtual_memory(), (time.time() - psutil.boot_time()) / 86400, lambda b: f"{b / 2**30:.1f}".replace(".", ",")
+        gut, achtung = [f"Prozessor {round(cpu)} %"], []
+        if self.k.gpu is not None:
+            gut.append(f"Grafikkarte {self.k.gpu} %")
+        gut.append(f"Arbeitsspeicher {round(ram.percent)} %")
+        if cpu >= 90:
+            achtung.append(f"Der Prozessor ist mit {round(cpu)} % stark ausgelastet.")
+        if ram.percent >= 88:
+            achtung.append(f"Der Arbeitsspeicher ist zu {round(ram.percent)} % voll." + (f" Am meisten braucht {viel[0][0]}." if viel else ""))
+        for n, frei, alles in platten:
+            if frei / alles < .1 and frei < 50 * 2**30:
+                achtung.append(f"Laufwerk {n} ist fast voll, nur noch {round(frei / 2**30)} GB frei.")
+        achtung += [f"{n} ist mit {round(t)} °C ziemlich heiß." for n, t in warm if t >= heiss_ab(n)]
+        if tage >= 14:
+            achtung.append(f"Der Computer läuft seit {int(tage)} Tagen. Ein Neustart kann nicht schaden.")
+        if warm:
+            n, t = max(warm, key=lambda x: x[1] - heiss_ab(x[0]))
+            gut.append(f"{n} {round(t)} °C")
+        kurz = " ".join(achtung[:3]) if achtung else "Dein Computer ist in Ordnung. " + aufzaehlung(gut) + "."
+        lauf = f"{int(tage)} Tage" if tage >= 2 else f"{round(tage * 24)} Stunden"
+        text = "\n".join(["### Auffällig", *(f"- {x}" for x in achtung or ["Nichts"]),
+                          "### Auslastung", f"- Prozessor: {round(cpu)} %", f"- Grafikkarte: {f'{self.k.gpu} %' if self.k.gpu is not None else 'nicht messbar'}",
+                          f"- Arbeitsspeicher: {round(ram.percent)} %, {gb(ram.available)} von {gb(ram.total)} GB frei",
+                          "### Laufwerke", *([f"- {n}: {round(f / 2**30)} von {round(a / 2**30)} GB frei" for n, f, a in platten] or ["- nicht messbar"]),
+                          "### Temperaturen", *([f"- {n}: {round(t)} °C" for n, t in warm] or ["- nicht messbar"]),
+                          *([] if any(n == "Prozessor" for n, _ in warm) else ["- Prozessor: dafür brauche ich den LibreHardwareMonitor (Zahnrad, Konten und Geräte)"]),
+                          *(["### Größte Speichernutzer", *(f"- {n}: {gb(b)} GB" for n, b in viel)] if viel else []),
+                          "### Laufzeit", f"- Seit dem letzten Start: {lauf}", "", "Nicht geprüft: Viren, Windows-Updates und der Zustand der Festplatten."])
+        return Antwort(kurz, karte=ZENTRALE["system"], ui=[{"aktion": "ergebnis", "titel": "Systemcheck", "text": text}])
 
     # --- Kontakte und Anrufe ------------------------------------------
     def _kontakt(self, name: str) -> dict | None:

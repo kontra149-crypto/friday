@@ -429,6 +429,45 @@ def test_temperaturen(frag, sys_):
     assert "°C" in frag("Wie warm ist es heute?", stadt="Köln").text        # bleibt das Wetter
 
 
+@pytest.fixture
+def gesund(monkeypatch, sys_):
+    from types import SimpleNamespace as N
+
+    from friday import befehle_neu as x
+    monkeypatch.setattr(x.psutil, "cpu_percent", lambda s=None: 12.0)
+    monkeypatch.setattr(x.psutil, "virtual_memory", lambda: N(percent=45.0, available=18 * 2**30, total=32 * 2**30))
+    monkeypatch.setattr(x.psutil, "boot_time", lambda: time.time() - 7200)
+    monkeypatch.setattr(x, "laufwerke", lambda: [("C", 400 * 2**30, 1000 * 2**30)])
+    monkeypatch.setattr(x, "speicherfresser", lambda: [("chrome", 4 * 2**30)])
+    sys_.temperaturen = lambda: [("Grafikkarte", 55.0)]
+    return monkeypatch, x, N
+
+
+@pytest.mark.parametrize("satz", ["Systemcheckup", "System Check-up", "Mach einen Systemcheck", "Mach mal bitte einen System-Check", "Systemcheck starten", "Führe einen Systemcheckup durch",
+                                  "Kannst du einen Systemcheck machen?", "PC-Check", "Prüfe meinen Computer", "Check mal mein System", "Ist mein PC in Ordnung?", "Starte die Systemdiagnose",
+                                  "Mache ein System Checkup", "Ist mit meinem PC alles in Ordnung?"])
+def test_systemcheck_saetze(frag, gesund, satz):
+    a = frag(satz)
+    assert a.text == "Dein Computer ist in Ordnung. Prozessor 12 %, Arbeitsspeicher 45 % und Grafikkarte 55 °C."
+    assert "400 von 1000 GB frei" in a.ui[0]["text"] and "Grafikkarte: nicht messbar" in a.ui[0]["text"] and "Nicht geprüft: Viren" in a.ui[0]["text"]
+
+
+def test_systemcheck_findet_probleme(frag, gesund, sys_):
+    mp, x, N = gesund
+    mp.setattr(x.psutil, "virtual_memory", lambda: N(percent=93.0, available=2**30, total=16 * 2**30))
+    mp.setattr(x, "laufwerke", lambda: [("C", 9 * 2**30, 500 * 2**30), ("D", 300 * 2**30, 4000 * 2**30)])
+    sys_.temperaturen = lambda: [("Prozessor", 95.0)]
+    t = frag("Systemcheck").text
+    assert "zu 93 % voll. Am meisten braucht chrome." in t and "Laufwerk C ist fast voll, nur noch 9 GB frei." in t and "Prozessor ist mit 95 °C ziemlich heiß." in t
+    assert "Laufwerk D" not in t and "in Ordnung" not in t
+
+
+def test_systemcheck_echt_und_fuer_die_ki(frag):
+    from friday.befehle_denken import HARMLOS
+    from friday.befehle_neu import laufwerke, speicherfresser
+    assert "systemcheck" in HARMLOS and speicherfresser() and isinstance(laufwerke(), list) and frag("Systemcheck").text
+
+
 # --- Kontakte und Anrufe ----------------------------------------------
 def test_anrufe(b, frag, sys_):
     assert "kenne ich nicht" in frag("Ruf Lisa an").text

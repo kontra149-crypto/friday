@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.9.16 – 26.12.2026
+
+- „Mach einen Systemcheck“: Friday prüft Prozessor, Grafikkarte, Arbeitsspeicher, Laufwerke, Temperaturen und Laufzeit, sagt das Wichtigste in einem Satz und zeigt alles unter „Details“. Versteht auch Systemcheckup, PC-Check, Systemdiagnose und „Prüfe meinen Computer“
+
 ## 0.9.15 – 26.12.2026
 
 - Dynamic Island bleibt nach dem Einschalten sichtbar: Ein bewegter Hintergrund oder der leere Schreibtisch gilt nicht mehr als Vollbild. Versteckt wird sie nur noch, wenn das vorderste Fenster wirklich einen ganzen Bildschirm füllt

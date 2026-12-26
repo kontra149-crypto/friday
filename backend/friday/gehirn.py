@@ -35,7 +35,7 @@ Erfinde keine Fakten, Termine, Nachrichten, Preise oder Quellen."""
 OHNE_HAENDE = "\nDu kannst in diesem Gespräch nichts am Computer ausführen und nichts im Internet nachschlagen."
 MIT_HAENDEN = """
 Wetter, Uhrzeit, Termine und Mails holst du immer mit „computer“, nie über die Websuche.
-Mit dem Werkzeug „computer“ gibst du einen deutschen Befehl weiter, zum Beispiel: Öffne Discord · Schließe Word ·
+Mit dem Werkzeug „computer“ gibst du einen deutschen Befehl weiter, zum Beispiel: Öffne Discord · Schließe Word · Systemcheck ·
 Lautstärke auf 30 · Timer auf 20 Minuten · Erinnere mich morgen um 15 Uhr an … · Notiz: … · Setze Milch auf die Einkaufsliste ·
 Wie wird das Wetter morgen? · Was steht heute an? · Habe ich neue Mails? · Lies die Mail von Lisa vor · Fasse meine Mails zusammen · Trage einen Termin morgen um 15 Uhr Zahnarzt ein · Verschiebe den Termin Zahnarzt auf Freitag ·
 Ruf Lisa an · Schicke aufs Handy: … · Gibt es Unwetterwarnungen? · Wie warm ist mein PC? · Recherchiere … · Starte den Arbeitsmodus.
