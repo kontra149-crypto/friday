@@ -56,7 +56,7 @@ function empfange(n){
  case 'zustand':zustand(n.name,n.text);break
  case 'antwort':lauf=n.lauf;antwort(n);break
  case 'teil':if(n.lauf>=lauf){lauf=n.lauf;zeige(n.text)}break
- case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();setTimeout(()=>{if(!F.spricht&&!ton.wartend&&!sprachTon.aktiv)gefuehle.hoerbar(n.lauf,gefuehle.uhr())},250);break // ohne Stimme passt das Gefühl zum Text
+ case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();setTimeout(()=>{if(!F.spricht&&!ton.wartend&&!sprachTon.aktiv){gefuehle.hoerbar(n.lauf,gefuehle.uhr());gefuehle.ende(gefuehle.uhr())}},250);break // ohne Stimme passt das Gefühl zum Text
  case 'stopp':if(n.leer&&!F.spricht){if(url&&!player.paused)player.pause();else if(fremdTitel?.spielt)sende({type:'medientaste',taste:'pause'})}tonStopp();gefuehle.stopp(gefuehle.uhr());schliesseFrage();ruhe(0);break
  case 'notaus':F.wachPause=true;break
  case 'verstanden':F.gehoert=[{text:n.text,treffer:n.treffer},...(F.gehoert||[])].slice(0,4);zeigeGehoert();break
@@ -377,7 +377,7 @@ function reihe(l,holt,text,lautstaerke){
   if(!t||ton.lauf!==l){ton.wartend--;return pruefeEnde()}
   await new Promise(weiter=>{ // der nächste Satz kommt erst dran, wenn dieser eingeplant ist
    let offen=true;const los=()=>{if(offen){offen=false;ton.wartend--;weiter()}}
-   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,text,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text);gefuehle.hoerbar(l,gefuehle.uhr())},beginn({dauer}){
+   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,text,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text);gefuehle.hoerbar(l,gefuehle.uhr(),Math.max(text.length,$("#answer").textContent.length))},beginn({dauer}){
     los();F.letzterTon={satz:text,quelle:t.quelle,dauer}
     if(F.spricht)return
     F.spricht=true;sende({type:'wiedergabe',an:true,lauf:l});clearTimeout(ruheTimer);clearScene();engage(true);feel('talk');leiserMusik(true)
@@ -405,7 +405,7 @@ function elevenSprich(n){
 }
 function pruefeEnde(){
  if(!ton.ende||ton.ende.lauf!==lauf||sprachTon.aktiv||ton.wartend)return
- const {stimmung,lauf:l}=ton.ende;ton.ende=null;gelesen();F.spricht=false;leiserMusik(false)
+ const {stimmung,lauf:l}=ton.ende;ton.ende=null;gelesen();F.spricht=false;leiserMusik(false);gefuehle.ende(gefuehle.uhr())
  sende({type:'wiedergabe',an:false,lauf:l})
  if(stimmung==='fehler'){engage(false);feel('warn');ruhe(3200)}
  else if(stimmung==='frage')ruhe(1200)

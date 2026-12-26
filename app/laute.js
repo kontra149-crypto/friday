@@ -262,6 +262,11 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
  const ph=[];let a=start;for(const p of pausen){if(p.von>a)ph.push([a,p.von]);a=p.bis}if(ende>a)ph.push([a,ende])
  if(!ernst)for(const [re,st] of [[GRUSS,1],[FROH,.62]]){for(const m of text.matchAll(re)){const z=zeitVon(m.index);if(!z)continue;const [v,b]=z
   add('grinsen',.95*st,v-.12,v+.28,b+.12,b+.75);add('waerme',.72*st,v-.16,v+.34,b+.5,b+1.5);add('loesen',.6*st,b+.05,b+.3,b+.42,b+.8);add('brauen',.22*st,v-.1,v+.16,v+.3,v+.75);add('nicken',-.018*st,v-.1,v+.2,v+.42,v+1);add('neigen',-.03*st*(r()<.5?-1:1),v-.1,v+.5,b+.5,b+1.4);break}}
+  // Ja nickt, Nein schüttelt leicht den Kopf. Einmal je Äußerung, klein und nie wie eingeübt
+ for(const [re,ja] of [[/(?<![a-zäöüß])(?:nein|nee|niemals|auf keinen fall|leider(?: nicht)?|gar nicht)(?![a-zäöüß])/i,0],[/(?<![a-zäöüß])(?:ja|klar|genau|stimmt|natürlich|gerne?|na gut|richtig|logisch)(?![a-zäöüß])/i,1]]){const x=re.exec(text),z=x&&zeitVon(x.index);if(!z||r()<.12)continue;const v=z[0],g=.8+.4*r(),e=.9+.25*r()
+  if(ja){add('nicken',-.008*g,v-.22*e,v-.1,v-.08,v+.04);add('nicken',.034*g,v-.08,v+.12*e,v+.15*e,v+.5*e);if(r()<.4)add('nicken',.018*g,v+.42*e,v+.6*e,v+.63*e,v+.95*e)}
+  else{const s=r()<.5?-1:1;add('drehen',s*.024*g,v-.1,v+.07*e,v+.08*e,v+.25*e);add('drehen',-s*.027*g,v+.1*e,v+.28*e,v+.29*e,v+.47*e);add('drehen',s*.015*g,v+.32*e,v+.5*e,v+.52*e,v+.85*e);add('brauen',.1,v-.1,v+.1,v+.4,v+.9)}
+  break}
  if(ernst){add('ernst',.36,start-.15,start+.3,ende,ende+.45);add('nicken',.008,start,start+.4,ende,ende+.5)}
  else add('waerme',.26,start-.2,start+.35,ende+.7,ende+2.1)
  // Jede Phrase hat eine kleine eigene Haltung

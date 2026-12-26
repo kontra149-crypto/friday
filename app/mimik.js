@@ -11,7 +11,7 @@ class Lid{
  constructor(zufall=Math.random){this.r=zufall;this.t=0;this.start=-9;this.d=[.083,.009,.159];this.anzahl=0;this.plane(1.5)}
  plane(min=1.9,mitte=3.9){const n=Math.sqrt(-2*Math.log(1-this.r()*.9999))*Math.cos(2*Math.PI*this.r());this.faellig=this.t+Math.min(8.5,Math.max(min,mitte*Math.exp(.42*n)))/(this.haeufig||1);this.warte=1.3}
  static form(t,[a,h,b]){if(t<=0||t>=a+h+b)return 0;if(t<a)return weich(t/a);if(t<a+h)return 1;const u=(t-a-h)/b;return (1-u)**3*(1+3*u)}
- los(){if(this.t-this.start<.75)return false;const f=.92+.2*this.r();this.d=[.083*f,.009+.012*this.r(),.159*f];this.start=this.t;this.anzahl++;this.plane();if(this.r()<.07)this.faellig=this.t+.78;return true} // ab und zu zweimal kurz hintereinander
+ los(){if(this.t-this.start<.75)return false;const f=.92+.2*this.r();const g=f*(1+(this.schwer||0));this.d=[.083*g,.009+.012*this.r()+.03*(this.schwer||0),.159*g];this.start=this.t;this.anzahl++;this.plane();if(this.r()<.07)this.faellig=this.t+.78;return true} // ab und zu zweimal kurz hintereinander
  /** pause: gerade still, spricht: Ton läuft, sprung: großer Blickwechsel */
  bild(dt,{pause=true,spricht=false,sprung=false,still=false}={}){
   this.t+=dt;if(still)return 0
@@ -67,11 +67,14 @@ function rechne(a){
 }
 // ---- Leben zwischen den Sätzen: der Kopf schwebt kaum merklich, ab und zu huscht eine kleine Regung übers Gesicht
 class Leben{
- constructor(zufall=Math.random){this.r=zufall;this.t=0;this.p=Array.from({length:9},()=>zufall()*6.283);this.g=1;this.art='';this.start=-9;this.d=1;this.seite=1;this.naechste=4+5*zufall();this.nick=2;this.nickT=-9}
+ constructor(zufall=Math.random){this.r=zufall;this.t=0;this.p=Array.from({length:9},()=>zufall()*6.283);this.g=1;this.art='';this.start=-9;this.d=1;this.seite=1;this.naechste=4+5*zufall();this.nick=2;this.nickT=-9;this.halt=[new Feder(1.7),new Feder(1.5)];this.haltZiel=[0,0];this.haltAb=6+8*zufall()}
  welle(i){const {t,p}=this;return .5*Math.sin(.31*t+p[i])+.3*Math.sin(.73*t+p[i+1])+.2*Math.sin(1.37*t+p[i+2])}
  bild(dt,{redet=false,hoert=0,ruhig=false,frei=true,mikro=1}={}){
   this.t+=dt;this.g+=((ruhig?0:redet?.55:1)-this.g)*(1-Math.exp(-dt*2));const t=this.t,g=this.g
   const o={drehen:.011*g*this.welle(0),nicken:.006*g*this.welle(3),neigen:.009*g*this.welle(6),brauen:0,laecheln:0,druck:0,schief:0};if(ruhig)return o
+  // Niemand sitzt starr: ab und zu nimmt sie eine etwas andere Haltung ein und bleibt eine Weile darin
+  if(t>=this.haltAb){this.haltAb=t+11+20*this.r();const s=this.haltZiel[0]>0?-1:1;this.haltZiel=[s*(.006+.012*this.r()),-s*(.004+.012*this.r())*(this.r()<.7?1:-1)]}
+  o.drehen+=mikro*this.halt[0].zu(this.haltZiel[0],dt);o.neigen+=mikro*this.halt[1].zu(this.haltZiel[1],dt)
   // Regungen nur in Ruhe
   if(!redet&&frei&&mikro>0&&hoert<.3&&t>=this.naechste){const a=this.r();this.art=a<.42?'laecheln':a<.68?'brauen':a<.86?'lippen':'neigen';this.d=this.art==='laecheln'?1.7+1.2*this.r():.75+.5*this.r();this.start=t;this.seite=this.r()<.5?-1:1;this.naechste=t+this.d+6+9*this.r()}
   if((redet||!frei)&&t-this.start<this.d-.3)this.d=t-this.start+.3 // beginnt sie zu sprechen oder kommt ein Gefühl, klingt die Regung aus
@@ -87,20 +90,20 @@ class Leben{
 // ---- Alles zusammen
 function gesicht(zufall=Math.random){
  const G={sprache:new Sprache(),lid:new Lid(zufall),atem:new Atem(zufall),leben:new Leben(zufall),blick:new Blick(),k:0,uniform:new Float32Array(32),spricht:0}
- const NICHTS={laecheln:0,wangen:0,brauen:0,innen:0,zorn:0,schief:0,weit:0,blickX:0,blickY:0,drehen:0,nicken:0,neigen:0,sinken:0,nacken:0,offen:0,pressen:0,winkel:0,aktion:'idle'};G.gefuehl=NICHTS;G.ausdruck=new Float32Array(16)
+ const NICHTS={laecheln:0,wangen:0,brauen:0,innen:0,zorn:0,schief:0,weit:0,blickX:0,blickY:0,drehen:0,nicken:0,neigen:0,sinken:0,nacken:0,seufzer:0,offen:0,pressen:0,winkel:0,aktion:'idle'};G.gefuehl=NICHTS;G.ausdruck=new Float32Array(16)
  const f=n=>new Feder(n),F={laecheln:f(7),brauen:f(9),ernst:f(6),hals:f(24),rippe:f(15.5),ruecken:f(10.7),malar:f(12),orbital:f(9),mental:f(16),dreh:f(13),nick:f(15),neig:f(11),wach:f(6)}
  /** stimmung: {laecheln,brauen,ernst,schlaf} aus dem Dashboard, Werte 0 bis 1 */
  /** ausdruck: Funktion (dt,{spricht,zu}) aus gefuehl.js, liefert die Gewichte des Gefühls. regler: {blinzeln,atem,mikro,kopf} */
  G.bild=(dt,lage,stimmung,{still=false,ruhig=still,ausdruck=null,regler=null}={})=>{
   dt=Math.min(.1,Math.max(0,dt));const w=G.sprache.bild(lage,dt),v=k=>w[IX[k]],s=stimmung
   const redet=!!lage?.kurven&&lage.t>-.1&&lage.t<lage.kurven.dauer+.05;G.spricht+=((redet?1:0)-G.spricht)*(1-Math.exp(-dt*7))
-  const zu=redet?Math.max(zu01(v('druck')),zu01(v('fv')),.9*zu01(v('rund')),zu01(v('spalt')/16)):0,V=G.gefuehl=(s.schlaf<.5||s.schlaf==null)&&ausdruck?.(dt,{spricht:redet,zu})||NICHTS,E=ausdruck?1:0 // E: Gefühle steuern das Gesicht, alles Übrige hält sich zurück
-  G.lid.haeufig=regler?.blinzeln||1
+  const eng=redet?Math.max(zu01(1.15*v('druck')),zu01(v('fv')),zu01(1.1*v('rund'))):0,zu=redet?Math.max(eng,zu01(v('spalt')/16)):0,V=G.gefuehl=(s.schlaf<.5||s.schlaf==null)&&ausdruck?.(dt,{spricht:redet,zu,eng})||NICHTS,E=ausdruck?1:0 // E: Gefühle steuern das Gesicht, alles Übrige hält sich zurück
+  G.lid.haeufig=regler?.blinzeln||1;G.lid.schwer=.55*Math.min(1,2*V.innen) // bei Mitgefühl sind die Lider schwerer
   const lb=G.leben.bild(dt,{redet,hoert:E?0:s.zuhoeren||0,ruhig:ruhig||s.schlaf>.5,frei:V.aktion==='idle',mikro:regler?.mikro??1}),grenze=(x,m)=>m*Math.tanh(x/m)
   const rund=zu01(v('rund')),kraftW=v('kraft'),grins=E?0:v('grinsen')+lb.schief
   const laecheln=F.laecheln.zu(s.laecheln*(1-.45*G.spricht),dt)*(1-.55*rund)+(E?.2:.62)*v('waerme')*(1-.5*rund)*(1-Math.min(1,2*V.innen))+(E?.55:1)*lb.laecheln-.1*v('loesen')
   const brauen=F.brauen.zu(s.brauen,dt)+v('brauen')+lb.brauen+.05*Math.max(0,v('hoehe'))+.05*v('vorbereiten'),ernst=F.ernst.zu(s.ernst,dt)+v('ernst')
-  const ein=G.atem.bild(dt,redet)*.8*(regler?.atem??1)+v('atem'),hals=F.hals.zu(ein,dt),rippe=F.rippe.zu(ein,dt),ruecken=F.ruecken.zu(ein,dt)
+  const ein=G.atem.bild(dt,redet)*.8*(regler?.atem??1)+v('atem')+(1-G.spricht)*V.seufzer,hals=F.hals.zu(ein,dt),rippe=F.rippe.zu(ein,dt),ruecken=F.ruecken.zu(ein,dt)
   const druck=zu01(v('druck')+lb.druck+.8*V.pressen),malar=F.malar.zu(.75*laecheln+.45*grins+.18*Math.max(0,v('breit')),dt),orbital=F.orbital.zu(malar,dt),wange=.38*laecheln+.5*malar+.74*v('wange')
   const unten=(.61*v('kiefer')+.39*v('kieferMasse'))*(1-.2*druck)
   G.pose={drehen:grenze(1.45*F.dreh.zu(v('drehen'),dt)+lb.drehen+1.5*V.drehen,.11),nicken:grenze(1.6*F.nick.zu(v('nicken'),dt)+lb.nicken+1.15*V.nicken,E?.1:.078),sinken:1.9*V.sinken,neigen:grenze(1.2*F.neig.zu(v('neigen'),dt)+lb.neigen+V.neigen,.075)}

@@ -118,3 +118,29 @@ test('Regler: Standard ist die Vorlage, Unsinn wird aufgefangen, Aus heißt ruhi
 test('Eine Uhr, eine Schleife: kein eigener Timer, keine zweite Zeichenschleife, keine Anfrage',()=>{
  const q=require('node:fs').readFileSync(__dirname+'/../app/gefuehl.js','utf8');assert.doesNotMatch(q,/requestAnimationFrame|setInterval|setTimeout|fetch\(|WebSocket/)
 })
+/** Antwort mit Ton: ab 1 s spricht sie n Sekunden lang, gefuehl kommt mit dem ersten Wort. */
+function rede(gefuehl,sek,nachher=4,laenge=60){
+ const S=steuerung(()=>STANDARD,()=>.5),aus=[];let t=100;S.bild(t,0);S.melde({gefuehl,staerke:.8,wann:'sprechen',lauf:1},t)
+ for(let i=0,an=false,zu=false;i<(1+sek+nachher)*60;i++){t+=1/60;const x=t-100;if(x>1&&!an){an=true;S.hoerbar(1,t,laenge)}if(x>1+sek&&!zu){zu=true;S.ende(t)}aus.push({x,...S.bild(t,1/60,{spricht:x>1&&x<1+sek,zu:0,stimmung:'talk'})})}
+ return {bei:x=>aus[Math.round(x*60)],aus}
+}
+test('Nachklang: Das Gefühl bleibt schwach stehen, solange sie spricht, und klingt danach ganz ab',()=>{
+ const f=rede('freude',9);assert.ok(f.bei(8).aktion==='idle'&&f.bei(8).laecheln>.08&&f.bei(8).wangen>.25);assert.ok(f.bei(8).wangen<f.bei(2).wangen);assert.ok(f.bei(13.8).laecheln<.02&&f.bei(13.8).wangen<.03,JSON.stringify(f.bei(13.8)))
+ const m=rede('mitgefuehl',9);assert.ok(m.bei(8).innen>.3&&m.bei(8).laecheln===0);assert.ok(m.bei(13.8).innen<.03)
+ const r=rede('ruhe',9);assert.equal(Math.max(...r.aus.map(x=>x.laecheln+x.innen+x.wangen)),0)
+})
+test('Witz: Während des Erzählens nur verschmitzt, das Schmunzeln kommt nach der Pointe',()=>{
+ const w=rede('humor',5);assert.ok(w.bei(4).laecheln<.2);const nach=Math.max(...w.aus.filter(p=>p.x>6).map(p=>p.laecheln));assert.ok(nach>.4,''+nach)
+})
+test('Wer länger ausholt, schaut kurz weg und dann wieder her, bei kurzen Antworten nicht',()=>{
+ const b=l=>rede('ruhe',5,1,l).aus;assert.ok(Math.max(...b(300).map(p=>Math.abs(p.blickX)))>2);assert.ok(b(300).filter(p=>p.x>2.6).every(p=>Math.abs(p.blickX)<.01));assert.equal(Math.max(...b(60).map(p=>Math.abs(p.blickX))),0)
+})
+test('Mitgefühl: tiefer Atemzug, schwerere Lider. Ja nickt, Nein schüttelt den Kopf',()=>{
+ let s=[0,0],schwer=0;spiele({signal:'mitgefuehl',sieh:G=>{s=[Math.min(s[0],G.gefuehl.seufzer),Math.max(s[1],G.gefuehl.seufzer)];schwer=Math.max(schwer,G.lid.schwer)}});assert.ok(s[1]>.4&&s[0]<-.05&&schwer>.4,s+' '+schwer)
+ const wechsel=(text,k)=>{const q=L.rechne({text,salz:3}),z=new Float32Array(L.N),w=[];for(let t=-.2;t<q.dauer;t+=.01){L.lies(q,t,z);w.push(z[IX2[k]])}return w},IX2=L.IX
+ const hub=w=>Math.max(...w)-Math.min(...w);assert.ok(hub(wechsel('Nein, das geht heute nicht.','drehen'))>hub(wechsel('Also, das geht heute gut.','drehen'))+.01);assert.ok(Math.max(...wechsel('Ja, das geht heute gut.','nicken'))>.02)
+})
+test('Haltung: Sie sitzt nicht starr, die Bewegung ist langsam und klein',()=>{
+ let z=7;const zufall=()=>(z=z*16807%2147483647)/2147483647;let alt=null,schnell=0,min=9,max=-9;spiele({dauer:120,z:zufall,sieh:G=>{const n=G.pose.neigen;if(alt!==null)schnell=Math.max(schnell,Math.abs(n-alt)*60);alt=n;min=Math.min(min,n);max=Math.max(max,n)}})
+ assert.ok(max-min>.012&&max-min<.09,''+(max-min));assert.ok(schnell<.06,''+schnell)
+})

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 0.9.2 – 26.12.2026
+
+- Menschlichere Mimik: Ein Gefühl verschwindet nicht mehr nach drei Sekunden. Solange Friday darüber spricht, bleibt ein Rest im Gesicht und klingt danach aus
+- Sie lächelt jetzt auch beim Reden sichtbar. Bei M, B, P und runden Lauten gehören die Lippen weiter der Sprache
+- Witze: Beim Erzählen schaut sie verschmitzt, das Schmunzeln kommt nach der Pointe
+- Kleine Gesten zum Gesagten: Nicken bei „ja“ und „klar“, leichtes Kopfschütteln bei „nein“ und „leider“
+- Holt sie länger aus, schaut sie kurz zur Seite und dann wieder zu dir
+- Bei Mitgefühl atmet sie einmal tief aus und blinzelt langsamer
+- Sie sitzt nicht mehr starr: Ab und zu nimmt sie eine etwas andere Haltung ein, beim Zuhören neigt sie den Kopf mal nach links, mal nach rechts
+
 ## 0.9.1 – 26.12.2026
 
 - Behoben: Friday sagte vor der Antwort „0.8“. Das war die unsichtbare Notiz für ihr Gesicht. Sie wird jetzt auch erkannt, wenn die KI sie ungenau schreibt

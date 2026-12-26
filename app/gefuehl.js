@@ -82,6 +82,7 @@ const SIGNAL=Object.fromEntries(LISTE.map(([k,s])=>[k,s])),KENNUNG=Object.fromEn
 const REGLER=[['staerke','Gesamtintensität',0,1.5],['laecheln','Lächeln',0,1.5],['brauen','Augenbrauen',0,1.5],['augen','Augenbewegungen',0,1.5],['blinzeln','Blinzelhäufigkeit',.4,2],['kopf','Kopfbewegungen',0,1.5],['nicken','Nicken',0,1.5],['atem','Atmung',0,1.5],
  ['mikro','Kleine Regungen in Ruhe',0,2],['tempo','Übergangsgeschwindigkeit',.6,1.6],['natur','Natürliche Abweichung',0,2],['ruhe','Ruhezeit zwischen Gefühlen',.5,2.5]]
 const STANDARD=Object.freeze({an:true,auto:true,...Object.fromEntries(REGLER.map(([k])=>[k,1])),einzeln:Object.freeze(Object.fromEntries(LISTE.map(([k])=>[k,1])))})
+const weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 const grenze=(w,a,b,sonst)=>typeof w==='number'&&Number.isFinite(w)?Math.min(b,Math.max(a,w)):sonst
 /** Gespeicherte Werte prüfen: Was fehlt oder kaputt ist, bekommt den Wert der Vorlage. */
 function pruefe(roh){
@@ -90,42 +91,67 @@ function pruefe(roh){
  for(const [k] of LISTE)aus.einzeln[k]=grenze(r.einzeln?.[k],0,1.5,1)
  return aus
 }
+// ---- Nachklang: Ein Mensch schaltet sein Gefühl nicht nach drei Sekunden ab. Solange sie darüber spricht, bleibt ein Rest im Gesicht
+const REST={begruessung:{laecheln:.46,wangen:.52,brauen:.1},freude:{laecheln:.52,wangen:.62,brauen:.14},dank:{laecheln:.4,wangen:.46},humor:{laecheln:.26,wangen:.36,brauen:.1},
+ mitgefuehl:{innen:.46,winkel:.26,blickY:.35,neigen:-.013,nicken:.01},skepsis:{schief:.34,zorn:.12},konzentration:{zorn:.3},unsicherheit:{schief:.2,brauen:.14,neigen:.014},ueberraschung:{brauen:.24,weit:.16},erklaeren:{brauen:.08},rueckfrage:{brauen:.16,weit:.08}}
+const TEILE=['laecheln','wangen','brauen','innen','zorn','schief','weit','blickY','nicken','neigen','winkel']
 const LEISE=new Set(['listen','think','idle']) // solche Regungen weichen einem echten Gefühl sofort
 /** Eine Steuerung für das ganze Gesicht. holen liefert die aktuellen Einstellungen. Alle Zeiten in Sekunden derselben Uhr. */
 function steuerung(holen=()=>STANDARD,zufall=Math.random){
  const S=()=>holen()||STANDARD,m=dialogueMotion(zufall,type=>{const s=S();return {natur:s.natur,tempo:s.tempo,ruhe:s.ruhe,einzeln:s.einzeln[KENNUNG[type]]??1}})
- let wartet=null,zustand='',seit=0,naechste=0,lippe=0,vorschauBis=-1,letztes='idle'
+ let wartet=null,zustand='',seit=0,naechste=0,lippe=0,schmal=0,vorschauBis=-1,letztes='idle'
+ let nach=null,nachBis=0,pointe=null,rede=0,seite=1,seiteZiel=1,abAb=-9,abDauer=.6,abX=1,abY=0,seufzAb=-9;const klang=Object.fromEntries(TEILE.map(k=>[k,0]))
+ const klinge=(k,kraft,t)=>{nach=REST[k]?{k,kraft}:null;nachBis=t+7} // ohne Sprache höchstens so lange, beim Sprechen bis kurz nach dem letzten Wort
  const streu=(a,b)=>a+(b-a)*zufall()
  /** n: {gefuehl,staerke 0–1,sicher 0–1,ernst,wechsel,wann:'jetzt'|'sprechen',lauf} */
  function melde(n,t){
   const s=S(),type=SIGNAL[n?.gefuehl];if(!type||!s.an||!s.auto||t<vorschauBis)return false
+  if(type==='idle')nach=null
   if(n.wann==='sprechen'){wartet={...n,wann:'jetzt',bis:t+30};return true}
   const sicher=grenze(n.sicher,0,1,1);if(sicher<.62)return false // unsicher heißt neutral
   const vorher=letztes
   m.signal(type,t,{serious:!!n.ernst,confidence:sicher,wechsel:!!n.wechsel,vorrang:LEISE.has(vorher)&&!LEISE.has(type),staerke:.6+.6*grenze(n.staerke,0,1,.65)})
-  if(m.aktion===type&&type!=='idle'&&m.seit===t){letztes=type;return true}
+  if(m.aktion===type&&type!=='idle'&&m.seit===t){
+   letztes=type;if(!LEISE.has(type))klinge(n.gefuehl,.55+.45*grenze(n.staerke,0,1,.65),t)
+   if(type==='sad')seufzAb=t+streu(.5,1)
+   if(type==='listen'||type==='ask')seiteZiel=zufall()<.5?-1:1;return true}
   return false
  }
  /** Der erste Ton ist zu hören: Jetzt passt das Gefühl der Antwort. */
- function hoerbar(lauf,t){const w=wartet;if(!w||w.lauf!=null&&lauf!=null&&w.lauf!==lauf)return false;wartet=null;return t<w.bis&&melde(w,t)}
- function stopp(t){wartet=null;vorschauBis=-1;m.signal('stop',t)}
- function vorschau(kennung,t){if(!SIGNAL[kennung])return;wartet=null;vorschauBis=t+4.2;m.signal(SIGNAL[kennung],t,{preview:true});letztes=SIGNAL[kennung]}
- /** Je Bild einmal. lage: {spricht, zu: wie sehr Lippenschluss, Rundung und Öffnung den Mund brauchen 0–1, stimmung: listen|think|…} */
- function bild(t,dt,{spricht=false,zu=0,stimmung='idle'}={}){
+ function hoerbar(lauf,t,laenge=0){
+  if(rede!==lauf){rede=lauf;if(laenge>130&&m.aktion!=='sad'&&S().an){abAb=t+.05;abDauer=streu(.45,.85);abX=zufall()<.5?-1:1;abY=streu(-1,.5)}} // wer ausholt, schaut erst kurz weg und dann wieder her
+  const w=wartet;if(!w||w.lauf!=null&&lauf!=null&&w.lauf!==lauf)return false;wartet=null;if(t>=w.bis)return false
+  if(w.gefuehl==='humor'&&laenge){pointe=w;klinge('humor',.5,t);return true} // erst die Pointe, dann das Schmunzeln
+  return melde(w,t)
+ }
+ /** Das letzte Wort ist gesprochen. */
+ function ende(t){const p=pointe;pointe=null;if(nach)nachBis=Math.min(nachBis,t+1.1);return !!p&&t>=m.ernst&&melde({...p,wechsel:true},t)}
+ function stopp(t){wartet=pointe=nach=null;abAb=seufzAb=-9;vorschauBis=-1;m.signal('stop',t)}
+ function vorschau(kennung,t){if(!SIGNAL[kennung])return;wartet=pointe=nach=null;vorschauBis=t+4.2;if(kennung==='mitgefuehl')seufzAb=t+.7;m.signal(SIGNAL[kennung],t,{preview:true});letztes=SIGNAL[kennung]}
+ /** Je Bild einmal. lage: {spricht, zu: wie sehr Lippenschluss, Rundung und Öffnung den Mund brauchen 0–1, eng: dasselbe ohne Öffnung, stimmung: listen|think|…} */
+ function bild(t,dt,{spricht=false,zu=0,eng=zu,stimmung='idle'}={}){
   const s=S()
   if(stimmung!==zustand){zustand=stimmung;seit=t;naechste=t+(stimmung==='think'?.5:.12)}
   // Zuhören und Nachdenken gehören zum Zustand. Beides unregelmäßig, nie über ein anderes Gefühl hinweg
   if((zustand==='listen'||zustand==='think')&&t>=naechste&&s.an&&s.auto&&t>=vorschauBis){
-   if(m.aktion==='idle'&&t>=m.ernst-7){m.signal(zustand,t,{staerke:1});if(m.seit===t)letztes=zustand}
+   if(m.aktion==='idle'&&t>=m.ernst-7){m.signal(zustand,t,{staerke:1});if(m.seit===t){letztes=zustand;if(zustand==='listen')seiteZiel=zufall()<.5?-1:1}}
    naechste=t+(zustand==='listen'?streu(5.5,12):streu(4.6,8.5))}
+  if(spricht&&nach)nachBis=t+1.4
+  if(nach&&(t>nachBis||!s.an))nach=null
   // Der Mund gehört der Sprache: sofort abgeben, langsam zurücknehmen
   lippe+=(zu-lippe)*(1-Math.exp(-dt/(zu>lippe?.018:.13)))
+  schmal+=(eng-schmal)*(1-Math.exp(-dt/(eng>schmal?.016:.1)))
   const p=m.sample(t,{speaking:spricht,lip:lippe,nurGesten:true}),an=s.an||t<vorschauBis?s.staerke:0,L=an*s.laecheln,B=an*s.brauen,A=an*s.augen,K=an*s.kopf
-   return {laecheln:L*p.smile,wangen:L*p.cheeks,brauen:B*p.brow,innen:B*p.soft,zorn:B*p.furrow,schief:B*p.skew,weit:A*p.wide,
-   blickX:A*p.gaze,blickY:A*p.down,drehen:K*(.012*p.tilt+.0058*p.turn),nicken:K*(.055*p.nod*s.nicken+.031*p.emphasis+.031*p.soft),neigen:K*.041*p.tilt,sinken:K*4.5*p.nod*s.nicken,nacken:K*p.neck,
-   offen:an*p.part,pressen:an*p.press*(1-lippe),winkel:an*p.soft*(1-Math.min(1,lippe*2)),aktion:m.aktion}
+  const q=nach?REST[nach.k]:null,e=nach?nach.kraft*(s.einzeln[nach.k]??1):0;for(const k of TEILE)klang[k]+=((q?.[k]||0)*e-klang[k])*(1-Math.exp(-dt/(q?.[k]?.45:.8)))
+  seite+=(seiteZiel-seite)*(1-Math.exp(-dt/.4));if(m.aktion!=='listen'&&m.aktion!=='ask'&&Math.abs(p.tilt)<.05)seiteZiel=1
+  // Das stärkere von beiden zählt, sie addieren sich nie
+  const mehr=(a,k,f)=>{const b=klang[k]*f;return Math.abs(b)>Math.abs(a)?b:a},mund=1-Math.min(1,1.08*schmal) /* beim offenen Mund bleiben die Winkel oben, bei M, B, P und runden Lauten nicht */,weg=weich((t-abAb)/.13)*(1-weich((t-abAb-abDauer)/.2)),u=t-seufzAb
+  const seufzer=u<0||u>3.6?0:.62*weich(u/.75)*(1-weich((u-.8)/1.1))-.2*weich((u-1)/1)*(1-weich((u-2.3)/1.3)),neigung=p.tilt*seite
+   return {laecheln:mehr(L*p.smile,'laecheln',L*mund),wangen:mehr(L*p.cheeks,'wangen',L),brauen:mehr(B*p.brow,'brauen',B),innen:mehr(B*p.soft,'innen',B),zorn:mehr(B*p.furrow,'zorn',B),schief:mehr(B*p.skew,'schief',B),weit:mehr(A*p.wide,'weit',A),
+   blickX:A*(p.gaze+3.2*abX*weg),blickY:mehr(A*p.down,'blickY',A)+A*abY*weg,drehen:K*(.012*neigung+.0058*p.turn+.012*abX*weg),nicken:mehr(K*(.055*p.nod*s.nicken+.031*p.emphasis+.031*p.soft),'nicken',K),neigen:mehr(K*.041*neigung,'neigen',K),sinken:K*4.5*p.nod*s.nicken,nacken:K*p.neck*seite,seufzer:an*s.atem*seufzer,
+   offen:an*p.part,pressen:an*p.press*(1-lippe),winkel:mehr(an*p.soft*(1-Math.min(1,lippe*2)),'winkel',an*mund),aktion:m.aktion}
  }
- return {melde,hoerbar,stopp,vorschau,bild,get aktion(){return m.aktion},get wartet(){return !!wartet},neu(){wartet=null;m.clear()}}
+ return {melde,hoerbar,ende,stopp,vorschau,bild,get aktion(){return m.aktion},get wartet(){return !!wartet},neu(){wartet=pointe=nach=null;m.clear()}}
 }
 return {dialogueMotion,steuerung,pruefe,STANDARD,LISTE,REGLER}
 })()

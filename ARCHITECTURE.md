@@ -151,3 +151,4 @@ Das Fenster verschiebt `main.cjs` selbst (`ziehen`), weil durchsichtige, rahmenl
 - Nachricht ans Dashboard: `{type:"gefuehl", gefuehl, staerke, sicher, ernst, wechsel, wann:"jetzt"|"sprechen", lauf}`. „sprechen“ wartet auf den ersten hörbaren Ton genau dieser Antwort.
 - `app/gefuehl.js` enthält die Kurven der Vorlage V6 (`dialogueMotion`, Zahlen unverändert) und die Steuerung. `mimik.gesicht()` bleibt die einzige Stelle, die mischt: Lippen vor Gefühl, danach Lidschlag, Blick, Kopf, Atem. Der Shader bekommt die Gewichte in `a0` bis `a2`.
 - Regler liegen in `cfg.mimik`, 1 ist immer die Vorlage. `gefuehl.pruefe()` fängt fehlende und kaputte Werte ab.
+- Seit 0.9.2: `REST` in `gefuehl.js` hält ein Gefühl schwach, solange gesprochen wird. `hoerbar()` beginnt es, `ende()` lässt es ausklingen und zeigt bei Witzen erst dann das Schmunzeln. Nicken und Kopfschütteln zu „ja“ und „nein“ entstehen in `laute.js` an der Stelle des Wortes.
