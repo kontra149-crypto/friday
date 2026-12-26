@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.4 – 26.12.2026
+
+- Behoben: Kacheln lagen weiter übereinander, zum Beispiel „Vorhersage“ über „Musik“. Links und rechts gibt es keine festen Plätze mehr, nur noch Reihenfolge und Seite. Alte feste Plätze werden beim Start einmal einsortiert
+- Wird eine Kachel später höher, weil Inhalt nachlädt, rücken die anderen nach oder auf die nächste Seite
+- Eine Kachel bleibt auf der Seite, auf die du sie gezogen hast, auch nach einem Neustart
+- Beim Ziehen auf die Seitenpunkte zählt der Punkt, der der Maus am nächsten ist
+
 ## 0.9.3 – 26.12.2026
 
 - Behoben: Bei „Schau traurig“ konnte sie „0.7“ sagen. Die unsichtbare Notiz für ihr Gesicht enthält jetzt keine Zahl mehr, und auch ungewöhnlich geschriebene Notizen bleiben stumm

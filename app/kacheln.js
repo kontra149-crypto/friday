@@ -132,18 +132,32 @@ function ordne(){
  all('#stage article').forEach(a=>{const h=!liste.has(kachelNr(a));if(a.hidden!==h)a.hidden=h})
 }
 // ---- Seiten: Es stehen nie mehr Kacheln da, als in Ruhe passen. Der Rest liegt auf weiteren Seiten.
-/** Verteilt Höhen der Reihe nach auf Seiten, jede höchstens platz hoch */
-function kachelSeiten(hoehen,platz,abstand){const s=[];let summe=0;for(const [i,h] of hoehen){if(!s.length||summe+abstand+h>platz){s.push([]);summe=-abstand}s.at(-1).push(i);summe+=abstand+h}return s}
+/** Verteilt Höhen der Reihe nach auf Seiten, jede höchstens platz hoch. ab(i): früheste Seite für diese Kachel */
+function kachelSeiten(hoehen,platz,abstand,ab=()=>0){const s=[];let summe=0;for(const [i,h] of hoehen){while(s.length<=ab(i)){s.push([]);summe=-abstand}if(s.at(-1).length&&summe+abstand+h>platz){s.push([]);summe=-abstand}s.at(-1).push(i);summe+=abstand+h}return s}
 /** Wohin mit einer neuen Kachel? Auf die früheste Seite, auf der sie in einer Spalte noch passt. Passen beide, dorthin, wo mehr frei ist. nach: hinter dieser Kachel */
 function freieStelle(spalten,h,abstand){
  const wahl=[];for(const {c,platz,hoehen} of spalten){
-  const map=new Map(hoehen),s=kachelSeiten(hoehen,platz,abstand);let letzte=null
+  const map=new Map(hoehen),s=kachelSeiten(hoehen,platz,abstand,typeof abSeite==='function'?abSeite:undefined);let letzte=null
   s.forEach((l,j)=>{const frei=platz-l.reduce((x,i)=>x+map.get(i)+abstand,-abstand);letzte=l.at(-1);if(frei>=h+abstand)wahl.push({c,nach:letzte,seite:j,frei})})
   wahl.push({c,nach:letzte,seite:s.length,frei:platz})}
  return wahl.sort((a,b)=>a.seite-b.seite||b.frei-a.frei)[0]
 }
 let kSeite=0,kSeiten=[],kZiel=null,kStand='';const kHoehe=new Map()
-const kFrei=a=>a.style.position==='fixed'
+const kFrei=a=>a.style.position==='fixed',abSeite=i=>cfg.kseite?.[i]||0
+/** Wo eine Kachel wirklich steht, auch während sie gerade gleitet */
+const ortVon=a=>{let x=0,y=0,e=a;while(e){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {i:kachelNr(a),x,y,w:a.offsetWidth,h:a.offsetHeight}}
+/** Gehört dieses Rechteck in eine Spalte? 'l', 'r' oder null für die freie Mitte */
+function spalteVon(r){for(const [s,c] of [['#left','l'],['#right','r']]){const q=ortVon($(s));if(Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x)>=.3*Math.min(r.w,q.w))return c}return null}
+/** In den Spalten gibt es keine festen Plätze, nur Reihenfolge und Seite. Alte feste Plätze werden dorthin einsortiert, wo die Kachel stand. */
+function spaltenOrdnen(){
+ if(innerWidth<=900||mini||drag)return false
+ const um=[];for(const i of kachelListe()){const p=cfg.layout['0-'+i];if(!p)continue;const r={i,x:Math.min(innerWidth-p.w,p.x*innerWidth),y:p.y*innerHeight,w:p.w,h:p.h},c=spalteVon(r);if(c)um.push({...r,c,s:p.s||0})}
+ if(!um.length)return false
+ const ys=new Map();for(const a of all('#stage article')){const i=kachelNr(a);if(kachelListe().includes(i)&&!um.some(u=>u.i===i)){const o=a.hidden?null:ortVon(a);ys.set(i,o?o.y+o.h/2:1e5)}}
+ for(const u of um){ys.set(u.i,u.y+u.h/2);cfg.kacheln.l=cfg.kacheln.l.filter(x=>x!==u.i);cfg.kacheln.r=cfg.kacheln.r.filter(x=>x!==u.i)}
+ for(const u of um.sort((a,b)=>a.s-b.s||a.y-b.y)){const l=cfg.kacheln[u.c],k=u.s?-1:l.findIndex(i=>ys.get(i)>ys.get(u.i));l.splice(k<0?l.length:k,0,u.i);if(u.s)(cfg.kseite??={})[u.i]=u.s;delete cfg.layout['0-'+u.i];einreihen(u.i)}
+ save();ordne();return true
+}
 $('#stage').insertAdjacentHTML('beforeend','<div id=kseiten hidden data-fest role=group aria-label="Seiten der Kacheln"><button type=button title="Vorige Kacheln" aria-label="Vorige Kacheln" data-s=-1>'+I('chevron-left')+'</button><span></span><button type=button title="Weitere Kacheln" aria-label="Weitere Kacheln" data-s=1>'+I('chevron-right')+'</button></div>')
 $('#kseiten').onclick=e=>{const b=e.target.closest('button');if(b)blaettere(b.dataset.s?kSeite+ +b.dataset.s:+b.dataset.p)}
 /** Zeigt genau die Kacheln der aktuellen Seite */
@@ -155,10 +169,10 @@ function seiteZeigen(){
 /** Liegen zwei Rechtecke sichtbar übereinander? */
 const ueberlappt=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>12&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>12
 /** Feste Plätze aufgeben: Die Kacheln kehren in die Spalten und Seiten zurück. Die alten Plätze bleiben gemerkt. */
-function kachelLoesen(){const alt={};for(const k of Object.keys(cfg.layout))if(k.startsWith('0-')){alt[k]=cfg.layout[k];delete cfg.layout[k]}if(cfg.khoehe){delete cfg.khoehe;kStand=''}if(!Object.keys(alt).length)return false;cfg.layoutAlt=alt;kStand='';save();return true}
+function kachelLoesen(){const alt={};for(const k of Object.keys(cfg.layout))if(k.startsWith('0-')){alt[k]=cfg.layout[k];delete cfg.layout[k]}if(cfg.khoehe||cfg.kseite){delete cfg.khoehe;delete cfg.kseite;kStand=''}if(!Object.keys(alt).length)return false;cfg.layoutAlt=alt;kStand='';save();return true}
 /** Ein fester Platz gilt nur, solange die Kachel dort nichts verdeckt. Sonst reiht sie sich ein, ihr Platz bleibt gespeichert. */
 const kLos=new Set(),einreihen=i=>{for(const x of ['position','left','top','width','height','min-height','max-height','max-width'])kachelEl(i).style.removeProperty(x)}
-const stoerer=()=>{const l=sichtbare().map(a=>{const q=a.getBoundingClientRect();return {i:kachelNr(a),x:q.x,y:q.y,w:q.width,h:q.height}});return l.find(a=>kFrei(kachelEl(a.i))&&l.some(b=>b!==a&&ueberlappt(a,b)))?.i}
+const stoerer=()=>{const l=sichtbare().map(ortVon);return l.find(a=>kFrei(kachelEl(a.i))&&l.some(b=>b!==a&&ueberlappt(a,b)))?.i}
 function kachelAufraeumen(zurueck){
  const alt=merke();if(zurueck){const da=cfg.layoutAlt||{};for(const k of Object.keys(da))cfg.layout[k]={...da[k],s:da[k].s||0};delete cfg.layoutAlt;kStand='';save()}else if(!kachelLoesen())notify('Alles steht schon an seinem Platz.')
  layout();gleiteKacheln(alt);kachelFenster()
@@ -168,9 +182,10 @@ const hoeheVon=a=>Math.max(Math.min(a.offsetHeight,innerHeight*.4),Math.min(a.sc
 function passe(){
  if(cfg.mode!==0||st.dataset.zieht)return
  const spalten=[[$('#left'),cfg.kacheln.l],[$('#right'),cfg.kacheln.r]],frei=()=>{for(const [s] of spalten){s.removeAttribute('data-dicht');s.removeAttribute('data-voll')}for(const a of all('.klang'))a.classList.remove('klang')}
+ spaltenOrdnen()
  if(innerWidth<=900||mini){frei();kSeiten=[];kStand='';return seiteZeigen()}
- const abstand=innerHeight*.0145,platz=s=>s.clientHeight+8,summe=l=>l.reduce((x,h)=>x+h+abstand,-abstand),stand=JSON.stringify([cfg.kacheln,innerWidth,innerHeight,kachelListe().map(i=>cfg.layout['0-'+i]||0),cfg.khoehe||0,!!edit])
- if(stand===kStand&&kZiel===null){kLos.forEach(einreihen);seiteZeigen();if(spalten.every(([s,l])=>s.dataset.voll||s.querySelector('.klang')||summe(l.map(kachelEl).filter(a=>!a.hidden&&!kFrei(a)).map(hoeheVon))<=platz(s)))return} // nichts drängt: Kacheln wechseln nicht von selbst die Seite
+ const abstand=innerHeight*.0145,platz=s=>s.clientHeight+8,summe=l=>l.reduce((x,h)=>x+h+abstand,-abstand),stand=JSON.stringify([cfg.kacheln,innerWidth,innerHeight,kachelListe().map(i=>cfg.layout['0-'+i]||0),cfg.khoehe||0,cfg.kseite||0,!!edit])
+ if(stand===kStand&&kZiel===null&&stoerer()===undefined){kLos.forEach(einreihen);seiteZeigen();if(spalten.every(([s,l])=>s.dataset.voll||s.querySelector('.klang')||summe(l.map(kachelEl).filter(a=>!a.hidden&&!kFrei(a)).map(hoeheVon))<=platz(s)))return} // nichts drängt: Kacheln wechseln nicht von selbst die Seite
  kStand=stand;kLos.clear();const merkSeite=kSeite
  for(let runde=0;runde<=kachelListe().length;runde++){
   verteile(spalten,abstand,platz,summe,frei);if(drag||!kachelListe().some(i=>kFrei(kachelEl(i))))break
@@ -183,10 +198,11 @@ function verteile(spalten,abstand,platz,summe,frei){
  frei();for(const i of kachelListe())kachelEl(i).hidden=false
  const miss=()=>spalten.map(([s,l])=>[s,l.filter(i=>!kFrei(kachelEl(i))).map(i=>[i,hoeheVon(kachelEl(i))])]);let m=miss();for(const [,l] of m)for(const [i,h] of l)kHoehe.set(i,h)
  const zuviel=([s,l])=>summe(l.map(x=>x[1]))-platz(s);kSeiten=[]
- if(m.some(x=>zuviel(x)>0)){
-  let eng=m.every(x=>x[1].length<=3||zuviel(x)<x[0].clientHeight*.16);if(eng){for(const x of m)if(zuviel(x)>0)x[0].dataset.dicht=1
+ const verlegt=m.some(([,l])=>l.some(([i])=>abSeite(i)))
+ if(verlegt||m.some(x=>zuviel(x)>0)){
+  let eng=!verlegt&&m.every(x=>x[1].length<=3||zuviel(x)<x[0].clientHeight*.16);if(eng){for(const x of m)if(zuviel(x)>0)x[0].dataset.dicht=1
    const e=miss();for(const x of e)if(zuviel(x)>0){if(x[1].length<=3)kachelEl(x[1].reduce((a,b)=>b[1]>a[1]?b:a)[0]).classList.add('klang');else eng=false}if(!eng)frei()} // bis drei je Spalte bleibt es bei einer Seite, dann rollt die längste Kachel innen
-  if(!eng){const t=m.map(([s,l])=>kachelSeiten(l,platz(s),abstand)),n=Math.max(...t.map(x=>x.length));kSeiten=Array.from({length:n},(_,j)=>t.flatMap(x=>x[j]||[]))}
+  if(!eng){const t=m.map(([s,l])=>kachelSeiten(l,platz(s),abstand,abSeite)),n=Math.max(...t.map(x=>x.length));kSeiten=Array.from({length:n},(_,j)=>t.flatMap(x=>x[j]||[])).filter(x=>x.length)}
  }
  const fest=kachelListe().filter(i=>kFrei(kachelEl(i))),seiteVon=i=>cfg.layout['0-'+i]?.s||0 // Verschobene Kacheln bleiben auf der Seite, auf der sie abgelegt wurden
  if(fest.length&&(kSeiten.length||fest.some(seiteVon))){if(!kSeiten.length)kSeiten=[m.flatMap(x=>x[1].map(y=>y[0]))];for(const i of fest)(kSeiten[seiteVon(i)]??=[]).push(i);kSeiten=Array.from(kSeiten,x=>x||[]).filter(x=>x.length);if(kSeiten.length<2)kSeiten=[]}
@@ -234,7 +250,7 @@ window.addEventListener('resize',passeBald)
 const mitteY=r=>r.y+r.h/2
 /** Nächster freier Platz für ein Rechteck, das keines der anderen verdeckt. null, wenn es keinen gibt. */
 function freierPlatz(r,andere,b,h,oben=0){
- const gut=(x,y)=>x>=0&&y>=oben&&x+r.w<=b&&y+r.h<=h&&!andere.some(a=>ueberlappt({x,y,w:r.w,h:r.h},a))
+ const gut=(x,y)=>x>=0&&y>=oben&&x+r.w<=b&&y+r.h<=h&&!andere.some(a=>ueberlappt({x:x-20,y:y-20,w:r.w+40,h:r.h+40},a))
  const x0=Math.max(0,Math.min(b-r.w,r.x)),y0=Math.max(oben,Math.min(h-r.h,r.y));if(gut(x0,y0))return {x:x0,y:y0}
  for(let d=14;d<Math.max(b,h);d+=14)for(let k=0;k<24;k++){const w=k/24*kreis.TAU,x=x0+d*Math.cos(w),y=y0+d*Math.sin(w);if(gut(x,y))return {x,y}}
  return null
@@ -242,15 +258,16 @@ function freierPlatz(r,andere,b,h,oben=0){
 /** Kachel losgelassen. true: erledigt, sonst merkt sich das Dashboard den freien Platz. */
 window.ablegen=(a,r)=>{
  if(cfg.mode!==0||innerWidth<=900)return false
- const i=kachelNr(a),z=cfg.kacheln,andere=sichtbare().filter(x=>x!==a).map(x=>{const q=x.getBoundingClientRect();return {el:x,x:q.x,y:q.y,w:q.width,h:q.height}}),leereSeite=kSeite>0&&!andere.length
+ const i=kachelNr(a),z=cfg.kacheln,andere=sichtbare().filter(x=>x!==a).map(x=>{const q=x.getBoundingClientRect();return {el:x,x:q.x,y:q.y,w:q.width,h:q.height}})
  zielWeg()
- if(!leereSeite)for(const [s,c] of [['#left','l'],['#right','r']]){
-  const q=$(s).getBoundingClientRect();if(Math.min(r.x+r.w,q.right)-Math.max(r.x,q.x)<.45*Math.min(r.w,q.width))continue
-  const da=andere.filter(x=>x.el.parentNode===$(s)&&!kFrei(x.el)).sort((x,y)=>x.y-y.y),vor=da.find(x=>mitteY(x)>mitteY(r)),nach=da.at(-1),frueher=kSeite>0||kSeiten.length>2
-  z.l=z.l.filter(x=>x!==i);z.r=z.r.filter(x=>x!==i);const l=z[c],k=vor?l.indexOf(kachelNr(vor.el)):nach?l.indexOf(kachelNr(nach.el))+1:frueher?l.length:0
-  l.splice(k,0,i);delete cfg.layout['0-'+i];kZiel=i;save();ordne();return true
+ const c=spalteVon(r);if(c){
+  const s=c==='l'?'#left':'#right',da=andere.filter(x=>x.el.parentNode===$(s)&&!kFrei(x.el)).sort((x,y)=>x.y-y.y),vor=da.find(x=>mitteY(x)>mitteY(r)),nach=da.at(-1)
+  z.l=z.l.filter(x=>x!==i);z.r=z.r.filter(x=>x!==i);const l=z[c]
+  // Ist die Spalte auf dieser Seite leer, kommt die Kachel hinter alles, was auf früheren Seiten steht
+  const davor=kSeiten.slice(0,kSeite).flat(),letzte=l.reduce((n,x,j)=>davor.includes(x)?j+1:n,0),k=vor?l.indexOf(kachelNr(vor.el)):nach?l.indexOf(kachelNr(nach.el))+1:letzte
+  l.splice(k,0,i);cfg.kseite??={};if(kSeite)cfg.kseite[i]=kSeite;else delete cfg.kseite[i]
+  delete cfg.layout['0-'+i];kZiel=i;save();ordne();return true
  }
- if(leereSeite)for(const c of ['#left','#right']){const q=$(c).getBoundingClientRect();if(Math.abs(q.x-r.x)<q.width*.5)r={...r,x:q.x}} // auf der leeren Seite an der Spalte ausrichten
  const p=freierPlatz(r,andere,innerWidth,innerHeight,kopfRand());if(!p){delete cfg.layout['0-'+i];kZiel=i;save();return true}
   remember(a,{x:p.x,y:p.y,width:r.w,height:r.h});return true
 }
@@ -261,7 +278,7 @@ let zielSeite=null,zielZeit=0
 const zielWeg=()=>{clearTimeout(zielZeit);zielSeite=null;all('#kseiten .ziel').forEach(b=>b.classList.remove('ziel'))}
 window.ziehtUeber=(x,y)=>{
  if(cfg.mode!==0||!drag?.an||kSeiten.length<2)return
- const b=all('#kseiten button').find(b=>{const q=b.getBoundingClientRect();return x>q.x-6&&x<q.right+6&&y>q.y-10&&y<q.bottom+10}),n=b?Math.max(0,Math.min(kSeiten.length-1,b.dataset.s?kSeite+ +b.dataset.s:+b.dataset.p)):null
+ const nah=all('#kseiten button').map(b=>{const q=b.getBoundingClientRect();return {b,x:q.x,r:q.right,y:q.y,u:q.bottom,d:Math.abs(x-(q.x+q.right)/2)}}).filter(q=>x>q.x-6&&x<q.r+6&&y>q.y-10&&y<q.u+10).sort((a,b)=>a.d-b.d),b=nah[0]?.b,n=b?Math.max(0,Math.min(kSeiten.length-1,b.dataset.s?kSeite+ +b.dataset.s:+b.dataset.p)):null
  if(n===zielSeite&&b?.classList.contains('ziel'))return;zielWeg();if(n===null||n===kSeite)return
  zielSeite=n;b.classList.add('ziel');zielZeit=setTimeout(()=>{if(!drag)return;const i=kachelNr(drag.a);kSeiten=kSeiten.map((s,j)=>j===n?[...s.filter(k=>k!==i),i]:s.filter(k=>k!==i));kSeite=n;if(cfg.layout['0-'+i])cfg.layout['0-'+i].s=n;seiteZeigen();zielWeg()},380)
 }
@@ -272,7 +289,7 @@ function kachelSchalte(i,an){
  const k=cfg.kacheln,da=kachelListe().includes(i);if(an===undefined)an=!da;if(an===da)return
  const alt=merke()
  if(an){
-  delete cfg.layout['0-'+i];const a=kachelEl(i);if(cfg.mode===0){delete zuletzt[i];ZEICHNE[i]?.();const war=a.hidden;a.hidden=false;kHoehe.set(i,a.offsetHeight||160);a.hidden=war}
+  delete cfg.layout['0-'+i];if(cfg.kseite)delete cfg.kseite[i];const a=kachelEl(i);if(cfg.mode===0){delete zuletzt[i];ZEICHNE[i]?.();const war=a.hidden;a.hidden=false;kHoehe.set(i,a.offsetHeight||160);a.hidden=war}
   const spalte=(c,s)=>({c,platz:$(s).clientHeight+8,hoehen:k[c].filter(j=>!kFrei(kachelEl(j))).map(j=>[j,kHoehe.get(j)||kachelEl(j).offsetHeight||160])}),z=freieStelle([spalte('l','#left'),spalte('r','#right')],kHoehe.get(i)||160,innerHeight*.0145)
   k[z.c].splice(z.nach===null?0:k[z.c].indexOf(z.nach)+1,0,i);kZiel=i}
  else{k.l=k.l.filter(x=>x!==i);k.r=k.r.filter(x=>x!==i)}
@@ -294,7 +311,7 @@ function kachelFenster(){
 }
 function kachelZahl(){const n=kachelListe().length,e=$('#kstand');if(e)e.textContent=(n===1?'1 Kachel':n+' Kacheln')+' in der Zentrale.'+(kSeiten.length>1?' Sie stehen auf mehreren Seiten, blättern geht mit dem Mausrad.':'')}
 function kachelKlick(i){kachelSchalte(i);const b=$('.kgalerie [data-nr="'+i+'"]');b?.setAttribute('aria-pressed',kachelListe().includes(i));kachelZahl()}
-function kachelZurueck(){const alt=merke();delete cfg.khoehe;cfg.kacheln=kachelStandard();for(const k of Object.keys(cfg.layout))if(k.startsWith('0-'))delete cfg.layout[k];save();ordne();layout();gleiteKacheln(alt);kachelFrisch();kachelFenster()}
+function kachelZurueck(){const alt=merke();delete cfg.khoehe;delete cfg.kseite;cfg.kacheln=kachelStandard();for(const k of Object.keys(cfg.layout))if(k.startsWith('0-'))delete cfg.layout[k];save();ordne();layout();gleiteKacheln(alt);kachelFrisch();kachelFenster()}
 $('#edit').insertAdjacentHTML('beforebegin','<button type=button class=icon id=kachelKnopf title="Kacheln hinzufügen oder entfernen" aria-label="Kacheln hinzufügen oder entfernen">'+I('layout-grid')+'</button>');on('#kachelKnopf',()=>kachelFenster())
 function knopfStand(){$('#kseiten').hidden=kSeiten.length<2||cfg.mode!==0||mini;$('#kachelKnopf').hidden=cfg.mode!==0||mini}
 /** „Füge die Kachel Notizen hinzu“, „Entferne die Musik-Kachel“. null, wenn es kein Kachelbefehl ist. */
