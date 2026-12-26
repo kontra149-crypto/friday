@@ -11,7 +11,7 @@ test('Nach ausgelassenen Bildern gilt sofort die aktuelle Stelle, nichts wird na
  const x=baue('Alle Systeme sind online.'),G=M.gesicht(zz(2)),H=M.gesicht(zz(2));for(let t=-.2;t<.4;t+=1/120){G.bild(1/120,{id:1,kurven:x,t},RUHE);H.bild(1/120,{id:1,kurven:x,t},RUHE)}
  for(let t=.4;t<1;t+=1/120)H.bild(1/120,{id:1,kurven:x,t},RUHE);G.bild(.6,{id:1,kurven:x,t:1},RUHE);H.bild(1/120,{id:1,kurven:x,t:1},RUHE);eq.ok(Math.abs(G.mund.spalt-H.mund.spalt)<.02)
 })
-test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Guten Abend'),G=M.gesicht(zz(3));for(let t=-.2;t<.35;t+=1/60)G.bild(1/60,{id:1,kurven:x,t},RUHE);const v=G.mund.spalt;for(let i=0;i<40;i++)G.bild(1/60,{id:1,kurven:x,t:.35},RUHE);eq.ok(Math.abs(G.mund.spalt-L.lies(x,.35,new Float32Array(L.N))[IX.spalt])<1e-3&&Math.abs(v-G.mund.spalt)<1.5)})
+test('Steht der Ton, steht auch der Laut',()=>{const x=baue('Guten Abend'),G=M.gesicht(zz(3));for(let t=-.2;t<.35;t+=1/60)G.bild(1/60,{id:1,kurven:x,t},RUHE);const v=G.mund.spalt;for(let i=0;i<40;i++)G.bild(1/60,{id:1,kurven:x,t:.35},RUHE);eq.ok(Math.abs(G.sprache.w[IX.spalt]-L.lies(x,.35,new Float32Array(L.N))[IX.spalt])<1e-3&&Math.abs(v-G.mund.spalt)<1.5)})
 test('Abbruch: der Mund geht weich in Ruhe, ohne Sprung',()=>{const x=baue('Aaaaah ja'),G=M.gesicht(zz(4));for(let t=-.2;t<.3;t+=1/120)G.bild(1/120,{id:1,kurven:x,t},RUHE);let v=G.mund.spalt;eq.ok(v>5);for(let i=0;i<90;i++){G.bild(1/120,null,RUHE);eq.ok(Math.abs(G.mund.spalt-v)<1.2);v=G.mund.spalt}eq.ok(v<.1)})
 test('Zwei Antworten direkt hintereinander: kein Sprung, Lippenschluss bleibt dicht',()=>{
  const a=baue('Ja aaa'),b=baue('Boss mama'),G=M.gesicht(zz(5));let v=0;for(let t=-.2;t<.3;t+=1/120){G.bild(1/120,{id:1,kurven:a,t},RUHE);v=G.mund.spalt}
@@ -90,3 +90,9 @@ test('Betonung: ein langes a öffnet deutlich weiter als ein kurzes, Zungenlaute
  eq.ok(gl>gk*1.25,'kurz '+gk+', lang '+gl);eq.ok(gl>10,'lang '+gl);eq.ok(Math.min(...lies(lang,'t','spalt'))<gl*.45)
  eq.ok(Math.max(...lies(lang,a(lang),'kiefer'))>.55,'Kiefer');eq.ok(Math.max(...lies(lang,a(lang),'kiefer'))>Math.max(...lies(kurz,a(kurz),'kiefer'))*1.2)
 })
+test('Ruhiger Mund: große Öffnungen werden gestaucht, kleine bleiben, M schließt ganz, die Breite springt nicht',()=>{
+ const x=L.rechne({text:'Heute wird es sonnig, am Nachmittag ziehen ein paar Wolken auf.',salz:3}),G=M.gesicht(zz(9));let weit=0,roh=0,zu=9,breite=[9,-9]
+ lauf(G,x,x.dauer,120,(t,g)=>{const w=g.sprache.w;weit=Math.max(weit,g.mund.spalt);roh=Math.max(roh,w[IX.spalt]);if(w[IX.druck]>.9)zu=Math.min(zu,g.mund.spalt);if(w[IX.spalt]>1&&w[IX.spalt]<3)eq.ok(g.mund.spalt>.9*w[IX.spalt]);const b=.09*g.mund.breit-.28*g.mund.rund;breite=[Math.min(breite[0],b),Math.max(breite[1],b)]})
+ eq.ok(roh>20&&weit<17&&weit>12,roh+' '+weit);eq.ok(zu<.05,'zu '+zu);eq.ok(breite[1]-breite[0]<.22,'Breite '+breite)
+})
+test('Relief: Licht und Verschiebung der Haut entstehen aus derselben Höhe',()=>{eq.match(M.KOPF_V,/float relief\(float x,float y\)/);eq.match(M.KOPF_V,/h0\*\(\.7\*\(motion\.x\+poseNeu\.x\)/);eq.ok(M.KOPF_V.indexOf('float relief')<M.KOPF_V.indexOf('vec3 mimikNeu'))})

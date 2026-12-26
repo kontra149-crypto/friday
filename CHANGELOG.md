@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.9 – 26.12.2026
+
+- Mund beim Reden ruhiger: Er öffnet sich wie im normalen Gespräch, und die Mundwinkel springen nicht mehr zwischen schmal und breit. M, B und P schließen weiter ganz
+- Räumliches Gesicht: Wangen, Lippenring, Falte neben der Nase und Kinn heben und senken sich als Relief. Licht, Schatten und die Verschiebung bei gedrehtem Kopf entstehen daraus
+- Gemalte Linien neben dem Mund entfernt
+- Kopf, Brauen und Wangen bewegen sich beim Reden kleiner und passen zusammen
+
 ## 0.9.8 – 26.12.2026
 
 - Kopf: pendelt beim Reden nicht mehr gleichmäßig nach links und rechts und bleibt nirgends mehr stehen. Mal mehr, mal weniger, mit weicher Rückkehr

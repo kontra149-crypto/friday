@@ -271,7 +271,7 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
  else add('waerme',.26,start-.2,start+.35,ende+.7,ende+2.1)
  // Jede Phrase hat eine kleine eigene Haltung
  let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{if(r()<.64)seite=-seite;const d=b-v;if(d<.35)return;const g=.3+.7*r(),los=v+d*(.3+.45*r()),aus=Math.max(b,los+.5)+.35+.7*r() // mal mehr, mal weniger, und sie kehrt allmählich zurück, statt stehen zu bleiben
-  add('drehen',seite*.05*g,v-.12,v+Math.min(.95,d*.6),los,aus);add('neigen',-seite*(r()<.75?1:-.7)*(.012+.026*r())*g,v+.05,v+.95,los+.2,aus+.3);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
+  add('drehen',seite*.036*g,v-.12,v+Math.min(.95,d*.6),los,aus);add('neigen',-seite*(r()<.75?1:-.7)*(.01+.018*r())*g,v+.05,v+.95,los+.2,aus+.3);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
  // Der Kopf geht mit der Satzmelodie: höhere Stimme hebt Kinn und Brauen leicht
  const melodie=glatt(hoehe,c(),.13);for(let i=0;i<n;i++){M.nicken[i]-=.013*melodie[i];M.brauen[i]+=.13*Math.max(0,melodie[i])-.03*Math.max(0,-melodie[i])}
  // Betonung: die kräftigsten Silben bekommen eine Geste, mal Nicken, mal Kinn, mal Kopfwendung, mal nur die Brauen
