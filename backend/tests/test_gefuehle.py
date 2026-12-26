@@ -52,7 +52,8 @@ def test_eindeutige_wende_hebt_die_sperre_auf():
 
 @pytest.mark.parametrize("satz, soll", [
     ("Kannst du lächeln?", "begruessung"), ("Kannst du auch mal lächeln", "begruessung"), ("Lächle mal", "begruessung"), ("Lächel doch mal für mich", "begruessung"), ("Schau mal traurig", "mitgefuehl"),
-    ("Mach mal ein überraschtes Gesicht", "ueberraschung"), ("Kannst du skeptisch gucken?", "skepsis"), ("Nick mal", "dank"), ("Kannst du auch grinsen?", "humor"),
+    ("Mach mal ein überraschtes Gesicht", "ueberraschung"), ("Kannst du skeptisch gucken?", "skepsis"), ("Nick mal", "dank"), ("Kannst du auch grinsen?", "humor"), ("Du sollst traurig schauen", "mitgefuehl"), ("Ich will, dass du traurig schaust", "mitgefuehl"), ("Sei mal traurig", "mitgefuehl"), ("Nicht lächeln, schau traurig", "mitgefuehl"),
+    ("Kannst du statt lächeln mal traurig schauen", "mitgefuehl"), ("Hör auf traurig zu schauen, lächle", "begruessung"), ("Kann ich mal lustige Videos schauen?", None), ("Bitte mach die lustige Musik an", None),
     ("Warum lächelst du nicht?", None), ("Hör auf zu lächeln", None), ("Ich kann gerade nicht lächeln", None), ("Mach lustige Musik an", None), ("Mach das Licht freundlicher", None), ("Kannst du mir beim Nachdenken helfen?", None)])
 def test_ausdruck_auf_wunsch_auch_nach_kummer(satz, soll):
     """0.9.0: Nach dem Hamster gefragt, ob sie lächeln kann, zog sie die Mundwinkel nach unten."""
@@ -133,8 +134,20 @@ def test_auch_ungenaue_marken_sind_nie_zu_hoeren(marke):
             assert aus == satz and f.gefuehl == Gefuehl("mitgefuehl", 0.8), (weite, aus)
 
 
-@pytest.mark.parametrize("satz", ["0,5 Liter reichen.", "0.8 ist die Antwort.", "Freude ist ein Gefühl.", "Ruhe bitte!", "[1] sagt das.", "Dank dir ist es fertig.", "1 Kachel ist da.", "Skepsis: 3 Gründe gibt es.", "Ernst gemeint?"])
+@pytest.mark.parametrize("marke", ["[[traurig 0.7]]", "[[traurig]] 0.7", "[traurig 0.7]", "traurig 0.7", "[[traurig]]\n0.7\n", "[[Trauer: 0.7]]", "[[mitgefühl traurig 0.7]]", "(mitgefuehl 0.7)", "{{traurig 0.7}}", "[mitgefuehl] [0.7]",
+                                   "[[mitgefuehl 07]]", "[[mitgefuehl]] 07", "[[mitgefuehl]] – 0.7 –", "mitgefuehl, 0.7:", "[[mitgefuehl-0.7]]", "[[mitgefuehl]]", "[[traurig]]", "0.7", "[[0.7]]", "[[quatsch]] 0.7", "[[mitgefuehl 0.7]] [[ruhe 0.5]]"])
+def test_andere_woerter_und_nachgeschobene_zahlen_bleiben_stumm(marke):
+    """0.9.1: Auf „Schau traurig“ schrieb die KI „traurig“ statt „mitgefuehl“, übrig blieb „0.7“."""
+    for satz in ("So sehe ich aus, wenn ich traurig bin.", "Na gut."):
+        for weite in (1, 2, 4, 9, 200):
+            f, t = Filter(), marke + " " + satz
+            assert "".join(f.gib(t[i:i + weite]) for i in range(0, len(t), weite)) + f.neu() == satz, weite
+            assert ("0.7" == marke or "[[0.7]]" == marke or "quatsch" in marke) == (f.gefuehl is None) and (not f.gefuehl or f.gefuehl.gefuehl == "mitgefuehl")
+
+
+@pytest.mark.parametrize("satz", ["0,5 Liter reichen.", "Freude ist ein Gefühl.", "Ruhe bitte!", "[1] sagt das.", "Dank dir ist es fertig.", "1 Kachel ist da.", "Skepsis: 3 Gründe gibt es.", "Ernst gemeint?"])
 def test_gewoehnlicher_text_bleibt_ganz(satz):
+    assert trenne("0.8 ist die Antwort.")[0] == "0.8 ist die Antwort."
     assert trenne(satz)[0] == satz and trenne("[[ruhe 0.5]] " + satz)[0] == satz
 
 

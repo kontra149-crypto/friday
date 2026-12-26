@@ -148,7 +148,7 @@ class Gehirn:
     def _merke_verlauf(self, frage: str, antwort: str, e: Einstellungen, fremd: bool = False) -> None:
         if antwort.strip():
             self.verlauf.append({"role": "user", "content": frage, "davor": list(self.zwischen)})
-            marke = f"[[{self.gefuehl.gefuehl} {self.gefuehl.staerke:g}]] " if self.gefuehl and self.mimik else ""      # sonst lässt die KI sie bald selbst weg
+            marke = f"[[{self.gefuehl.gefuehl}]] " if self.gefuehl and self.mimik else ""      # sonst lässt die KI sie bald selbst weg
             self.verlauf.append({"role": "assistant", "content": marke + re.sub(r"\s+", " ", antwort).strip()})
             self.zwischen.clear()
             if self.gespraeche:

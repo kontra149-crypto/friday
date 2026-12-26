@@ -20,17 +20,29 @@ PLAUDERN = {"witz": "humor", "motivation": "freude", "vorstellung": "begruessung
 PAUSE_FROH = 18                                                        # Sekunden: nicht bei jeder Antwort lächeln
 
 REGEL = """
-Beginne jede Antwort mit einer Marke für deinen Gesichtsausdruck in doppelten eckigen Klammern: Wort und Stärke von 0.3 bis 1, zum Beispiel [[ruhe 0.5]] oder [[mitgefuehl 0.7]]. Wort und Zahl stehen zusammen in derselben Klammer, direkt danach beginnt die Antwort.
+Beginne jede Antwort mit einer Marke für deinen Gesichtsausdruck: genau ein Wort in doppelten eckigen Klammern, zum Beispiel [[ruhe]] oder [[mitgefuehl]]. Direkt danach beginnt die Antwort. Keine Zahl, kein weiteres Wort.
 Erlaubt sind ruhe, erklaeren, rueckfrage, freude, humor, mitgefuehl, dank, unsicherheit, ueberraschung, skepsis, konzentration. Die Marke wird nie vorgelesen und nie angezeigt, erwähne sie nicht.
 Wähle nach dem ganzen Gespräch, nicht nach einzelnen Wörtern, was ein aufmerksamer Mensch dabei zeigen würde. Meistens ist das ruhe. Im Zweifel auch. Marken früherer Antworten gelten nur für jene Antworten. Bei Kummer, Krankheit, Verlust oder Misserfolg mitgefuehl, nie freude oder humor. Wechselt er das Thema, wechselst du mit.
 Du hast ein Gesicht auf dem Bildschirm: Du kannst lächeln, schmunzeln, nicken, den Kopf neigen und mitfühlend, überrascht, skeptisch oder nachdenklich schauen. Hände sieht man nicht. Bittet er dich um einen Ausdruck, zeigst du ihn und sagst dazu höchstens einen kurzen Satz."""
 
-_WORT = r"(?:" + "|".join(sorted({*GEFUEHLE, *(w.replace("ue", "ü").replace("ae", "ä") for w in GEFUEHLE)}, key=len, reverse=True)) + r")\b"
-_ZAHL = r"[01]?[.,]\d{1,2}(?!\d)|[01](?=\s*[\])])"
+# KI-Modelle halten sich nicht immer an die Vorgabe: andere Wörter, eine Zahl dahinter, einfache Klammern. Nichts davon darf zu hören sein
+_ANDERS = {"mitgefuehl": "traurig trauer trauernd mitfuehlend mitleid empathie empathisch empathy sad verstaendnis verstaendnisvoll betroffen", "freude": "freudig froh froehlich gluecklich laecheln laechelnd begeistert stolz joy happy",
+           "humor": "lustig witzig schmunzeln schmunzelnd amuesiert verspielt frech ironie", "ruhe": "neutral ruhig normal entspannt gelassen", "nachdenken": "nachdenklich", "ueberraschung": "ueberrascht erstaunt staunen",
+           "skepsis": "skeptisch zweifel", "konzentration": "konzentriert ernst sachlich", "unsicherheit": "unsicher", "rueckfrage": "fragend frage neugier neugierig", "erklaeren": "erklaerend erklaerung", "dank": "dankbar", "begruessung": "begruessen gruss",
+           "zuhoeren": "zuhoerend aufmerksam", "bestaetigung": "bestaetigen zustimmung"}
+_NAME = {w: g for g in GEFUEHLE for w in (g, *_ANDERS.get(g, "").split())}
+_WORT = r"(?:" + "|".join(sorted({*_NAME, *(w.replace("ue", "ü").replace("ae", "ä").replace("oe", "ö") for w in _NAME)}, key=len, reverse=True)) + r")(?![A-Za-zäöüß])"
+_ZAHL, _NACHZAHL = r"(?:[01]?[.,]\d{1,2}|0\d{1,2}|1)(?!\d)", r"(?:[01]?\.\d{1,2}|0\d{1,2})(?!\d|[.,]\d)"     # hinter der Klammer nur „0.7“: „0,5 Liter“ ist Text
+_FUELL = rf"(?:[\s:;,|=(–—-]+(?:stärke|staerke|gefühl|gefuehl|{_WORT}))*[\s:;,|=(–—-]*"
+_KOPF = [re.compile(x, re.I) for x in (
+    rf"[\s*_`]*[\[({{<]{{1,2}}\s*(?P<w>{_WORT}){_FUELL}(?P<z>{_ZAHL})?[\s)]*[\])}}>]{{0,2}}",
+    rf"[\s*_`]*\[\[\s*(?P<w>[A-Za-zäöüß]{{3,20}})?{_FUELL}(?P<z>{_ZAHL})?\s*\]{{1,2}}",
+    rf"[\s*_`]*(?P<w>{_WORT})[\s:;,|=(–—-]+(?P<z>{_NACHZAHL})[\s):;,–—-]*",
+    rf"\s*(?P<w>(?!))?(?P<z>{_NACHZAHL})[\s:–—-]+(?-i:(?=[A-ZÄÖÜ„]))")]
+_KOPF_REST = [re.compile(rf"[\s\[\](){{}}<>*_`:;|,–—-]*(?P<z>{_NACHZAHL})[\s\])}}>*_`:;,–—-]*"), re.compile(r"[\s\])}>*_`]*")]
 # Mitten im Text: doppelte Klammern immer, einfache nur mit Wort und Zahl darin
-_MARKE = re.compile(rf"\s*(?:\[\[\s*(?:[A-Za-zäöüß]{{3,16}}(?:[\s:;,|=(]+[^\[\]\n]{{0,24}})?|{_ZAHL}\s*)\]\]|\[\s*{_WORT}[\s:;,|=]+(?:{_ZAHL})\s*\])\s*", re.I)
-_KLAMMER_AUF = re.compile(r"\[(?:[\[A-Za-zäöüß0-9.,:;|=() ]{0,40}\]?)?$")       # könnte noch eine Marke werden
-_LEER, _DRIN = re.compile(r"[\s*_`]+"), re.compile(r"[\s*_`:;,|=()]+|(?:stärke|staerke|gefühl|gefuehl|ernst|marke)\b", re.I)
+_MARKE = re.compile(rf"\s*(?:\[\[\s*(?:[A-Za-zäöüß]{{3,20}}(?:[\s:;,|=(-]+[^\[\]\n]{{0,24}})?|{_ZAHL}\s*)\]\](?:\s*{_NACHZAHL}(?=\s))?|\[\s*{_WORT}[\s:;,|=]+(?:{_ZAHL})\s*\])\s*", re.I)
+_KLAMMER_AUF = re.compile(r"\[(?:[\[A-Za-zäöüß0-9.,:;|=() -]{0,40}\]?)?$")       # könnte noch eine Marke werden
 
 
 @dataclass
@@ -46,36 +58,23 @@ class Gefuehl:
 
 
 def _baue(wort: str, zahl: str) -> Gefuehl | None:
-    name = wort.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
-    if name not in GEFUEHLE:
+    name = _NAME.get(wort.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})))
+    if not name:
         return None
-    return Gefuehl(name, min(1.0, max(0.3, float(zahl.replace(",", ".")))) if zahl else 0.6)
+    z = re.sub(r"^0(?=\d)", "0.", (zahl or "").replace(",", "."))
+    return Gefuehl(name, min(1.0, max(0.3, float(z)))) if z else Gefuehl(name)
 
 
 def _kopf(t: str) -> tuple[int, str, str]:
-    """Wie weit reicht die Marke am Anfang? KI-Modelle schreiben sie nicht immer genau: „[[freude]] 0.8“, „[freude 0.8]“, „freude 0.8“.
-    Gibt das Ende (0 = keine Marke), Wort und Zahl zurück."""
-    i = tief = 0
-    wort = zahl = ""
-    klammer, ende = False, 0
-    while i < len(t):
-        if m := _LEER.match(t, i):
-            i = m.end()
-        elif t[i] == "[" and (not wort or re.match(r"\[+\s*(?:[01]?[.,]\d|[01]?$|\])", t[i:])):
-            tief, klammer, i = tief + 1, True, i + 1
-        elif t[i] == "]" and klammer:
-            tief, i = max(0, tief - 1), i + 1
-        elif not wort and (m := re.compile(_WORT, re.I).match(t, i)):
-            wort, i = m[0], m.end()
-        elif (m := re.compile(_ZAHL).match(t, i)) and (tief or wort and "." in m[0]) and (not zahl or tief or m[0] == zahl):
-            zahl, i = zahl or m[0], m.end()         # außerhalb der Klammer nur mit Punkt: „0,5 Liter“ ist Text
-        elif tief and (m := _DRIN.match(t, i)):
-            i = m.end()
-        else:
-            break
-        if klammer and (wort or len(zahl) > 1) or wort and zahl:
-            ende = i
-    return ende, wort, zahl
+    """Wie weit reicht die Marke am Anfang? Gibt das Ende (0 = keine), Wort und Zahl zurück."""
+    m = next((m for k in _KOPF if (m := k.match(t))), None)
+    if not m:
+        return 0, "", ""
+    ende, zahl = m.end(), m["z"] or ""
+    for k in _KOPF_REST:                        # eine nachgeschobene Zahl oder übrige Klammern
+        if r := k.match(t, ende):
+            ende, zahl = r.end(), zahl or r.groupdict().get("z") or ""
+    return ende, m["w"] or "", zahl
 
 
 class Filter:
@@ -100,7 +99,9 @@ class Filter:
             ende, wort, zahl = _kopf(t)
             danach = t[ende:].lstrip()
             # Erst weiter, wenn ein ganzes Wort nach der Marke da ist: Sonst rutscht eine nachgeschobene Zahl durch
-            if not schluss and not re.match(rf"(?!{_WORT})\S+\s|\S+\s+\S+\s", danach, re.I) and len(danach) < 24:
+            offen = danach[:1] in "[({<" and danach and not re.search(r"[\])}>]", danach)
+            danach_erstes = re.sub(rf"^[\W_]*{_WORT}", "", danach, count=1, flags=re.I)
+            if not schluss and len(danach) < (48 if offen else 30) and (offen or not re.search(r"[A-Za-zÄÖÜäöüß]\S*\s", danach_erstes)):
                 return ""
             if ende:
                 self.gefuehl = self.gefuehl or _baue(wort, zahl)
@@ -148,13 +149,14 @@ _BEFEHL = re.compile(r"^(?:bitte )?(?:öffne|schließe?|starte|stoppe?|spiele?|s
 
 
 # „Kannst du lächeln?“, „Schau mal traurig“: Er möchte es sehen, also zeigt sie es sofort
-_AN_SIE = re.compile(r"\b(?:kannst|könntest|magst|würdest|willst) du\b|\b(?:schau|guck|mach|mache|zeig|zeige|sei|setz|versuch)\b|^(?:bitte |jetzt |friday,? |und )*(?:lächel|lächle|lach|lache|grins|schmunzel|nick|nicke|staun)\w*\b", re.I)
+_AN_SIE = re.compile(r"\b(?:(?:kannst|könntest|magst|würdest|willst|sollst) du|du (?:sollst|kannst|musst|darfst)|dass du|siehst du|will|möchte)\b|\b(?:schau|guck|mach|mache|zeig|zeige|sei|setz|versuch|bitte|mal|einmal|hör auf)\b|"
+                     r"^(?:jetzt |friday,? |und |nun )*(?:lächel|lächle|lach|lache|grins|schmunzel|nick|nicke|staun)\w*\b|\b(?:schauen|gucken|aussehen)[.!?]*$", re.I)
+_NICHT_SO = re.compile(r"\b(?:nicht|statt|anstatt|nie|kein\w*|ohne|weniger|hör\w* (?:bitte )?auf|aufhören)\b(?: (?:zu|mehr|so|ein|mal|bitte|immer|nur|zum|dem|das))* \w+", re.I)
 _WUNSCH = [(re.compile(x, re.I), g) for x, g in (
-    (r"\b(?:nicht|nie|kein\w*|auf(?:hören)?|hör\w* auf)\b", ""),
-    (r"\b(?:schmunzel\w*|grins\w*|frech|verschmitzt|lustig\w*)\b", "humor"), (r"\b(?:lächel\w*|lächle\w*|lach|lache|lachen|freundlich\w*|fröhlich\w*|glücklich\w*|freu dich)\b", "begruessung"),
-    (r"\b(?:traurig\w*|mitfühlend\w*|betrübt\w*)\b", "mitgefuehl"), (r"\b(?:überrascht\w*|erstaunt\w*|staun\w*|erschrocken\w*)\b", "ueberraschung"), (r"\b(?:skeptisch\w*|misstrauisch\w*)\b", "skepsis"),
-    (r"\b(?:nachdenklich\w*)\b", "nachdenken"), (r"\b(?:konzentriert\w*|ernst\w*|streng\w*|böse\w*)\b", "konzentration"), (r"\b(?:fragend\w*|verwirrt\w*)\b", "unsicherheit"), (r"\bnick(?:e|en)?\b", "dank"))]
-_GESICHT = re.compile(r"\b(?:gesicht|blick|lächel\w*|lächle\w*|lach|lache|lachen|grins\w*|schmunzel\w*|nick|nicke|nicken|schau\w*|guck\w*|staun\w*)\b", re.I)
+    (r"\b(?:schmunzel\w*|grins\w*|frech|verschmitzt|lustig\w*)\b", "humor"), (r"\b(?:lächel\w*|lächle\w*|lach|lache|lachen|freundlich\w*|fröhlich\w*|glücklich\w*|froh|freu dich)\b", "begruessung"),
+    (r"\b(?:traurig\w*|mitfühlend\w*|betrübt\w*|wein|weine|weinen)\b", "mitgefuehl"), (r"\b(?:überrascht\w*|erstaunt\w*|staun\w*|erschrocken\w*)\b", "ueberraschung"), (r"\b(?:skeptisch\w*|misstrauisch\w*)\b", "skepsis"),
+    (r"\b(?:nachdenklich\w*)\b", "nachdenken"), (r"\b(?:konzentriert\w*|ernst\w*|streng\w*|böse\w*|wütend\w*)\b", "konzentration"), (r"\b(?:fragend\w*|verwirrt\w*)\b", "unsicherheit"), (r"\bnick(?:e|en)?\b", "dank"))]
+_GESICHT = re.compile(r"\b(?:gesicht|blick|lächel\w*|lächle\w*|lach|lache|lachen|grins\w*|schmunzel\w*|nick|nicke|nicken|schau\w*|guck\w*|staun\w*|wein|weine|weinen|siehst|aussehen|sei)\b", re.I)
 _WITZWUNSCH = re.compile(r"\b(?:erzähl\w*|kennst|sag|hast|noch|mach)\b.*\b(?:witz|scherz|was lustiges|etwas lustiges)\w*\b|\bbring mich zum lachen\b", re.I)
 
 
@@ -200,10 +202,13 @@ class Lage:
 
     @staticmethod
     def _gewuenscht(t: str) -> Gefuehl | None:
-        if len(t.split()) > 14 or not _AN_SIE.search(t) or not _GESICHT.search(t):
+        if len(t.split()) > 14 or not _AN_SIE.search(t) or re.match(r"(?:warum|wieso|weshalb|wann|ich (?:kann|muss|bin|habe?|war)|öffne|spiele?|starte)\b", t, re.I):
             return None
-        name = next((g for muster, g in _WUNSCH if muster.search(t)), "")
-        return Gefuehl(name, 1.0, 1.0, wechsel=True) if name else None
+        t = _NICHT_SO.sub(" ", t)                # „nicht lächeln, schau traurig“: Es zählt, was übrig bleibt
+        if not _GESICHT.search(t) or re.search(r"\b(?:nicht|nie)\b|\bmusik\b|\blicht\b|\bfilme?\b|\bvideos?\b", t, re.I):
+            return None
+        da = sorted((m.start(), g) for muster, g in _WUNSCH if (m := muster.search(t)))
+        return Gefuehl(da[0][1], 1.0, 1.0, wechsel=True) if da else None
 
     @staticmethod
     def _deute(t: str) -> Gefuehl | None:

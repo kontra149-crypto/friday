@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.3 – 26.12.2026
+
+- Behoben: Bei „Schau traurig“ konnte sie „0.7“ sagen. Die unsichtbare Notiz für ihr Gesicht enthält jetzt keine Zahl mehr, und auch ungewöhnlich geschriebene Notizen bleiben stumm
+- Ausdrücke auf Wunsch verstehen mehr Sätze: „Du sollst traurig schauen“, „Sei mal traurig“, „Nicht lächeln, schau traurig“. Es gilt der gewünschte Ausdruck, kein anderer davor
+
 ## 0.9.2 – 26.12.2026
 
 - Menschlichere Mimik: Ein Gefühl verschwindet nicht mehr nach drei Sekunden. Solange Friday darüber spricht, bleibt ein Rest im Gesicht und klingt danach aus
