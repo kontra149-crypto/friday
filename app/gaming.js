@@ -17,4 +17,7 @@
  $('#help').insertAdjacentHTML('beforebegin','<button type=button id=gamingKnopf data-gaming>'+I('gamepad')+'<span>Gaming-Modus</span></button>')
  document.addEventListener('click',e=>{if(e.target.closest?.('[data-gaming]'))gaming.um()})
  gaming.zeige()
+ // „Mikro an“ sitzt in der Eingabeleiste vor dem Senden-Knopf. Rechts daneben ist zu wenig Platz, dort lag es über dem Gaming-Knopf
+ const mikroAn=$('#wakeBadge');$('#bar').insertBefore(mikroAn,$('#cmd').nextElementSibling)
+ document.head.insertAdjacentHTML('beforeend','<style>#stage #bar #wakeBadge:not([hidden]){position:static;translate:none;flex:none;white-space:nowrap;margin:0 .3em}#stage #bar #cmd{min-width:0}</style>')
 }

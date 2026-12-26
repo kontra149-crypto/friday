@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.23 – 27.12.2026
+
+- Friday über die Verknüpfung zurückholen: Der zweite Start legte kurz ein leeres Fenster über das echte und schloss es wieder. Er endet jetzt sofort. Mit dem Windhawk-Mod „MacOS Minimize Animation“ flog dadurch ein verzerrtes Bild von Friday über den Bildschirm
+- „Mikro an“ sitzt jetzt in der Eingabeleiste und verdeckt den Gaming-Knopf nicht mehr
+
 ## 0.9.22 – 26.12.2026
 
 - Das X blendet Friday nur noch aus, solange EdgeGlass verbunden ist. Sie bleibt in der Notch erreichbar. Ganz beenden geht über das Symbol neben der Uhr, dort auf „Beenden“

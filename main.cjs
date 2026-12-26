@@ -8,9 +8,9 @@ let win,previous,busy=false
 // Derselbe Datenordner wie bisher, auch nach der Installation: dort liegen dein Layout und der verschlüsselte ElevenLabs-Schlüssel.
 if(app.isPackaged)app.setPath('userData',path.join(app.getPath('appData'),'friday-pearl-studio'))
 
-if(!app.requestSingleInstanceLock())app.quit()
-// Ein ausgeblendetes Fenster kommt mit showInactive zurück. show() sieht für Fenstereffekte wie die Genie-Mods von Windhawk
-// aus wie ein Programmstart: Friday blitzt auf, verschwindet und fliegt dann verzerrt noch einmal herein.
+// Läuft Friday schon, endet der zweite Start sofort. app.quit() ließ ihn noch ein leeres Fenster über das echte legen und wieder schließen.
+if(!app.requestSingleInstanceLock())app.exit(0)
+// Ein ausgeblendetes Fenster kommt mit showInactive zurück. show() sieht für Fenstereffekte wie die Genie-Mods von Windhawk aus wie ein Programmstart.
 const zeigeFenster=()=>{if(win&&!win.isDestroyed()){if(!sichtbar(win.getBounds()))win.center();if(!win.isVisible())win.showInactive();if(win.isMinimized())win.restore();win.moveTop();win.focus()}}
 app.on('second-instance',zeigeFenster)
 
