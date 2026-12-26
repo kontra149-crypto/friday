@@ -219,7 +219,7 @@ function kurven(laute,dauer,mk,text='',{salz=0,art='zeiten',worte=[]}={}){
   const kurz=x.l==='_'?Math.min(1,(x.bis-x.von)/.12):1
   const vokal=/[aAEeIiOoUuYy92@6]/.test(x.l)?stark(x):1;setze('g',q.g[0]*vokal*(vokal===1?1:1.17),q.g[1]*kurz*(vokal===1?1:1.5));setze('r',q.r[0],q.r[1]*kurz);setze('w',q.w[0],q.w[1]*kurz);setze('z',q.z,q.fv?3:1);if(x.l!=='_'){setze('t',q.t||0,q.t?1.6:.5);setze('d',q.d||0,q.d?1.2:.4)}
  }
- for(const k in KAN){const roh=c();for(let i=0;i<n;i++)roh[i]=s[k][i]/g[k][i];glatt(roh,s[k],{g:.02,r:.036,w:.03,z:.03,t:.014,d:.03}[k])}
+ for(const k in KAN){const roh=c();for(let i=0;i<n;i++)roh[i]=s[k][i]/g[k][i];glatt(roh,s[k],{g:.02,r:.055,w:.055,z:.03,t:.014,d:.03}[k])}
  // Kraft, Lippenschluss, F und W
  const huelle=c().fill(1),druck0=c(),fv=c()
  for(const x of reihe){

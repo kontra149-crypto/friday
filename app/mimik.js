@@ -96,7 +96,7 @@ class Tonus{
   if(this.t>=this.ab){this.ab=this.t+.45+1.5*this.r()*this.r()+.2;const g=redet?.34:.2;this.ziel=[g*(2*this.r()-1),.6*g*(2*this.r()-1)]} // kleine Blicksprünge: Niemand starrt auf einen Punkt
   // Der Kopf ist nie in Ruhe: mehrere langsame Schwingungen übereinander, deren Stärke selbst schwankt. Beim Reden lebhafter
   const k=a*(.45+.55*this.rede),wach=.65+.35*this.n(7,.45),kt=this.kt=(this.kt||0)+dt*(.6+.4*this.rede),dreh=this.n(8,1.5,kt),nick=this.n(9,2.1,kt),neig=this.n(10,1.3,kt)
-  return {drehen:k*wach*.019*dreh,nicken:k*wach*.012*(nick+.35*dreh*dreh),neigen:k*wach*(.011*neig+.006*dreh),schulter:k*.22*this.n(11,1.1,kt),laecheln:a*(.11+.055*this.n(0,.9)),wangen:a*(.1+.06*this.n(1,.8)+.03*s),brauen:a*(.07*this.n(2,1.1)+.12*s),schief:a*.075*this.n(3,.7),weit:a*(.13*this.n(4,1.3)+.08*s),zorn:a*.3*Math.max(0,this.n(5,.8)-.45),kinn:a*.1*Math.max(0,this.n(6,1)),blickX:a*this.auge[0].zu(this.ziel[0],dt),blickY:a*this.auge[1].zu(this.ziel[1],dt)}
+  return {drehen:k*wach*.019*dreh,nicken:k*wach*.012*(nick+.35*dreh*dreh),neigen:k*wach*(.011*neig+.006*dreh),schulter:k*.22*this.n(11,1.1,kt),laecheln:a*(.11+.055*this.n(0,.9)),wangen:a*(.1+.06*this.n(1,.8)+.03*s),brauen:a*(.07*this.n(2,1.1)+.12*s),schief:a*.075*this.n(3,.7),weit:a*(.13*this.n(4,1.3)+.08*s),zorn:a*.1*Math.max(0,this.n(5,.8)-.45),kinn:a*.1*Math.max(0,this.n(6,1)),blickX:a*this.auge[0].zu(this.ziel[0],dt),blickY:a*this.auge[1].zu(this.ziel[1],dt)}
  }
 }
 // ---- Alles zusammen
@@ -129,7 +129,7 @@ function gesicht(zufall=Math.random){
   if(G.k<1)G.k=1-(1-G.k)*(1-.19*Math.max(0,-V.weit)-.05*V.innen) // schmale Augen: das Oberlid sinkt ein wenig, ein Lidschlag geht darüber hinweg
   const warm=froh*(.3*v('waerme')*(1-.5*rund)+.62*lb.laecheln),L0=Math.min(1.25,V.laecheln+mund*(warm+froh*T.laecheln*(1-Math.min(1,V.laecheln)))),W0=Math.min(1.25,V.wangen+warm+froh*T.wangen*(1-Math.min(1,V.wangen))),weit=V.weit+T.weit
   // Beim Lidschlag arbeitet das ganze Auge mit: Die Braue sinkt einen Hauch, das Unterlid kommt entgegen (im Shader)
-  G.ausdruck.set([L0,V.brauen+T.brauen-.13*E*G.k,V.innen,W0,Math.max(0,weit),V.zorn+T.zorn,V.schief+T.schief,V.winkel,Math.max(0,-weit),V.nacken+T.schulter,V.offen,E])
+  G.ausdruck.set([L0,V.brauen+T.brauen+.12*froh-.13*E*G.k,V.innen+.16*froh,W0,Math.max(0,weit),V.zorn+T.zorn,V.schief+T.schief,V.winkel,Math.max(0,-weit),V.nacken+T.schulter,V.offen,E])
   const auf=10*V.offen*(1-weich(1.6*G.spricht))*(1-zu01(1.4*v('druck'))) // nur in Sprechpausen, ein Lippenschluss bleibt dicht
   G.uniform.set([v('kiefer')+.022*auf,v('rundWeich'),v('breitWeich'),druck, (v('spalt')+auf)/14,kraftW,v('reibung'),v('fv'), laecheln,brauen,ernst,wange, malar,orbital,v('kinn')+T.kinn,.85*v('atem')+.23*v('kiefer')+.18*wange,
    unten,v('kieferWange'),Math.max(-.45,Math.min(.45,v('kieferMasse')-v('kiefer'))),.26*druck+.29*v('kinn')+.13*v('rundWeich')+.085*v('breitWeich'), grins,v('frage'),v('zuhoeren')+.25*s.zuhoeren,v('loesen'), v('vorbereiten'),v('waerme'),hals,rippe, ruecken,.56*ein,v('wange'),v('neigung')])
@@ -169,7 +169,7 @@ const MUND_V=`precision highp float;attribute vec4 q;
   yy-=s*cushion*(1.22*strain+.62*contact);
   yy+=.57*contact*ar*fall-.82*m4.y*bell((x+44.)/16.,h/.26)*(1.-protrude)+.43*strain*ar*fall;
   yy-=1.46*m4.x*bell((abs(x)-48.)/21.,h/.35)*(1.+.18*bias*x/52.);
-  float xx=x*(1.+(.09*stretch-.28*protrude-.05*weit)*skin*(1.+.37*sq(x/55.))*ease((87.-abs(x))/27.))+bias*.95*ar*fall*jaw-.096*x*cushion*purse;
+  float xx=x*(1.+(.05*stretch-.105*protrude-.035*weit)*skin*(1.+.37*sq(x/55.))*ease((87.-abs(x))/27.))+bias*.95*ar*fall*jaw-.096*x*cushion*purse;
   float bulge=sin(min(1.,h/.36)*3.14159),z=skin*(4.4*bulge+rund*8.6+1.1-1.7*seal)-.0016*x*x+cushion*(3.25*purse+1.24*contact-.87*strain);
   float across=1.-ease((abs(x)-12.)/42.),near=1.-ease((h-(low>.5?.377:.29))/(low>.5?.25:.24)),soft=(low>.5?.055:.065)*across*near*(1.-.18*contact-.12*protrude);
   yy+=s*54.*h*soft;float crown=sin(3.14159*min(1.,h/(low>.5?.424:.34)));z+=soft*10.*crown;
@@ -269,9 +269,9 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   dy+=-lift*(side<0.?8.:6.)*brow+focus*brow*(4.-.11*(ax-70.))-smile*(3.65*corner+4.8*cheek+1.7*gB((ax-73.)/34.,(y-15.)/10.))-4.1*AU1*inner-3.3*AU2*outer+3.1*focus*inner;
   dy+=auf*((-1.94*AU5+.56*AU7+.39*loesen)*lidO-1.47*AU7*lidU);
   dy-=nah*(grin*(.78*corner+.41*outer)+.8*waerme*(.6*cheek+.3*lidU*auf));dy+=loesen*(.43*corner+.36*inner);
-  dx+=side*(1.72*flare*wing+.94*cheekRaise*fold+buccal*(3.1*breit-4.3*rund-3.4*jaw)+(.58*breit-.42*rund)*fold+(ol+ul)*(.48*breit-.54*rund)*gE(ax/16.));
+  dx+=side*(1.72*flare*wing+.94*cheekRaise*fold+buccal*(1.6*breit-2.*rund-2.4*jaw)+(.3*breit-.2*rund)*fold+(ol+ul)*(.25*breit-.28*rund)*gE(ax/16.));
   dy+=-.87*flare*wing-1.94*cheekRaise*fold-2.55*cheekRaise*cheek+buccal*(4.6*lower-2.9*breit)-corner*(.42*breit-.46*rund)+ul*(-1.45*fv-.8*druck+.56*rund)-ol*(.58*breit+.65*fv);
-  dy-=(side<0.?.93:1.04)*(1.72*malar*bridge+.89*orbital*lidU*auf);dx+=side*(.98*malar*bridge-.81*rund*corner);dy+=.81*lower*bridge-.53*mental*ul;
+  dy-=(side<0.?.93:1.04)*(1.72*malar*bridge+.89*orbital*lidU*auf);dx+=side*(.98*malar*bridge-.4*rund*corner);dy+=.81*lower*bridge-.53*mental*ul;
   float halb=grin*(side<0.?1.:.22)*(1.-.66*rund);dx+=side*(1.12*corner+.56*bridge)*halb;dy-=halb*(1.76*corner+1.34*cheek+.85*bridge+.62*lidU*auf);
   dy+=-frage*(side>0.?1.38:.62)*outer+hoert*.58*lidO;float rs=loesen*(side<0.?1.:.56);dy+=rs*(.84*corner+.65*bridge+.33*cheek)-vorb*(.56*wing+.54*lidO*auf+.34*inner);dx+=side*(.45*vorb*wing-.41*rs*corner);
   dy+=(.37*blickNeu.y)*lidO+.23*blickNeu.y*lidU;

@@ -92,7 +92,12 @@ test('Betonung: ein langes a öffnet deutlich weiter als ein kurzes, Zungenlaute
 })
 test('Ruhiger Mund: große Öffnungen werden gestaucht, kleine bleiben, M schließt ganz, die Breite springt nicht',()=>{
  const x=L.rechne({text:'Heute wird es sonnig, am Nachmittag ziehen ein paar Wolken auf.',salz:3}),G=M.gesicht(zz(9));let weit=0,roh=0,zu=9,breite=[9,-9]
- lauf(G,x,x.dauer,120,(t,g)=>{const w=g.sprache.w;weit=Math.max(weit,g.mund.spalt);roh=Math.max(roh,w[IX.spalt]);if(w[IX.druck]>.9)zu=Math.min(zu,g.mund.spalt);if(w[IX.spalt]>1&&w[IX.spalt]<3)eq.ok(g.mund.spalt>.9*w[IX.spalt]);const b=.09*g.mund.breit-.28*g.mund.rund;breite=[Math.min(breite[0],b),Math.max(breite[1],b)]})
- eq.ok(roh>20&&weit<17&&weit>12,roh+' '+weit);eq.ok(zu<.05,'zu '+zu);eq.ok(breite[1]-breite[0]<.22,'Breite '+breite)
+ lauf(G,x,x.dauer,120,(t,g)=>{const w=g.sprache.w;weit=Math.max(weit,g.mund.spalt);roh=Math.max(roh,w[IX.spalt]);if(w[IX.druck]>.9)zu=Math.min(zu,g.mund.spalt);if(w[IX.spalt]>1&&w[IX.spalt]<3)eq.ok(g.mund.spalt>.9*w[IX.spalt]);const b=.05*g.mund.breit-.105*g.mund.rund;breite=[Math.min(breite[0],b),Math.max(breite[1],b)]})
+ eq.ok(roh>20&&weit<17&&weit>12,roh+' '+weit);eq.ok(zu<.05,'zu '+zu);eq.ok(breite[1]-breite[0]<.09,'Breite '+breite)
 })
 test('Relief: Licht und Verschiebung der Haut entstehen aus derselben Höhe',()=>{eq.match(M.KOPF_V,/float relief\(float x,float y\)/);eq.match(M.KOPF_V,/h0\*\(\.7\*\(motion\.x\+poseNeu\.x\)/);eq.ok(M.KOPF_V.indexOf('float relief')<M.KOPF_V.indexOf('vec3 mimikNeu'))})
+test('Beim Reden blickt sie freundlich: innere Brauen leicht oben, keine gespannte Stirn',()=>{
+ const S=require('../app/gefuehl.js'),x=L.rechne({text:'Der Drucker hat zwei Düsen und ist geschlossen.',salz:2}),G=M.gesicht(zz(12)),s=S.steuerung(()=>S.STANDARD,zz(13));let t=50,innen=0,zorn=0,n=0
+ for(let i=0;i<x.dauer*60;i++){t+=1/60;G.bild(1/60,{id:1,kurven:x,t:i/60},RUHE,{ausdruck:(d,l)=>s.bild(t,d,{...l,stimmung:'talk'}),regler:S.STANDARD});if(i>90){innen+=G.ausdruck[2];zorn=Math.max(zorn,G.ausdruck[5]);n++}}
+ eq.ok(innen/n>.1,'innen '+innen/n);eq.ok(zorn<.06,'Stirn '+zorn)
+})

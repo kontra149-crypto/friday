@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.10 – 26.12.2026
+
+- Nach einem Bildschirmvideo mit echter Stimme nachgemessen: Die Mundwinkel ziehen beim Reden deutlich weniger und weicher hin und her. Runde Laute entstehen durch vorgeschobene Lippen statt durch einen schmalen Mund
+- Wangen werden bei o, u und i nicht mehr so stark ein- und ausgezogen
+- Freundlicherer Blick beim Reden und in Ruhe: Brauen und Stirn sind entspannt statt streng
+
 ## 0.9.9 – 26.12.2026
 
 - Mund beim Reden ruhiger: Er öffnet sich wie im normalen Gespräch, und die Mundwinkel springen nicht mehr zwischen schmal und breit. M, B und P schließen weiter ganz
