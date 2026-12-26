@@ -90,6 +90,7 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 - **Grundspannung** (`Tonus` in `mimik.js`): Kopf, Wangen, Brauen und Lider bewegen sich immer ein wenig, mehrere langsame Schwingungen mit schwankender Stärke. Beim Reden lebhafter, bei Kummer ohne Lächeln, bei „Bewegung aus“ still. Die Phase läuft aufsummiert mit, sonst ruckt es beim Wechsel zwischen Reden und Ruhe.
 - **Lächeln** (`steuerung.bild` in `gefuehl.js`, Shader in `KOPF_V`): eine Feder mit schnellem Anstieg und langsamem Abklingen treibt Mundwinkel, Wangen, Unterlider und Zähne gemeinsam.
 - **Ruhiger Mund** (`stauche` in `gesicht()`): Die Lautkurven sind deutlich gesprochen und werden erst beim Zeichnen auf Gesprächsmaß gestaucht. Kleine Öffnungen und Lippenschluss bleiben.
+- **Kieferkante** (`unter`, `gesichtW` in `KOPF_V`): Kurve am Kinnrand, in allen 7 Designs gleich. Darunter endet die Kieferbewegung. Der Übergang wächst mit der Öffnung, sonst überschlägt sich das Netz.
 - **Relief** (`relief()` in `KOPF_V`): Höhe der Haut aus Kiefer, Rundung, Lächeln und Druck. Beleuchtung und Parallaxe werden daraus berechnet, weich begrenzt, damit keine Flecken entstehen.
 - **Zwischen den Sätzen** (`Leben` in `mimik.js`): kaum merkliches Schweben, alle 7 bis 18 Sekunden eine kleine Regung, beim Zuhören ab und zu ein Nicken. Im Schlaf und bei „Bewegung aus“ steht alles.
 - `lidHaut()` formt das geschlossene Lid als Rundung über dem Augapfel.

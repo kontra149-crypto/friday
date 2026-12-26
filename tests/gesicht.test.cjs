@@ -101,3 +101,11 @@ test('Beim Reden blickt sie freundlich: innere Brauen leicht oben, keine gespann
  for(let i=0;i<x.dauer*60;i++){t+=1/60;G.bild(1/60,{id:1,kurven:x,t:i/60},RUHE,{ausdruck:(d,l)=>s.bild(t,d,{...l,stimmung:'talk'}),regler:S.STANDARD});if(i>90){innen+=G.ausdruck[2];zorn=Math.max(zorn,G.ausdruck[5]);n++}}
  eq.ok(innen/n>.1,'innen '+innen/n);eq.ok(zorn<.06,'Stirn '+zorn)
 })
+test('Kinn gleitet vor dem Hals: Unter der Kieferkante endet die Bewegung, und das Netz überschlägt sich nicht',()=>{
+ const m=M.KOPF_V.match(/unter=y-\(229\.5-\.0052\*ax\*ax\),gesichtW=1\.-smoothstep\(1\.,3\.\+max\(5\.,([\d.]+)\*lower\)\+16\./);eq.ok(m,'Kante fehlt')
+ const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
+ for(const lower of [.1,.3,.5,.75,.95]){const hub=25*lower,w=y=>1-ss(1,3+Math.max(5,m[1]*lower),y-229.5);let alt=-1e9
+  for(let y=200;y<300;y+=.5){const neu=y+hub*w(y);eq.ok(neu>alt,'überschlägt sich bei '+lower+' / '+y);alt=neu}
+  eq.equal(w(229.5),1);eq.equal(w(229.5+45),0,'Hals steht')}
+ eq.doesNotMatch(M.KOPF_V,/sehne\*jaw/)
+})

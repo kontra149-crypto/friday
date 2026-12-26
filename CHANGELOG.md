@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.9.11 – 26.12.2026
+
+- Beim Reden bewegt sich das Kinn ohne den Hals: Der Unterkiefer gleitet vor dem Hals, statt die Haut darunter mitzuziehen. Unter dem Kinn liegt dabei ein weicher Schatten
+
 ## 0.9.10 – 26.12.2026
 
 - Nach einem Bildschirmvideo mit echter Stimme nachgemessen: Die Mundwinkel ziehen beim Reden deutlich weniger und weicher hin und her. Runde Laute entstehen durch vorgeschobene Lippen statt durch einen schmalen Mund
