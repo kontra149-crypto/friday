@@ -9,7 +9,6 @@ from .datenbank import Datenbank
 from .sprache_de import TAGE
 
 START = [
-    ("Gaming-Modus", ["Öffne Discord", "Öffne Steam", "Öffne Spotify", "Mini"], "", ""),
     ("Arbeitsmodus", ["Öffne Outlook", "Zentrale", "Was steht heute noch an?"], "", ""),
     ("Guten Morgen", ["Wie wird das Wetter?", "Was steht heute an?", "Welche Aufgaben sind offen?"], "", ""),
 ]
@@ -24,6 +23,10 @@ class Routinen:
         if neu:
             for n, b, z, t in START:
                 self.speichere(None, n, b, z, t)
+        # Bis 0.9.17 gab es den Gaming-Modus als Routine, die Programme öffnet. Nur die unveränderte Vorgabe verschwindet, eigene bleiben.
+        for r in self.alle():
+            if r["name"] == "Gaming-Modus" and not r["zeit"] and r["befehle"][:-1] == ["Öffne Discord", "Öffne Steam", "Öffne Spotify"] and r["befehle"][-1] in ("Mini", "Insel"):
+                self.loesche(r["id"])
 
     def alle(self) -> list[dict]:
         return [dict(id=i, name=n, befehle=json.loads(b), zeit=z, tage=t) for i, n, b, z, t in

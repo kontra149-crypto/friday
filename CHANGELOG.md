@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.18 – 26.12.2026
+
+- Systemcheck prüft jetzt auch Virenschutz, Windows-Updates und den Zustand der Festplatten, ohne Administratorrechte. Liegt der letzte Virenscan über einen Tag zurück, startet im Hintergrund ein Schnellscan mit dem Microsoft Defender, und Friday meldet das Ergebnis. Beim Spielen im Vollbild startet kein Scan
+- Einzeln geht es auch: „Virenscan“, „Gibt es Windows-Updates?“, „Wie gesund sind meine Festplatten?“
+- Gaming-Modus öffnet keine Programme mehr. Er lässt die Effekte ruhen, geht in den Mini-Modus und spart Leistung. Beim Ausschalten geht es zur vorherigen Ansicht zurück. Die alte Routine „Gaming-Modus“ verschwindet, wenn du sie nicht geändert hast
+
 ## 0.9.17 – 26.12.2026
 
 - Gaming-Modus als Schnellknopf: unten rechts in der Zentrale und in der aufgeklappten Dynamic Island. Ein Klick startet die Routine „Gaming-Modus“, noch ein Klick oder „Gaming-Modus aus“ beendet ihn

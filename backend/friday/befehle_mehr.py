@@ -269,6 +269,11 @@ class AlleBefehle(Befehle):
     async def gaming_aus(self, m):
         return Antwort("Gaming-Modus ist aus.", ui=[{"aktion": "gaming", "an": False}])
 
+    @befehl(r"(?:(?:starte?|aktiviere?|öffne|schalte?|mach(?:e)?|wechsle in|geh(?:e)? in) )?(?:den )?gaming[- ]?modus(?: (?:an|ein|starten|aktivieren|einschalten|anschalten))?", vorrang=True)
+    async def gaming_an(self, m):
+        """Nur die Anzeige: Effekte ruhen, Mini-Modus, weniger Leistung. Öffnet keine Programme."""
+        return Antwort("Gaming-Modus ist an.", ui=[{"aktion": "gaming", "an": True}])
+
     @befehl(r"(?:starte?|aktiviere?|öffne) (?:meine[n]? |den |die |das )?(?P<x>.+?(?:-?\s?modus|-?\s?routine))", r"(?P<x>.+?-?\s?(?:modus|routine))(?: starten| an| aktivieren)?", r"(?P<x>guten morgen|feierabend|gute nacht)", vorrang=True)
     async def routine(self, m):
         r = self.routinen.finde(m["x"])

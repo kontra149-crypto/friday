@@ -100,7 +100,7 @@ class Gewohnheiten:
 
     @staticmethod
     def erledigt(m: dict, routinen: list[dict]) -> bool:
-        """Gibt es schon eine Routine, die genau diese Programme öffnet? Eine größere wie der Gaming-Modus zählt nicht."""
+        """Gibt es schon eine Routine, die genau diese Programme öffnet? Eine größere, die mehr öffnet, zählt nicht."""
         for r in routinen:
             auf = " , ".join(re.sub(r"^öffne\s+", "", b.lower()) for b in r["befehle"] if b.lower().startswith("öffne "))
             if all(w.lower() in auf for w in m["was"]) and len([x for x in re.split(r"\s*,\s*|\s+und\s+", auf) if x]) <= len(m["was"]):

@@ -26,6 +26,56 @@ def heiss_ab(bauteil: str) -> int:
     return {"Prozessor": 90, "Grafikkarte": 85, "Arbeitsspeicher": 75}.get(bauteil, 65)
 
 
+ZUSTAND = {"gut": "gesund", "warnung": "Windows warnt vor diesem Laufwerk", "defekt": "defekt", "unbekannt": "Windows nennt keinen Zustand"}
+
+
+def platten_urteil(p: list[dict] | None) -> tuple[str, str]:
+    """(gut | achtung | offen, Satz oder Satzteil)"""
+    if not p or all(x["zustand"] == "unbekannt" for x in p):
+        return "offen", "den Zustand der Festplatten"
+    if krank := [x["name"] for x in p if x["zustand"] in ("warnung", "defekt")]:
+        return "achtung", f"Windows meldet ein Problem mit {aufzaehlung(krank)}. Sichere deine Daten bald."
+    n = sum(x["zustand"] == "gut" for x in p)
+    return "gut", "das Laufwerk ist gesund" if n == len(p) == 1 else f"alle {n} Laufwerke sind gesund" if n == len(p) else f"{n} von {len(p)} Laufwerken sind gesund, der Rest nennt keinen Zustand"
+
+
+def schutz_urteil(s: dict | None) -> tuple[str, str]:
+    if not s:
+        return "offen", "den Virenschutz"
+    if s["funde"]:
+        return "achtung", f"{s['name']} meldet eine aktive Bedrohung: {aufzaehlung(s['funde'][:2])}. Öffne bitte die Windows-Sicherheit."
+    if not s["an"]:
+        return "achtung", "Dein Virenschutz ist ausgeschaltet."
+    if s["alter"] > 7:
+        return "achtung", "Die Virenkennungen sind veraltet."
+    return "gut", "der Virenschutz ist aktiv"
+
+
+def schutz_zeilen(s: dict | None) -> list[str]:
+    if not s:
+        return ["- nicht prüfbar"]
+    scan = f"- Letzter Scan: {datetime.fromtimestamp(s['scan']):%d.%m.%Y, %H:%M} Uhr" if s["scan"] else "- Letzter Scan: unbekannt"
+    return [f"- {s['name']}: {'aktiv' if s['an'] else 'ausgeschaltet'}", "- Virenkennungen: " + ("aktuell" if s["alter"] <= 7 else "veraltet"), scan, *(f"- Bedrohung: {f}" for f in s["funde"])]
+
+
+def update_urteil(u: dict | None) -> tuple[str, str]:
+    if not u:
+        return "offen", "die Windows-Updates"
+    n = sum(not wahl for _, wahl in u["liste"])
+    if u["neustart"]:
+        return "achtung", "Windows braucht einen Neustart, um Updates abzuschließen."
+    if n:
+        return "achtung", "Ein Windows-Update wartet." if n == 1 else f"{n} Windows-Updates warten."
+    return "gut", "Windows ist aktuell"
+
+
+def update_zeilen(u: dict | None) -> list[str]:
+    if not u:
+        return ["- nicht prüfbar"]
+    return [*([f"- {t}{' (wahlweise)' if w else ''}" for t, w in u["liste"][:12]] or ["- Kein Update wartet"]), *(["- Neustart nötig"] if u["neustart"] else []),
+            f"- Windows hat zuletzt gesucht: {datetime.fromtimestamp(u['geprueft']):%d.%m.%Y, %H:%M} Uhr" if u["geprueft"] else "- Letzte Suche von Windows: unbekannt"]
+
+
 def laufwerke() -> list[tuple[str, int, int]]:
     """(Name, frei, gesamt) in Bytes, ohne CD und Kleinstlaufwerke."""
     aus = []
@@ -58,6 +108,8 @@ class NeueBefehle(DienstBefehle):
         self.telefon = telefon or Telefon()
         self.mcp = mcp or Mcp()
         self.downloads = downloads or Downloads()
+        self.melde = None                      # sagt später Bescheid, setzt der Assistent
+        self._scan: asyncio.Task | None = None
 
     def _online(self) -> None:
         if self.e.ki_modus == "offline":
@@ -244,11 +296,17 @@ class NeueBefehle(DienstBefehle):
             r"(?:check(?:e)?|prüf(?:e)?|überprüf(?:e)?|untersuch(?:e)?|teste?) (?:mal |bitte |jetzt )*(?:meine?n?|den|das|de[nr]) (?:pc|computer|rechner|system)(?: (?:durch|mal|bitte))*",
             r"(?:ist|läuft) (?:mit )?(?:mein(?:em?)?|der|dem|das) (?:pc|computer|rechner|system) (?:alles )?(?:in ordnung|okay|ok|gesund|gut|rund|normal)", vorrang=True)
     async def systemcheck(self, m):
-        """Nur lesen: Auslastung, Speicher, Laufwerke, Temperaturen, Laufzeit. Was nicht messbar ist, steht als nicht messbar da."""
-        cpu, warm, platten, viel = await asyncio.gather(asyncio.to_thread(psutil.cpu_percent, .8), asyncio.to_thread(self.system.temperaturen),
+        """Liest Auslastung, Laufwerke, Temperaturen, Virenschutz, Updates und Plattenzustand. Was nicht prüfbar ist, steht auch so da.
+        Liegt der letzte Virenscan über einen Tag zurück, startet ein Schnellscan im Hintergrund."""
+        schutz, neu, gesund, cpu, warm, platten, viel = await asyncio.gather(
+            asyncio.to_thread(self.system.virenschutz), asyncio.to_thread(self.system.windows_updates), asyncio.to_thread(self.system.festplatten),
+            asyncio.to_thread(psutil.cpu_percent, .8), asyncio.to_thread(self.system.temperaturen),
                                                        asyncio.to_thread(laufwerke), asyncio.to_thread(speicherfresser))
+        sicher, offen, achtung = [], [], []
+        for urteil in (platten_urteil(gesund), schutz_urteil(schutz), update_urteil(neu)):
+            {"gut": sicher, "achtung": achtung, "offen": offen}[urteil[0]].append(urteil[1])
         ram, tage, gb = psutil.virtual_memory(), (time.time() - psutil.boot_time()) / 86400, lambda b: f"{b / 2**30:.1f}".replace(".", ",")
-        gut, achtung = [f"Prozessor {round(cpu)} %"], []
+        gut = [f"Prozessor {round(cpu)} %"]
         if self.k.gpu is not None:
             gut.append(f"Grafikkarte {self.k.gpu} %")
         gut.append(f"Arbeitsspeicher {round(ram.percent)} %")
@@ -265,17 +323,75 @@ class NeueBefehle(DienstBefehle):
         if warm:
             n, t = max(warm, key=lambda x: x[1] - heiss_ab(x[0]))
             gut.append(f"{n} {round(t)} °C")
-        kurz = " ".join(achtung[:3]) if achtung else "Dein Computer ist in Ordnung. " + aufzaehlung(gut) + "."
+        kurz = " ".join(achtung[:4]) if achtung else "Dein Computer ist in Ordnung. " + (aufzaehlung(sicher)[:1].upper() + aufzaehlung(sicher)[1:] + ". " if sicher else "") + aufzaehlung(gut) + "."
+        if offen:
+            kurz += f" Nicht prüfen konnte ich {aufzaehlung(offen)}."
+        scan = ""
+        if schutz and schutz["defender"] and time.time() - schutz["scan"] > 86400 and not await asyncio.to_thread(self.system.beschaeftigt):
+            scan = self._starte_scan()
+            kurz += " " + scan
         lauf = f"{int(tage)} Tage" if tage >= 2 else f"{round(tage * 24)} Stunden"
         text = "\n".join(["### Auffällig", *(f"- {x}" for x in achtung or ["Nichts"]),
+                          "### Virenschutz", *schutz_zeilen(schutz), *([f"- {scan}"] if scan else []),
+                          "### Windows-Updates", *update_zeilen(neu),
+                          "### Zustand der Festplatten", *([f"- {p['name']} ({p['art']}, {p['gb']} GB): {ZUSTAND[p['zustand']]}" for p in gesund] if gesund else ["- nicht prüfbar"]),
                           "### Auslastung", f"- Prozessor: {round(cpu)} %", f"- Grafikkarte: {f'{self.k.gpu} %' if self.k.gpu is not None else 'nicht messbar'}",
                           f"- Arbeitsspeicher: {round(ram.percent)} %, {gb(ram.available)} von {gb(ram.total)} GB frei",
-                          "### Laufwerke", *([f"- {n}: {round(f / 2**30)} von {round(a / 2**30)} GB frei" for n, f, a in platten] or ["- nicht messbar"]),
+                          "### Freier Platz", *([f"- {n}: {round(f / 2**30)} von {round(a / 2**30)} GB frei" for n, f, a in platten] or ["- nicht messbar"]),
                           "### Temperaturen", *([f"- {n}: {round(t)} °C" for n, t in warm] or ["- nicht messbar"]),
                           *([] if any(n == "Prozessor" for n, _ in warm) else ["- Prozessor: dafür brauche ich den LibreHardwareMonitor (Zahnrad, Konten und Geräte)"]),
                           *(["### Größte Speichernutzer", *(f"- {n}: {gb(b)} GB" for n, b in viel)] if viel else []),
-                          "### Laufzeit", f"- Seit dem letzten Start: {lauf}", "", "Nicht geprüft: Viren, Windows-Updates und der Zustand der Festplatten."])
+                          "### Laufzeit", f"- Seit dem letzten Start: {lauf}"])
         return Antwort(kurz, karte=ZENTRALE["system"], ui=[{"aktion": "ergebnis", "titel": "Systemcheck", "text": text}])
+
+    def _starte_scan(self) -> str:
+        if self._scan and not self._scan.done():
+            return "Ein Virenscan läuft schon, ich melde mich, wenn er fertig ist."
+
+        async def los():
+            try:
+                x = await asyncio.to_thread(self.system.virenscan)
+            except Exception:
+                x = "fehler"
+            self.freigaben.protokoll("virenscan", x, x != "fehler")
+            if self.melde:
+                self.melde(Antwort({"sauber": "Der Virenscan ist fertig. Es wurde nichts gefunden.",
+                                    "fund": "Achtung, der Virenscan hat etwas gefunden. Öffne bitte die Windows-Sicherheit und sieh dort unter Schutzverlauf nach."}
+                                   .get(x, "Der Virenscan hat nicht geklappt. Starte ihn bitte in der Windows-Sicherheit unter Viren- und Bedrohungsschutz."),
+                                   "fertig" if x == "sauber" else "fehler"))
+        self._scan = asyncio.create_task(los())
+        return "Einen Virenscan habe ich gestartet, ich melde mich, wenn er fertig ist."
+
+    @befehl(r"(?:(?:mach(?:e)?|starte?|führ(?:e)?) (?:mal |bitte )*(?:einen? |den )?)?(?:schnellen )?viren[- ]?(?:scan|check|prüfung|test|suche)(?: (?:starten|machen|durchführen|durch))?",
+            r"(?:prüf(?:e)?|überprüf(?:e)?|scann?(?:e)?|untersuch(?:e)?|check(?:e)?) (?:mal |bitte )*(?:(?:meinen|den) (?:pc|computer|rechner)|mein system|das system) (?:nach|auf) (?:viren|schadsoftware|malware|trojaner)",
+            r"(?:hab(?:e)? ich|hat mein (?:pc|computer|rechner)|sind auf meinem (?:pc|computer|rechner)) (?:einen |irgendwelche )?(?:viren|virus|trojaner|schadsoftware)", vorrang=True)
+    async def viren(self, m):
+        s = await asyncio.to_thread(self.system.virenschutz)
+        if not s:
+            return Antwort("Den Virenschutz kann ich hier nicht abfragen.", "fehler")
+        art, satz_ = schutz_urteil(s)
+        satz_ = satz_ if art == "achtung" else f"{s['name']} ist aktiv."
+        if not s["defender"]:
+            return Antwort(satz_ + (f" Einen Scan startest du direkt in {s['name']}." if s["an"] else ""), "fertig" if art == "gut" else "fehler")
+        return Antwort(f"{satz_} {self._starte_scan()}")
+
+    @befehl(r"(?:(?:gibt es|habe ich|sind|stehen) (?:noch )?(?:neue |offene |irgendwelche )?)?windows[- ]?updates?(?: (?:da|offen|aus|prüfen|verfügbar|an))?", r"(?:prüf(?:e)?|such(?:e)?|check(?:e)?|schau) (?:mal |bitte )*(?:nach |die )?(?:neuen? )?windows[- ]?updates?",
+            r"ist (?:mein )?windows (?:noch )?(?:aktuell|auf dem neuesten stand)", vorrang=True)
+    async def updates(self, m):
+        u = await asyncio.to_thread(self.system.windows_updates)
+        art, satz_ = update_urteil(u)
+        if art == "offen":
+            return Antwort("Die Windows-Updates kann ich hier nicht abfragen.", "fehler")
+        return Antwort("Windows ist aktuell, es wartet kein Update." if art == "gut" else satz_, ui=[{"aktion": "ergebnis", "titel": "Windows-Updates", "text": "\n".join(update_zeilen(u))}])
+
+    @befehl(r"(?:wie gesund sind|wie geht es) (?:meinen?|den?|die) (?:festplatten?|ssds?|laufwerken?|laufwerke)", r"(?:festplatten?|ssd|laufwerks?)[- ]?(?:zustand|check|gesundheit|prüfung|test)",
+            r"(?:zustand|gesundheit) (?:der|meiner) (?:festplatten?|ssds?|laufwerke)", r"(?:prüf(?:e)?|überprüf(?:e)?|check(?:e)?|teste?) (?:mal |bitte )*(?:meine|die) (?:festplatten?|ssds?|laufwerke)", vorrang=True)
+    async def plattenzustand(self, m):
+        p = await asyncio.to_thread(self.system.festplatten)
+        if not p:
+            return Antwort("Den Zustand der Festplatten kann ich hier nicht abfragen.", "fehler")
+        art, satz_ = platten_urteil(p)
+        return Antwort(satz_[:1].upper() + satz_[1:].rstrip(".") + ".", ui=[{"aktion": "ergebnis", "titel": "Zustand der Festplatten", "text": "\n".join(f"- {x['name']} ({x['art']}, {x['gb']} GB): {ZUSTAND[x['zustand']]}" for x in p)}])
 
     # --- Kontakte und Anrufe ------------------------------------------
     def _kontakt(self, name: str) -> dict | None:
