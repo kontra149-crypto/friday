@@ -71,5 +71,5 @@ test('Bearbeiten: Kacheln landen nie übereinander und nie unter der Kopfzeile',
 test('Spalten: keine festen Plätze, Seite bleibt gemerkt, Prüfung bei jeder Änderung',()=>{
  const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Wohin mit einer neuen'))+')'),j=x=>JSON.parse(JSON.stringify(x)),ab=o=>i=>o[i]||0
  eq.deepEqual(j(f([[0,100],[1,100],[2,100]],400,10,ab({2:1}))),[[0,1],[2]]);eq.deepEqual(j(f([[0,100],[1,100]],400,10,ab({1:2}))),[[0],[],[1]]);eq.deepEqual(j(f([[0,100],[1,300],[2,100]],320,10,ab({2:1}))),[[0],[1],[2]])
- eq.match(q,/spaltenOrdnen\(\)\n if\(innerWidth/);eq.match(q,/kZiel===null&&stoerer\(\)===undefined/);eq.match(q,/stoerer=\(\)=>\{const l=sichtbare\(\)\.map\(ortVon\)/)
+ eq.match(q,/spaltenOrdnen\(\)\r?\n if\(innerWidth/);eq.match(q,/kZiel===null&&stoerer\(\)===undefined/);eq.match(q,/stoerer=\(\)=>\{const l=sichtbare\(\)\.map\(ortVon\)/)
 })
