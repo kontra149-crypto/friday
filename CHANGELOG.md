@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.13 – 26.12.2026
+
+- Mund mit Tiefe: Lippen sind rund schattiert, mit feinen Fältchen. Der Glanz klebt nicht mehr fest, er wandert mit Kopfdrehung und Öffnung
+- Mundinneres: Zähne werden nach hinten dunkler, Zunge und Rachenraum sind besser zu sehen
+- Weicher Schatten unter der Unterlippe und in den Mundwinkeln, der sich beim Sprechen verändert
+- Lippenfarbe natürlicher und weniger knallig, in allen 7 Designs
+
 ## 0.9.12 – 26.12.2026
 
 - Kacheln verschieben ohne Ruckeln: Die Kachel hängt direkt am Zeiger, die anderen rücken schon beim Ziehen zur Seite, eine Lücke zeigt den Platz, beim Loslassen gleitet sie hinein. Hilfslinien gibt es nur noch in der freien Mitte und sie ziehen weich an

@@ -185,22 +185,22 @@ const MUND_V=`precision highp float;attribute vec4 q;
   float art=q.z,u=q.x,v=q.y;vec3 p;a=vec4(0.);b=vec4(0.);c=vec2(0.);
   if(art<.5){ // Zunge
    float x=u*(37.-12.*v);p=vec3(x,6.9+3.1*jaw-4.1*body+7.*u*u-3.2*sin(3.14*v)-tip*8.3*v*v+3.5*pow(v,7.),-58.+v*(36.+adv*6.));
-   float l=(.25+.6*v)*(1.-.67*u*u)*(.68+.32*ease(gap/10.))*(1.-.18*exp(-sq(x/3.)))*(.76-.27*rund),moist=bell((x+4.-kopf.x*31.+2.*adv)/10.,(v-.7-.08*tip)/.085)*reveal,neck=(1.-.32*ease((v-.81)/.19))*(.82+.18*ease((p.y-1.)/4.));
+   float l=(.25+.6*v)*(1.-.67*u*u)*(.86+.34*ease(gap/9.))*(1.-.24*exp(-sq(x/3.)))*(.88-.3*rund),moist=bell((x+4.-kopf.x*31.+2.*adv)/10.,(v-.7-.08*tip)/.085)*reveal,neck=(1.-.32*ease((v-.81)/.19))*(.82+.18*ease((p.y-1.)/4.));
    a=vec4(vec3(129.,52.,61.)*l*neck+vec3(7.,6.,7.)*moist+vec3(5.,1.,4.),0.);
   }else if(art<1.5){ // Zähne: q.w = Reihe*6 + Seite*3 + Nummer
    float lower=step(5.5,q.w),r=q.w-6.*lower,side=r>2.5?1.:-1.,n=r>2.5?r-3.:r,w0=n<.5?0.:n<1.5?13.8:25.3,w1=n<.5?13.8:n<1.5?25.3:36.4;
    float x=side*(w0+(w1-w0)*(u+1.)*.5),edge=1.65-.0015*x*x-.47*n-.81*pow(u,6.)-.16*side+.18*u*side,y=lower>.5?4.25+8.1*jaw+.002*x*x+12.*v:edge-14.*v;
    p=vec3(x,y,-10.-.01*x*x-1.6*u*u-2.6*exp(-v*18.)-lower*3.1);
-   float froh=clamp(1.4*(m4.x-.3),0.,1.)*reveal,occ=ease((y+raise(x)+2.5+2.2*froh)/(6.4-1.8*froh))*(.65+.35*zahn),ill=occ*(.995-.64*sq(x/37.))*(1.-.93*protrude),gl=exp(-sq((u+.22*side+kopf.x*6.)/.28)-sq((v-.18)/.12));
-   float l=(.14+.86*ill)*(.97-.155*pow(u,6.)+.11*gl)*(.8+.3*ease(gap/7.)+.24*fv)*(lower>.5?.36:1.),tr=exp(-v*15.);l*=(1.-.025*n+.012*side)*(1.-.12*tr);float sp=gl*ill*reveal*6.;
-   a=vec4(212.*l+8.+sp,200.*l+3.+sp,199.*l+5.+sp+tr*l*6.,1.);
+   float froh=clamp(1.4*(m4.x-.3),0.,1.)*reveal,occ=ease((y+raise(x)+2.5+2.2*froh)/(6.4-1.8*froh))*(.65+.35*zahn),ill=occ*(1.-.86*sq(x/37.)*(1.12-.12*sq(x/37.)))*(1.-.9*protrude),gl=exp(-sq((u+.22*side+kopf.x*6.)/.28)-sq((v-.18)/.12));
+   float l=(.14+.86*ill)*(.95-.25*pow(u,6.)+.12*gl)*(.8+.3*ease(gap/7.)+.24*fv)*(lower>.5?.36:1.),tr=exp(-v*15.);l*=(1.-.025*n+.012*side)*(1.-.12*tr);float sp=gl*ill*reveal*6.;
+   a=vec4(206.*l+8.+sp,193.*l+3.+sp,188.*l+5.+sp+tr*l*6.,1.);
   }else if(art<3.5){ // Lippen als zwei Bänder, danach ihre nach innen rollende Kante
    p=strip(u,art<2.5?v:0.,q.w);float ar=arch(u*89.);a=vec4(licht,u*89.,restY,art<2.5?2.:3.);b=vec4(hoehe,q.w,0.,0.);
    if(art>2.5){float d=v,w=ar*reveal*min(gap*.16,q.w>.5?1.76:1.04);p.y-=(q.w>.5?1.:-1.)*w*sin(d*1.5708);p.z-=ar*(1.9*d+4.4*d*d)*reveal+.35;b.zw=vec2(d*ease(w/.13),(q.w>.5?6.5:2.)*bell((d-.26)/.18,(u+.09)/.24)*reveal);}
   }else{p=vec3(u*90.,v*55.,-95.);a=vec4(0.,0.,0.,4.);b.z=ease(gap/14.);c=p.xy;gl_Position=vec4(u,v,.999,1.);return;}
   float persp=850./(850.-p.z);c=p.xy;
   gl_Position=vec4((p.x+p.z*kopf.x)*persp/90.,(p.y+p.z*kopf.y)*persp/55.,-(p.z+35.)/66.,1.);}`
-const MUND_F=`precision highp float;varying vec4 a;varying vec4 b;varying vec2 c;uniform vec4 lippen;uniform vec2 ton;uniform float rot;uniform vec4 m0;${GL_TEX}
+const MUND_F=`precision highp float;varying vec4 a;varying vec4 b;varying vec2 c;uniform vec4 lippen;uniform vec2 ton;uniform float rot;uniform vec4 m0;uniform vec2 kopf;${GL_TEX}
  float bell(float x,float y){return exp(-x*x-y*y);}float ease(float t){t=clamp(t,0.,1.);return t*t*(3.-2.*t);}
  vec3 lippenfarbe(float x,float y,float h,float low,float l,vec2 mitte){
   vec2 p=(mitte+vec2(x,y)*${MASS})/vec2(1024.,1536.),s=vec2(1./1024.,1./1536.);vec3 k=tex(p),w=.25*(tex(p+vec2(s.x,0.))+tex(p-vec2(s.x,0.))+tex(p+vec2(0.,s.y))+tex(p-vec2(0.,s.y)));
@@ -210,15 +210,29 @@ const MUND_F=`precision highp float;varying vec4 a;varying vec4 b;varying vec2 c
   float r=abs(x)/55.,taper=max(0.,1.-pow(r+1e-5,2.52)),grenze=low>.5?24.7*taper:15.2*taper+2.15*exp(-sq((abs(x)-12.)/7.)),maske=ease((grenze+3.45-54.*h)/7.6)*ease((55.-abs(x))/11.);
   float warm=mix(ton.x,ton.y,gW),t=rot*maske*ease((k.r-25.)/83.)*(1.-.84*ease((k.g-93.)/79.));
   return k+t*vec3(38.-20.*warm,-12.-3.*warm,-21.+24.*warm);}
+ // Lippen als runde Polster. n: 0 an der Mundlinie, 1 am Lippenrand. Der gemalte Glanz des Bildes wird gedämpft, der neue wandert mit Kopf und Öffnung
+ vec3 lippentiefe(vec3 k,float x,float h,float low,vec2 mitte,float y){
+  float r=abs(x)/55.,taper=max(0.,1.-pow(r+1e-5,2.52)),rand=low>.5?24.7*taper:15.2*taper+2.15*exp(-sq((abs(x)-12.)/7.)),n=54.*h/max(rand,2.),maske=ease((rand+1.5-54.*h)/5.5)*ease((54.-abs(x))/9.);if(maske<.004)return k;
+  float auf=ease(m0.x/12.),L=dot(k,vec3(.3,.5,.2));
+  vec2 p=(mitte+vec2(x,y)*${MASS})/vec2(1024.,1536.),s=vec2(7./1024.,4./1536.);float um=255.*.25*dot(tex(p+vec2(s.x,0.))+tex(p-vec2(s.x,0.))+tex(p+vec2(0.,s.y))+tex(p-vec2(0.,s.y)),vec3(.3,.5,.2));
+  k*=1.-maske*.62*clamp((L-um)/(L+30.),0.,.4);
+  k=mix(k,dot(k,vec3(.3,.5,.2))*vec3(1.18,.94,.97),.15*maske);                                 // weniger knallig
+  float fl=x+2.2*n*x/(9.+abs(x)),falten=.5*sin(fl*1.72+.9*sin(fl*.47))+.3*sin(fl*2.9+1.7)+.2*sin(fl*.83+.6);falten*=ease(n/.25)*ease((1.12-n)/.35)*(1.-.45*clamp(m0.z,0.,1.));
+  float d=low>.5?.105*exp(-sq((n-.36)/.27))-.25*ease((n-.55)/.6)-.13*exp(-n*8.)+.035*exp(-sq((abs(x)-13.)/10.))*exp(-sq((n-.4)/.3))
+               :-.05-.12*exp(-n*5.)+.10*ease((n-.35)/.6)+.045*exp(-sq(x/8.))*exp(-sq((n-.45)/.35));
+  d-=.27*pow(r,2.4)+.032*falten*-1.+.05*auf*exp(-n*4.);
+  float cx=-5.-120.*kopf.x,cn=(low>.5?.37:.66)+2.2*kopf.y+(low>.5?.1:-.06)*auf,br=low>.5?17.:10.;
+  float glanz=exp(-sq((x-cx)/br)-sq((n-cn)/(low>.5?.15:.13)))*(.62+.55*falten)*(low>.5?1.:.42),punkt=low>.5?exp(-sq((x-cx-4.)/4.6)-sq((n-cn+.03)/.075)):0.;
+  return k*(1.+maske*d)+maske*max(0.,glanz)*vec3(40.,33.,36.)+maske*punkt*vec3(34.,31.,33.);}
  void main(){
   vec2 mitte0=mix(lippen.xy,lippen.zw,smoothstep(.2,.8,wandel));welle((mitte0+c*${MASS})/vec2(1024.,1536.));vec2 mitte=mix(lippen.xy,lippen.zw,gW);
   vec3 haut=tex((mitte+vec2(0.,58.)*${MASS})/vec2(1024.,1536.));haut/=dot(haut,vec3(.3,.5,.2))+.05;haut=mix(vec3(1.),clamp(haut,vec3(.6),vec3(1.5)),.42);
   vec3 k;float z;
   if(a.w<.5){k=a.rgb*mix(vec3(1.),haut,.5);z=.25;}
   else if(a.w<1.5){k=a.rgb*haut;z=.35;}
-  else if(a.w<2.5){k=lippenfarbe(a.y,a.z,b.x,b.y,a.x,mitte);z=1.;}
-  else if(a.w<3.5){float low=b.y,d=b.z;k=lippenfarbe(a.y,a.z,0.,low,a.x,mitte);vec3 hue=low>.5?vec3(65.,21.,33.):vec3(50.,14.,25.);k=k*(1.-d)+d*hue*(1.-.43*d)+b.w;z=.8;}
-  else{float s=bell(c.x/34.,(c.y-9.)/7.)*b.z;k=vec3(19.,7.,15.)+vec3(28.,7.,10.)*s;z=0.;}
+  else if(a.w<2.5){k=lippentiefe(lippenfarbe(a.y,a.z,b.x,b.y,a.x,mitte),a.y,b.x,b.y,mitte,a.z);z=1.;}
+  else if(a.w<3.5){float low=b.y,d=b.z;k=lippentiefe(lippenfarbe(a.y,a.z,0.,low,a.x,mitte),a.y,0.,low,mitte,a.z);vec3 hue=low>.5?vec3(65.,21.,33.):vec3(50.,14.,25.);k=k*(1.-d)+d*hue*(1.-.43*d)+b.w;z=.8;}
+  else{float s=bell(c.x/34.,(c.y-9.)/7.)*b.z;k=vec3(15.,5.,10.)+vec3(38.,12.,16.)*s;z=0.;}
   // Tiefe im Alphakanal: daraus entsteht beim Einsetzen der Kontaktschatten
   gl_FragColor=vec4(k/255.,z<.1?0.:z>.7?1.:clamp((35.-(gl_FragCoord.z*2.-1.)*66.-0.)/1000.+z,.1,.6));}`
 function mundGitter(){
@@ -306,6 +320,8 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   l+=halb*(.026*cheek-.049*dimple)-.065*gB((ax-74.)/30.,(y+8.)/5.)*AU7-.057*focus*inner+.052*lift*outer-(.03+.085*lower)*(1.-gesichtW)*gE((229.5-.0052*ax*ax+34.-y)/34.)*gE((104.-ax)/24.)*step(.001,lower)+.028*ein*kehle+.020*rippe*clav-.013*hals*basis+.009*ruecken*trap;
   rO=lower;rR=rund;rS=a0.x+.5*smile;rW=a0.w+.5*cheekRaise;rD=druck;rK=mental;rB=max(0.,breit);
   float h0=relief(x,y),hx=(relief(x+3.,y)-relief(x-3.,y))/6.,hy=(relief(x,y+3.)-relief(x,y-3.))/6.,hh=relief(x+7.,y)+relief(x-7.,y)+relief(x,y+7.)+relief(x,y-7.)-4.*h0;
+  // Schatten der Unterlippe auf dem Kinn: tiefer, wenn sie vorgeschoben ist oder der Mund sich öffnet. Daneben die weichen Mulden der Mundwinkel
+  l-=(.055+.075*rund+.06*lower+.05*druck)*gB(x/33.,(y-177.)/7.5)+(.05+.05*lower)*gB((ax-62.)/8.,(y-143.)/9.);
   float rl=.16*hx+.52*hy-.022*hh;l+=rl/(1.+abs(rl)*(rl<0.?8.5:6.));                     // Licht von oben, Mulden dunkler, Kuppen heller
   dx+=h0*(.7*(motion.x+poseNeu.x)+x/1150.);dy+=h0*(.7*(motion.y+poseNeu.y)+(y-60.)/1150.); // was vorsteht, wandert bei gedrehtem Kopf weiter
   return vec3(dx,dy,0.)*${MASS}+vec3(0.,0.,l);}`
@@ -324,7 +340,7 @@ const KOPF_F=`varying float lichtNeu;uniform sampler2D mundbild;uniform vec4 mun
   float innen=1.-smoothstep(.6,.75,m.a);
   if(innen>0.){float schatten=0.,unter=0.;for(int i=0;i<4;i++){float r=i==0?.67:i==1?1.67:i==2?3.33:5.67;
    float o=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(0.,-r)).a),l=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(-r,-.5*r)).a),R=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(r,-.5*r)).a),n=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(0.,r)).a);schatten+=.43*o+.21*l+.18*R+.18*n;unter+=n;}
-   k=mix(k,k*(1.-.09*schatten)+vec3(1.4*unter/255.,0.,0.),innen);}
+   k=mix(k,k*(1.-.125*schatten)+vec3(1.4*unter/255.,0.,0.),innen);}
   return mix(base,k,f);}`
 return {Tonus,Feder,Lid,Atem,Leben,Blick,Sprache,rechne,gesicht,mundGL,KOPF_V,KOPF_F,MASS,MUNDX,weich}
 })()

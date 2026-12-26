@@ -770,7 +770,7 @@ void main(){
  const pose=neu?G.pose:null
  if(neu){const f=(a,b)=>Math.max(-b,Math.min(b,a));gx=f(gx+(lookX-headX)*1.05+(-pose.drehen*37+G.wort.blickX*.72)*.51+G.wort.fuehltX,3.05);gy=f(gy+(lookY-headY)*.5+(-pose.nicken*30+G.wort.blickY*.66)*.51+G.wort.fuehltY,G.wort.fuehltY?1.9:1.5)
   const mm=[von,nach].flatMap(i=>[mimik.MUNDX,lippen[i][1]+1]),jePunkt=c.height/1536*mimik.MASS
-  mundBau.male({mund:G.mund,kopf:[bew[0]+pose.drehen,bew[1]+pose.nicken],lippen:mm,ton:[warmton[von],warmton[nach]],rot:.46,wandel:wandel.p,centers:augen[von],centersB:augen[nach],t,mass:Math.max(2,Math.min(6,Math.ceil(jePunkt*2)))})
+  mundBau.male({mund:G.mund,kopf:[bew[0]+pose.drehen,bew[1]+pose.nicken],lippen:mm,ton:[warmton[von],warmton[nach]],rot:.35,wandel:wandel.p,centers:augen[von],centersB:augen[nach],t,mass:Math.max(2,Math.min(6,Math.ceil(jePunkt*2)))})
   gl.useProgram(p);gl.viewport(0,0,c.width,c.height);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.enableVertexAttribArray(nid);gl.vertexAttribPointer(nid,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index)
   for(let i=0;i<8;i++)gl.uniform4fv(ort['g'+i],G.uniform.subarray(i*4,i*4+4));for(let i=0;i<3;i++)gl.uniform4fv(ort['a'+i],G.ausdruck.subarray(i*4,i*4+4))
   gl.uniform4f(ort.blickNeu,gx/.51,gy/.51,G.k,1);gl.uniform4f(ort.blickF,gx/.51,gy/.51,G.k,1);gl.uniform4f(ort.poseNeu,pose.drehen,pose.nicken,pose.neigen,pose.sinken)

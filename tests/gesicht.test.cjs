@@ -115,3 +115,8 @@ test('Tiefe: Relief und Formlicht sind eingebaut, begrenzt und lassen Mund, Auge
  eq.match(T.FRAG,/clamp\(s\/\(m\+\.12\),-\.34,\.30\)/);eq.match(h,/plastisch\(base,uv0,\(1\.-\.8\*exp\(.*\(1\.-\.75\*openEye\)\*\(1\.-kB/);eq.match(h,/lichtW=vec2\(-\.42-5\.5\*yaw/)
  const s=fs.readFileSync(path.join(__dirname,'../app/tiefe.js'),'utf8');eq.doesNotMatch(s,/Date|performance|random/,'ruhiges Bild ohne Flimmern')
 })
+test('Mundtiefe: Glanz wandert mit Kopf und Öffnung, Lippen sind rund schattiert und nicht knallig',()=>{
+ const q=fs.readFileSync(path.join(__dirname,'../app/mimik.js'),'utf8'),h=fs.readFileSync(path.join(__dirname,'../app/index.html'),'utf8')
+ eq.match(q,/cx=-5\.-120\.\*kopf\.x,cn=.*\*auf/);eq.equal(q.split('lippentiefe(lippenfarbe(').length,3,'beide Lippenteile');eq.match(q,/uniform vec4 m0;uniform vec2 kopf;/);eq.match(q,/gB\(x\/33\.,\(y-177\.\)\/7\.5\)/)
+ eq.ok(+h.match(/rot:(\.\d+),/)[1]<.4)
+})

@@ -93,6 +93,7 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 - **Kieferkante** (`unter`, `gesichtW` in `KOPF_V`): Kurve am Kinnrand, in allen 7 Designs gleich. Darunter endet die Kieferbewegung. Der Übergang wächst mit der Öffnung, sonst überschlägt sich das Netz.
 - **Tiefe** (`app/tiefe.js`): `FORM` modelliert große Formen und den Kinnschatten je Netzpunkt, `plastisch` nutzt die Bildhelligkeit in drei Größen als Höhe für Schärfe und Licht. Mund, offene Augen, Lider und glatte Haut sind ausgenommen.
 - **Ziehen der Kacheln** (`luecke*` in `kacheln.js`, `ziehBild` in `index.html`): Lücke in der Spalte bestimmt den Platz, gemessen wird nur nach einem Tausch.
+- **Mundtiefe** (`lippentiefe` in `MUND_F`): Rundung, Fältchen und wandernder Glanz je Bildpunkt. Der gemalte Glanz des Bildes wird gedämpft. Lippenfarbe: `rot` in `index.html`.
 - **Relief** (`relief()` in `KOPF_V`): Höhe der Haut aus Kiefer, Rundung, Lächeln und Druck. Beleuchtung und Parallaxe werden daraus berechnet, weich begrenzt, damit keine Flecken entstehen.
 - **Zwischen den Sätzen** (`Leben` in `mimik.js`): kaum merkliches Schweben, alle 7 bis 18 Sekunden eine kleine Regung, beim Zuhören ab und zu ein Nicken. Im Schlaf und bei „Bewegung aus“ steht alles.
 - `lidHaut()` formt das geschlossene Lid als Rundung über dem Augapfel.
