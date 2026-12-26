@@ -270,8 +270,8 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
  if(ernst){add('ernst',.36,start-.15,start+.3,ende,ende+.45);add('nicken',.008,start,start+.4,ende,ende+.5)}
  else add('waerme',.26,start-.2,start+.35,ende+.7,ende+2.1)
  // Jede Phrase hat eine kleine eigene Haltung
- let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{seite=-seite;const d=b-v;if(d<.35)return;const g=.55+.45*r()
-  add('drehen',seite*.046*g,v-.08,v+Math.min(.85,d*.6),b-.05,b+.6);add('neigen',-seite*(.014+.022*r())*g,v+.05,v+.95,b,b+.85);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
+ let seite=r()<.5?-1:1;ph.forEach(([v,b],i)=>{if(r()<.64)seite=-seite;const d=b-v;if(d<.35)return;const g=.3+.7*r(),los=v+d*(.3+.45*r()),aus=Math.max(b,los+.5)+.35+.7*r() // mal mehr, mal weniger, und sie kehrt allmählich zurück, statt stehen zu bleiben
+  add('drehen',seite*.05*g,v-.12,v+Math.min(.95,d*.6),los,aus);add('neigen',-seite*(r()<.75?1:-.7)*(.012+.026*r())*g,v+.05,v+.95,los+.2,aus+.3);add('nicken',(r()-.62)*.018,v-.1,v+.5,b-.1,b+.6);add('neigung',seite*.5*g,v,v+.6,b,b+.7);if(i)add('vorbereiten',.55,v-.3,v-.06,v+.08,v+.42)})
  // Der Kopf geht mit der Satzmelodie: höhere Stimme hebt Kinn und Brauen leicht
  const melodie=glatt(hoehe,c(),.13);for(let i=0;i<n;i++){M.nicken[i]-=.013*melodie[i];M.brauen[i]+=.13*Math.max(0,melodie[i])-.03*Math.max(0,-melodie[i])}
  // Betonung: die kräftigsten Silben bekommen eine Geste, mal Nicken, mal Kinn, mal Kopfwendung, mal nur die Brauen
@@ -282,7 +282,7 @@ function gesten(text,laute,worte,dauer,laut,{T,I,n,c,quint,pausen,salz,hoehe,gla
   if(a<2){add('nicken',-.007*m,t-.34,t-.18,t-.16,t+.02);add('nicken',.027*m,t-.16,t+.04,t+.08,t+.52)}
   else if(a===2){add('nicken',-.017*m,t-.18,t+.03,t+.12,t+.6);add('neigen',(r()<.5?-1:1)*.014*m,t-.16,t+.08,t+.2,t+.8)}
   else{add('drehen',(r()<.5?-1:1)*.021*m,t-.2,t+.05,t+.2,t+.8);add('nicken',.010*m,t-.14,t+.04,t+.08,t+.45)}
-  add('brauen',(ernst?.12:a===2?.36:.24)*m,t-.18,t,t+.12,t+.55)}
+  add('brauen',(ernst?.12:a===2?.38:.27)*m*(r()<.3?.2:.6+.8*r()),t-.2-.08*r(),t,t+.02+.1*r(),t+.45+.55*r())}
  for(const x of hoch){if(x[0]>=top){if(!spitze||x[0]>spitze[0])spitze=x}else if(spitze&&x[1]-spitze[1]>.12)geste()}geste()
  // Die Augen stehen nie ganz still: kleine Sprünge im Gesicht des Gegenübers, bei längeren Sätzen auch ein kurzer Blick zur Seite
  for(let t=start-.1,x=0,y=0;t<ende;){const d=.4+1.25*r(),b=Math.min(ende+.2,t+d);x=(r()-.5)*1.9;y=(r()-.5)*1.1;add('blickX',x,t,t+.045,b,b+.045);add('blickY',y,t,t+.045,b,b+.045);t=b}

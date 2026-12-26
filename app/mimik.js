@@ -71,25 +71,37 @@ class Leben{
  welle(i){const {t,p}=this;return .5*Math.sin(.31*t+p[i])+.3*Math.sin(.73*t+p[i+1])+.2*Math.sin(1.37*t+p[i+2])}
  bild(dt,{redet=false,hoert=0,ruhig=false,frei=true,mikro=1}={}){
   this.t+=dt;this.g+=((ruhig?0:redet?.55:1)-this.g)*(1-Math.exp(-dt*2));const t=this.t,g=this.g
-  const o={drehen:.011*g*this.welle(0),nicken:.006*g*this.welle(3),neigen:.009*g*this.welle(6),brauen:0,laecheln:0,druck:0,schief:0};if(ruhig)return o
+  const o={drehen:.015*g*this.welle(0),nicken:.0085*g*this.welle(3),neigen:.011*g*this.welle(6),brauen:0,laecheln:0,druck:0,schief:0,hals:0};if(ruhig)return o
   // Niemand sitzt starr: ab und zu nimmt sie eine etwas andere Haltung ein und bleibt eine Weile darin
   if(t>=this.haltAb){this.haltAb=t+11+20*this.r();const s=this.haltZiel[0]>0?-1:1;this.haltZiel=[s*(.006+.012*this.r()),-s*(.004+.012*this.r())*(this.r()<.7?1:-1)]}
   o.drehen+=mikro*this.halt[0].zu(this.haltZiel[0],dt);o.neigen+=mikro*this.halt[1].zu(this.haltZiel[1],dt)
   // Regungen nur in Ruhe
-  if(!redet&&frei&&mikro>0&&hoert<.3&&t>=this.naechste){const a=this.r();this.art=a<.42?'laecheln':a<.68?'brauen':a<.86?'lippen':'neigen';this.d=this.art==='laecheln'?1.7+1.2*this.r():.75+.5*this.r();this.start=t;this.seite=this.r()<.5?-1:1;this.naechste=t+this.d+6+9*this.r()}
-  if((redet||!frei)&&t-this.start<this.d-.3)this.d=t-this.start+.3 // beginnt sie zu sprechen oder kommt ein Gefühl, klingt die Regung aus
-  const u=t-this.start,h=u<0||u>this.d?0:weich(u/Math.min(.42,this.d*.4))*weich((this.d-u)/Math.min(.6,this.d*.5))
-  if(h)if(this.art==='laecheln'){o.laecheln=.42*h;o.schief=.35*h}else if(this.art==='brauen')o.brauen=.34*h;else if(this.art==='lippen')o.druck=.55*h;else{o.neigen+=.026*this.seite*h;o.brauen=.1*h}
-  for(const k of ['laecheln','brauen','druck','schief'])o[k]*=mikro
+  if(!redet&&frei&&mikro>0&&hoert<.3&&t>=this.naechste){const a=this.r();this.art=a<.4?'laecheln':a<.62?'brauen':a<.76?'lippen':a<.88?'schlucken':'neigen';this.d=this.art==='laecheln'?2+1.6*this.r():this.art==='neigen'?1.8+1.4*this.r():.75+.5*this.r();this.start=t;this.seite=this.r()<.5?-1:1;this.naechste=t+this.d+6+9*this.r()}
+  this.platz=(this.platz??1)+((redet||!frei?0:1)-(this.platz??1))*(1-Math.exp(-dt*5)) // beginnt sie zu sprechen oder kommt ein Gefühl, klingt die Regung aus
+  const u=t-this.start,h=u<0||u>this.d?0:weich(u/Math.min(.62,this.d*.42))*weich((this.d-u)/Math.min(1.1,this.d*.5))*this.platz
+  if(h)if(this.art==='laecheln'){o.laecheln=.42*h;o.schief=.35*h}else if(this.art==='brauen')o.brauen=.34*h;else if(this.art==='lippen')o.druck=.55*h;else if(this.art==='schlucken'){o.druck=.4*h;o.hals=.9*h*h}else{o.neigen+=.026*this.seite*h;o.brauen=.1*h}
+  for(const k of ['laecheln','brauen','druck','schief','hals'])o[k]*=mikro
   // Zuhören: Kopf leicht schräg, hin und wieder ein bestätigendes Nicken
   if(hoert>.05){o.neigen+=.03*hoert;o.brauen+=.05*hoert;if(hoert>.6&&(this.nick-=dt)<=0){this.nick=2.6+3*this.r();this.nickT=t}}
   const q=t-this.nickT;if(q<.75)o.nicken+=.021*Math.sin(Math.min(1,q/.75)*Math.PI)**2*Math.max(.4,hoert)
   return o
  }
 }
+// ---- Grundspannung: Kein Muskel steht je ganz still. Alles kaum einzeln zu sehen, zusammen wirkt das Gesicht wach
+class Tonus{
+ constructor(zufall=Math.random){this.r=zufall;this.t=0;this.p=Array.from({length:36},()=>zufall()*6.283);this.lippe=new Feder(16);this.auge=[new Feder(70),new Feder(70)];this.ziel=[0,0];this.ab=.6;this.schlag=new Feder(13);this.an=0}
+ n(i,f,t=this.t){const {p}=this;return .5*Math.sin(f*.83*t+p[3*i])+.32*Math.sin(f*1.91*t+p[3*i+1])+.18*Math.sin(f*3.67*t+p[3*i+2])}
+ bild(dt,{redet=false,betont=0,mikro=1,ruhig=false}={}){
+  this.t+=dt;this.rede=(this.rede||0)+((redet?1:0)-(this.rede||0))*(1-Math.exp(-dt*2.2));this.an+=((ruhig?0:mikro)-this.an)*(1-Math.exp(-dt*2.5));const a=this.an,s=this.schlag.zu(redet?zu01(3.2*betont):0,dt)
+  if(this.t>=this.ab){this.ab=this.t+.45+1.5*this.r()*this.r()+.2;const g=redet?.34:.2;this.ziel=[g*(2*this.r()-1),.6*g*(2*this.r()-1)]} // kleine Blicksprünge: Niemand starrt auf einen Punkt
+  // Der Kopf ist nie in Ruhe: mehrere langsame Schwingungen übereinander, deren Stärke selbst schwankt. Beim Reden lebhafter
+  const k=a*(.45+.55*this.rede),wach=.65+.35*this.n(7,.45),kt=this.kt=(this.kt||0)+dt*(.6+.4*this.rede),dreh=this.n(8,1.5,kt),nick=this.n(9,2.1,kt),neig=this.n(10,1.3,kt)
+  return {drehen:k*wach*.027*dreh,nicken:k*wach*.019*(nick+.35*dreh*dreh),neigen:k*wach*(.017*neig+.008*dreh),schulter:k*.22*this.n(11,1.1,kt),laecheln:a*(.11+.055*this.n(0,.9)),wangen:a*(.1+.06*this.n(1,.8)+.13*s),brauen:a*(.07*this.n(2,1.1)+.2*s),schief:a*.075*this.n(3,.7),weit:a*(.13*this.n(4,1.3)+.16*s),zorn:a*.3*Math.max(0,this.n(5,.8)-.45),kinn:a*.1*Math.max(0,this.n(6,1)),blickX:a*this.auge[0].zu(this.ziel[0],dt),blickY:a*this.auge[1].zu(this.ziel[1],dt)}
+ }
+}
 // ---- Alles zusammen
 function gesicht(zufall=Math.random){
- const G={sprache:new Sprache(),lid:new Lid(zufall),atem:new Atem(zufall),leben:new Leben(zufall),blick:new Blick(),k:0,uniform:new Float32Array(32),spricht:0}
+ const G={sprache:new Sprache(),lid:new Lid(zufall),atem:new Atem(zufall),leben:new Leben(zufall),tonus:new Tonus(zufall),blick:new Blick(),k:0,uniform:new Float32Array(32),spricht:0}
  const NICHTS={laecheln:0,wangen:0,brauen:0,innen:0,zorn:0,schief:0,weit:0,blickX:0,blickY:0,drehen:0,nicken:0,neigen:0,sinken:0,nacken:0,seufzer:0,offen:0,pressen:0,winkel:0,aktion:'idle'};G.gefuehl=NICHTS;G.ausdruck=new Float32Array(16)
  const f=n=>new Feder(n),F={laecheln:f(7),brauen:f(9),ernst:f(6),hals:f(24),rippe:f(15.5),ruecken:f(10.7),malar:f(12),orbital:f(9),mental:f(16),dreh:f(13),nick:f(15),neig:f(11),wach:f(6)}
  /** stimmung: {laecheln,brauen,ernst,schlaf} aus dem Dashboard, Werte 0 bis 1 */
@@ -100,21 +112,25 @@ function gesicht(zufall=Math.random){
   const eng=redet?Math.max(zu01(1.15*v('druck')),zu01(v('fv')),zu01(1.1*v('rund'))):0,zu=redet?Math.max(eng,zu01(v('spalt')/16)):0,V=G.gefuehl=(s.schlaf<.5||s.schlaf==null)&&ausdruck?.(dt,{spricht:redet,zu,eng})||NICHTS,E=ausdruck?1:0 // E: Gefühle steuern das Gesicht, alles Übrige hält sich zurück
   G.lid.haeufig=regler?.blinzeln||1;G.lid.schwer=.55*Math.min(1,2*V.innen) // bei Mitgefühl sind die Lider schwerer
   const lb=G.leben.bild(dt,{redet,hoert:E?0:s.zuhoeren||0,ruhig:ruhig||s.schlaf>.5,frei:V.aktion==='idle',mikro:regler?.mikro??1}),grenze=(x,m)=>m*Math.tanh(x/m)
+  // Mit Gefühlssteuerung läuft alles Lächeln über dieselben Muskeln. Kummer und Ärger nehmen der freundlichen Grundspannung den Platz
+  const T=G.tonus.bild(dt,{redet,betont:v('betont'),mikro:E*(regler?.mikro??1)*(s.schlaf>.5?0:1),ruhig}),froh=E*Math.max(0,1-2.2*V.innen-1.6*V.zorn-1.4*V.winkel),mund=1-.6*G.tonus.lippe.zu(eng,dt)
   const rund=zu01(v('rund')),kraftW=v('kraft'),grins=E?0:v('grinsen')+lb.schief
-  const laecheln=F.laecheln.zu(s.laecheln*(1-.45*G.spricht),dt)*(1-.55*rund)+(E?.2:.62)*v('waerme')*(1-.5*rund)*(1-Math.min(1,2*V.innen))+(E?.55:1)*lb.laecheln-.1*v('loesen')
+  const laecheln=F.laecheln.zu(s.laecheln*(1-.45*G.spricht),dt)*(1-.55*rund)+(E?.08:.62)*v('waerme')*(1-.5*rund)*(1-Math.min(1,2*V.innen))+(E?0:1)*lb.laecheln-.1*v('loesen')
   const brauen=F.brauen.zu(s.brauen,dt)+v('brauen')+lb.brauen+.05*Math.max(0,v('hoehe'))+.05*v('vorbereiten'),ernst=F.ernst.zu(s.ernst,dt)+v('ernst')
-  const ein=G.atem.bild(dt,redet)*.8*(regler?.atem??1)+v('atem')+(1-G.spricht)*V.seufzer,hals=F.hals.zu(ein,dt),rippe=F.rippe.zu(ein,dt),ruecken=F.ruecken.zu(ein,dt)
+  const ein=G.atem.bild(dt,redet)*.8*(regler?.atem??1)+v('atem')+(1-G.spricht)*V.seufzer,hals=F.hals.zu(ein+lb.hals,dt),rippe=F.rippe.zu(ein,dt),ruecken=F.ruecken.zu(ein,dt)
   const druck=zu01(v('druck')+lb.druck+.8*V.pressen),malar=F.malar.zu(.75*laecheln+.45*grins+.18*Math.max(0,v('breit')),dt),orbital=F.orbital.zu(malar,dt),wange=.38*laecheln+.5*malar+.74*v('wange')
   const unten=(.61*v('kiefer')+.39*v('kieferMasse'))*(1-.2*druck)
-  G.pose={drehen:grenze(1.45*F.dreh.zu(v('drehen'),dt)+lb.drehen+1.5*V.drehen,.11),nicken:grenze(1.6*F.nick.zu(v('nicken'),dt)+lb.nicken+1.15*V.nicken,E?.1:.078),sinken:1.9*V.sinken,neigen:grenze(1.2*F.neig.zu(v('neigen'),dt)+lb.neigen+V.neigen,.075)}
-  G.wort={blickX:v('blickX')*(1-.7*Math.min(1,V.innen)),blickY:v('blickY'),fuehltX:.61*V.blickX,fuehltY:.61*V.blickY}
+  G.pose={drehen:grenze(1.45*F.dreh.zu(v('drehen'),dt)+lb.drehen+T.drehen+1.5*V.drehen,E?.125:.11),nicken:grenze(1.6*F.nick.zu(v('nicken'),dt)+lb.nicken+1.15*V.nicken+(E?.9*v('nicken')-.014*G.tonus.schlag.x:0)+T.nicken,E?.1:.078),sinken:1.9*V.sinken,neigen:grenze((E?1.7:1.2)*F.neig.zu(v('neigen'),dt)+lb.neigen+T.neigen+V.neigen,E?.09:.075)}
+  G.wort={blickX:v('blickX')*(1-.7*Math.min(1,V.innen)),blickY:v('blickY'),fuehltX:.61*V.blickX+T.blickX,fuehltY:.61*V.blickY+T.blickY}
   G.k=Math.max(G.lid.bild(dt,{pause:!redet||v('laut')<.06,spricht:redet,sprung:G.blick.sprungJetzt,still}),s.schlaf||0)
   if(G.k<1)G.k=1-(1-G.k)*(1-.19*Math.max(0,-V.weit)-.05*V.innen) // schmale Augen: das Oberlid sinkt ein wenig, ein Lidschlag geht darüber hinweg
-  G.ausdruck.set([V.laecheln,V.brauen,V.innen,V.wangen,Math.max(0,V.weit),V.zorn,V.schief,V.winkel,Math.max(0,-V.weit),V.nacken,V.offen,E])
+  const warm=froh*(.3*v('waerme')*(1-.5*rund)+.62*lb.laecheln),L0=Math.min(1.25,V.laecheln+mund*(warm+froh*T.laecheln*(1-Math.min(1,V.laecheln)))),W0=Math.min(1.25,V.wangen+warm+froh*T.wangen*(1-Math.min(1,V.wangen))),weit=V.weit+T.weit
+  // Beim Lidschlag arbeitet das ganze Auge mit: Die Braue sinkt einen Hauch, das Unterlid kommt entgegen (im Shader)
+  G.ausdruck.set([L0,V.brauen+T.brauen-.13*E*G.k,V.innen,W0,Math.max(0,weit),V.zorn+T.zorn,V.schief+T.schief,V.winkel,Math.max(0,-weit),V.nacken+T.schulter,V.offen,E])
   const auf=10*V.offen*(1-weich(1.6*G.spricht))*(1-zu01(1.4*v('druck'))) // nur in Sprechpausen, ein Lippenschluss bleibt dicht
-  G.uniform.set([v('kiefer')+.022*auf,v('rundWeich'),v('breitWeich'),druck, (v('spalt')+auf)/14,kraftW,v('reibung'),v('fv'), laecheln,brauen,ernst,wange, malar,orbital,v('kinn'),.85*v('atem')+.23*v('kiefer')+.18*wange,
+  G.uniform.set([v('kiefer')+.022*auf,v('rundWeich'),v('breitWeich'),druck, (v('spalt')+auf)/14,kraftW,v('reibung'),v('fv'), laecheln,brauen,ernst,wange, malar,orbital,v('kinn')+T.kinn,.85*v('atem')+.23*v('kiefer')+.18*wange,
    unten,v('kieferWange'),Math.max(-.45,Math.min(.45,v('kieferMasse')-v('kiefer'))),.26*druck+.29*v('kinn')+.13*v('rundWeich')+.085*v('breitWeich'), grins,v('frage'),v('zuhoeren')+.25*s.zuhoeren,v('loesen'), v('vorbereiten'),v('waerme'),hals,rippe, ruecken,.56*ein,v('wange'),v('neigung')])
-  const m=G.mund||={};m.spalt=v('spalt')+auf;m.rund=rund;m.breit=v('breit');m.fv=v('fv');m.spitze=v('spitze');m.ruecken=v('ruecken');m.vorschub=v('vorschub');m.druck=druck;m.kiefer=v('kiefer');m.zahn=v('zahn')*(1-.2*zu01(2*V.offen));m.rundWeich=v('rundWeich');m.breitWeich=v('breitWeich');m.traeg=v('traegSpalt')+auf;m.oben=v('rundOben');m.unten=v('rundUnten');m.kontakt=v('kontakt');m.laecheln=laecheln;m.grinsen=grins;m.neigung=v('neigung');m.unten2=unten
+  const m=G.mund||={};m.spalt=v('spalt')+auf;m.rund=rund;m.breit=Math.min(1.25,v('breit')+.55*L0*(1-rund));m.fv=v('fv');m.spitze=v('spitze');m.ruecken=v('ruecken');m.vorschub=v('vorschub');m.druck=druck;m.kiefer=v('kiefer');m.zahn=Math.max(v('zahn')*(1-.2*zu01(2*V.offen)),zu01(1.6*V.laecheln)*zu01(3*V.offen));m.rundWeich=v('rundWeich');m.breitWeich=v('breitWeich');m.traeg=v('traegSpalt')+auf;m.oben=v('rundOben');m.unten=v('rundUnten');m.kontakt=v('kontakt');m.laecheln=laecheln+.75*L0;m.grinsen=grins;m.neigung=v('neigung');m.unten2=unten
   return G
  }
  return G
@@ -136,12 +152,13 @@ const MUND_V=`precision highp float;attribute vec4 q;
  float gap,rund,fv,seal,jaw,protrude,stretch,raised,reveal,strain,contact,bias;
  float weit; // weit offener, ungerundeter Mund: die Öffnung wird unten rund statt spitz
  float arch(float x){float r=x/(48.-14.*protrude-1.5*weit);return pow(max(0.,1.-pow(abs(r)+1e-5,2.+.55*protrude+.42*weit)),1.15-.29*protrude-.2*weit)*(1.-(.078-.056*protrude)*exp(-sq(x/8.))+.035*bias*r);}
- float raise(float x){return ((.262+.12*protrude)*gap+raised*reveal+2.5*fv)*arch(x);}
+ float spaltEnde(float x){return ease(gap*arch(x)/2.2);} // wird der Spalt zum Winkel hin haarfein, schließt er sich ganz
+ float raise(float x){return (((.262+.12*protrude)*gap+raised*reveal)*spaltEnde(x)+2.5*fv)*arch(x);}
  float hoehe,licht,restY,unter;
  float kinnzug(float x,float y){float ax=abs(x);return 14.5*unter*ease((y+24.*ease((ax-54.)/58.))/43.);}
  vec3 strip(float u,float h,float low){
   float x=u*89.,s=low>.5?1.:-1.,base=-2.9*sq(x/55.)+.23*cos(.17*x),ar=arch(x),y=base+s*54.*h,skin=bell(x/77.,(y-base)/32.);
-  float bend=(low>.5?gap*ar:0.)-raise(x);if(low>.5)bend-=.7*fv*ar;if(low>.5)bend+=gap*.68*(arch(x*.72)-ar)*protrude*ease(h/.35);
+  float bend=(low>.5?gap*ar*spaltEnde(x):0.)-raise(x);if(low>.5)bend-=.7*fv*ar;if(low>.5)bend+=gap*.68*(arch(x*.72)-ar)*protrude*ease(h/.35);
   float roll=(.76*seal+1.62*contact+(low>.5?2.4*fv:0.))*exp(-sq(x/34.))*exp(-sq((h-.18)/.19)),fall=ease(1.-h)*(1.-(low>.5?.14:.09)*ease(h/.42));
   if(low>.5){float e=ease((h-.38)/.62);fall=(1.-.12*ease(h/.42))*(1.-e);}
   float yy=y+(bend-.45*stretch*ar+.54*protrude*sq(x/37.)*ar)*fall-s*roll*ease(h/.14);if(low>.5){yy+=kinnzug(x,y)*ease((h-.38)/.62);yy-=kinnzug(x,yy)*ease((87.-abs(x))/27.);} // das Kinn zieht die Haut schon mit, die Lippe behält ihre Dicke
@@ -161,7 +178,7 @@ const MUND_V=`precision highp float;attribute vec4 q;
  void main(){
   unter=m4.w;gap=m0.x;rund=m0.y;fv=m0.w;seal=m1.w;jaw=m2.x;bias=m4.z;contact=m3.w;float wide=m0.z,tip=m1.x,body=m1.y,adv=m1.z,zahn=m2.y;
   strain=clamp((gap-m3.x)/8.,-1.,1.);gap=max(0.,gap+.19*(m3.x-gap)*ease(gap/4.5));
-  protrude=.7*rund+.3*m2.z;stretch=.65*wide+.35*m2.w;raised=.85*stretch+1.9*fv+.52*m4.x-.51*(1.-zahn);reveal=ease(gap/5.6);weit=ease((gap-5.)/13.)*(1.-protrude);
+  protrude=.7*rund+.3*m2.z;stretch=.65*wide+.35*m2.w;raised=.85*stretch+1.9*fv+.52*m4.x+3.1*max(0.,m4.x-.3)-.51*(1.-zahn);reveal=ease(gap/5.6);weit=ease((gap-5.)/13.)*(1.-protrude);
   float art=q.z,u=q.x,v=q.y;vec3 p;a=vec4(0.);b=vec4(0.);c=vec2(0.);
   if(art<.5){ // Zunge
    float x=u*(37.-12.*v);p=vec3(x,6.9+3.1*jaw-4.1*body+7.*u*u-3.2*sin(3.14*v)-tip*8.3*v*v+3.5*pow(v,7.),-58.+v*(36.+adv*6.));
@@ -171,7 +188,7 @@ const MUND_V=`precision highp float;attribute vec4 q;
    float lower=step(5.5,q.w),r=q.w-6.*lower,side=r>2.5?1.:-1.,n=r>2.5?r-3.:r,w0=n<.5?0.:n<1.5?13.8:25.3,w1=n<.5?13.8:n<1.5?25.3:36.4;
    float x=side*(w0+(w1-w0)*(u+1.)*.5),edge=1.65-.0015*x*x-.47*n-.81*pow(u,6.)-.16*side+.18*u*side,y=lower>.5?4.25+8.1*jaw+.002*x*x+12.*v:edge-14.*v;
    p=vec3(x,y,-10.-.01*x*x-1.6*u*u-2.6*exp(-v*18.)-lower*3.1);
-   float occ=ease((y+raise(x)+2.5)/6.4)*(.65+.35*zahn),ill=occ*(.995-.64*sq(x/37.))*(1.-.93*protrude),gl=exp(-sq((u+.22*side+kopf.x*6.)/.28)-sq((v-.18)/.12));
+   float froh=clamp(1.4*(m4.x-.3),0.,1.)*reveal,occ=ease((y+raise(x)+2.5+2.2*froh)/(6.4-1.8*froh))*(.65+.35*zahn),ill=occ*(.995-.64*sq(x/37.))*(1.-.93*protrude),gl=exp(-sq((u+.22*side+kopf.x*6.)/.28)-sq((v-.18)/.12));
    float l=(.14+.86*ill)*(.97-.155*pow(u,6.)+.11*gl)*(.8+.3*ease(gap/7.)+.24*fv)*(lower>.5?.36:1.),tr=exp(-v*15.);l*=(1.-.025*n+.012*side)*(1.-.12*tr);float sp=gl*ill*reveal*6.;
    a=vec4(212.*l+8.+sp,200.*l+3.+sp,199.*l+5.+sp+tr*l*6.,1.);
   }else if(art<3.5){ // Lippen als zwei Bänder, danach ihre nach innen rollende Kante
@@ -258,16 +275,21 @@ const KOPF_V=`uniform vec4 g0,g1,g2,g3,g4,g5,g6,g7;uniform vec4 blickNeu;uniform
   // Gefühle nach der Vorlage V6, auf dieses Gesicht übertragen (1 Punkt dort = 1,2 Punkte hier). Beide Mundwinkel gehen immer gleich weit
   // a0: Lächeln, Brauen, innere Brauen, Wangen · a1: weite Augen, Stirn zusammen, eine Braue, Mundwinkel ab · a2: schmale Augen
   float mw=gB((ax-59.)/38.,(y-139.)/35.)*smoothstep(86.,122.,y),bogen=smoothstep(0.,64.,ax),wv=gB((ax-96.)/47.,(y-61.)/50.);
-  dx+=x*a0.x*(.047*mw+.009*wv);dy+=8.46*a1.w*mw*bogen-7.86*a0.x*mw*bogen-3.48*a0.w*wv;
-  float hebt=(9.6*a0.y+8.6*a1.z*side)*exp(-pow(abs((ax-80.)/59.),2.))+(15.6*a0.z-7.9*a1.y)*exp(-pow(abs((ax-46.)/38.),2.));
-  float hoch=smoothstep(-119.,-64.,y)*(1.-smoothstep(-61.,-19.,y)),tief=smoothstep(-107.,-38.,y)*(1.-smoothstep(-37.,-15.,y));
-  dy-=1.2*(max(0.,hebt)*hoch+min(0.,hebt)*tief);dx-=side*(5.3*a1.y+3.1*a0.z)*gB((ax-44.)/35.,(y+39.)/25.);
-  dy-=auf*(5.4*a1.x*lidO+(1.8*a0.w+2.8*a2.x+1.2*a1.y)*lidU);
+  dy+=8.46*a1.w*mw*bogen;
+  // Lächeln: Die Winkel ziehen nach außen und oben, die Lippen werden dabei breiter und schmaler. Die Wangen steigen und schieben das Unterlid hoch
+  float lz=gB((ax-60.)/40.,(y-139.)/33.)*smoothstep(88.,122.,y),lx=smoothstep(2.,60.,ax),kontur=gB((ax-128.)/30.,(y-112.)/42.);
+  dx+=side*(a0.x*(7.4*lz*lx+1.3*wing+1.6*kontur)+1.7*a0.w*wv);dy-=a0.x*(9.4*lz*lx*(.35+.65*lx)+.12*(y-143.)*lip-.9*gB(x/24.,(y-143.)/16.)+.7*wing)+6.1*a0.w*wv;
+  float hebt=(8.8*a0.y+7.4*a1.z*side)*exp(-pow(abs((ax-80.)/59.),2.))+(11.4*a0.z-7.4*a1.y)*exp(-pow(abs((ax-46.)/38.),2.));
+  float hoch=smoothstep(-119.,-64.,y)*(1.-smoothstep(-31.,-8.,y)),tief=smoothstep(-107.,-56.,y)*(1.-smoothstep(-31.,-9.,y));
+  dy-=1.2*(max(0.,hebt)*hoch-6.2*max(0.,-hebt)/(6.2+max(0.,-hebt))*1.35*tief);dx-=side*(5.3*a1.y+3.1*a0.z)*gB((ax-44.)/35.,(y+39.)/25.);
+  dy-=auf*(5.4*a1.x*lidO+(3.5*a0.w+2.8*a2.x+1.2*a1.y)*lidU);dy+=1.1*a0.w*outer;dy-=1.5*blink*lidU;dx-=side*1.1*blink*lidU;
   // Wangen: Beim Öffnen werden sie lang und flach, bei runden Lauten hohl, bei i und e voll
   float hohl=gB((ax-86.)/26.,(y-112.)/34.),voll=gB((ax-84.)/30.,(y-74.)/24.);dy-=2.2*breit*voll*(1.-rund);
   float l=-.05*hohl*(.75*lower+.7*rund)+.034*voll*breit*(1.-rund)+.024*malar*bridge-.062*smile*dimple-.026*mental*chin+.032*cheekRaise*cheek-.051*cheekRaise*fold-.038*flare*wing+.033*tension*chin-.042*lower*gB(x/43.,(y-174.)/7.)+.018*sehne*ein;
   l+=-.065*smile*gB((ax-58.)/13.,(y-127.)/23.)+.035*smile*cheek-.07*lift*gB((ax-73.)/37.,(y+29.)/11.)+.075*smile*gB((ax-109.)/37.,(y-45.)/36.)-.046*cheekRaise*fold-.058*lower*gB(x/46.,(y-178.)/9.);
-  l+=-.055*a0.w*gB((ax-68.)/9.,(y-130.)/18.)-.07*a1.y*gB((ax-10.)/7.,(y+40.)/18.)+.018*a0.x*wv-.03*a1.w*gB((ax-62.)/12.,(y-150.)/12.);
+  float fx=ax-(31.+.6*(y-92.)+.0035*(y-92.)*(y-92.)),fy=gE((y-86.)/20.)*gE((154.-y)/20.);
+  l+=a0.w*(fy*(.045*exp(-pow(abs((fx-15.)/11.),2.))-.095*exp(-pow(abs(fx/6.5),2.)))+.055*gB((ax-88.)/27.,(y-60.)/20.)+.045*gB((ax-74.)/26.,(y-21.)/6.)-.05*gB((ax-76.)/28.,(y-31.)/5.)-.03*gB((ax-117.)/9.,(y+1.)/9.));
+  l+=-.07*a1.y*gB((ax-10.)/7.,(y+40.)/18.)-.04*a0.x*gB((ax-69.)/7.,(y-133.)/9.)-.03*a1.w*gB((ax-62.)/12.,(y-150.)/12.);
   l+=halb*(.026*cheek-.049*dimple)-.065*gB((ax-74.)/30.,(y+8.)/5.)*AU7-.057*focus*inner+.052*lift*outer-.054*lower*gB(x/71.,(y-223.)/20.)+.028*ein*kehle+.020*rippe*clav-.013*hals*basis+.009*ruecken*trap;
   return vec3(dx,dy,0.)*${MASS}+vec3(0.,0.,l);}`
 const KOPF_F=`varying float lichtNeu;uniform sampler2D mundbild;uniform vec4 mundMitteF;uniform vec4 blickF;uniform float mundRand;
@@ -287,6 +309,6 @@ const KOPF_F=`varying float lichtNeu;uniform sampler2D mundbild;uniform vec4 mun
    float o=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(0.,-r)).a),l=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(-r,-.5*r)).a),R=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(r,-.5*r)).a),n=smoothstep(.6,.9,texture2D(mundbild,q+g*vec2(0.,r)).a);schatten+=.43*o+.21*l+.18*R+.18*n;unter+=n;}
    k=mix(k,k*(1.-.09*schatten)+vec3(1.4*unter/255.,0.,0.),innen);}
   return mix(base,k,f);}`
-return {Feder,Lid,Atem,Leben,Blick,Sprache,rechne,gesicht,mundGL,KOPF_V,KOPF_F,MASS,MUNDX,weich}
+return {Tonus,Feder,Lid,Atem,Leben,Blick,Sprache,rechne,gesicht,mundGL,KOPF_V,KOPF_F,MASS,MUNDX,weich}
 })()
 if(typeof module!=='undefined')module.exports=mimik

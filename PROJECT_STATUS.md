@@ -1,12 +1,13 @@
-# Projektstand 26.12.2026, Version 0.9.7
+# Projektstand 26.12.2026, Version 0.9.8
 
 ## Nachweislich funktionsfähig
 
-- **774 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
+- **778 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
 - **Fenster verschieben** mit echter Mausbewegung: Kopfleiste, Hintergrund, Figur, Mini-Modus, aus der vollen Größe, Position nach Neustart.
 - **In der echten Electron-App** (Linux, simuliertes Mikrofon, simulierter ElevenLabs-Server mit echtem Ton): Schlüssel speichern, kostenloser Verbindungstest,
   Sprechen, Abbruch, Cache, Fehlermeldungen ohne Ersatzstimme, Musikkarte mit Cover, Sprachgespräch, Agenten-Team, Einstellungen.
 - **Mimik V6:** alle 15 Ausdrücke im echten Avatar gegen die HTML-Vorlage verglichen (Bilder zum selben Zeitpunkt), Lippenschluss mitten im Gefühl, schnelle Wechsel, Abbruch, 60 Sekunden Ruhe, 30 bis 280 Bilder pro Sekunde, Einstellungen nach Neustart. Rechenzeit der Mimik 8 µs je Bild, Speicher über 60 Sekunden gleich.
+- **Gesichtsbewegung (0.9.8):** Bewegungskurven vorher und nachher verglichen, Lächeln und Kummer in allen 7 Designs angesehen, Vergleichsfilm. Rechenzeit rund 6 bis 8 µs je Bild
 - **Kacheln** mit echter Mausbewegung: in die andere Spalte, auf eine neue Seite, in die Mitte, neue Kacheln verteilen sich auf beide Spalten.
 - **Gepackte Fassung** (Linux-Nachbau): Pfade, Datenordner, Update-Einstellungen.
 - **Windows-Installer** gebaut, Inhalt geprüft.
@@ -17,7 +18,7 @@
 - Echte Antworten von ElevenLabs, Claude, Google, Spotify, Codex und Copilot, echtes Telegram, Google Kalender, Outlook und der Warndienst. GPT läuft laut Benutzer. Es gab keine kostenpflichtigen Aufrufe.
 - Gemessen beim Benutzer mit 0.8.2: Verstehen 0,1 s, GPT 2,9 s, Stimme 0,5 s. Wirkung von Zwischenspeicher und Schnellmodus noch offen
 - Bildrate mit Grafikkarte: hier gibt es keine, messen geht mit „Messung“ unter Design. Echtes Mikrofon
-- Doppelte Antworten (0.9.7): Ursachen nachgestellt und mit Tests belegt, am echten Mikrofon und mit echtem GPT noch offen
+- Doppelte Antworten (0.9.8): Ursachen nachgestellt und mit Tests belegt, am echten Mikrofon und mit echtem GPT noch offen
 - Ob echte KI-Modelle die Gefühlsmarke immer passend setzen. Fehlt sie, bleibt das Gesicht ruhig
 - Wie die Begrüßung als eine Aufnahme mit der echten Stimme klingt
 - Gleichbleibende Lautstärke läuft laut Benutzer. Hilft es einmal nicht: Schalter „Windows soll anderen Ton nicht leiser machen“ unter Sprache und Ton

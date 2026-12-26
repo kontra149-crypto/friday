@@ -70,7 +70,7 @@ test('Beide Mundwinkel gehen gleich weit: kein einseitiges Lächeln, auch nicht 
 test('Die Lippen gehören der Sprache: M, B und P schließen, auch mitten im Gefühl',()=>{
  const k=L.rechne({text:'Mama bringt mir morgen Blumen. Papa probt.'})
  for(const s of ['ueberraschung','freude','rueckfrage','mitgefuehl']){let zu=0,n=0
-  const ohne=[],mit=[];for(const [sig,ziel] of [[null,ohne],[s,mit]])spiele({signal:sig,hz:120,dauer:k.dauer,lage:t=>({id:1,kurven:k,t}),sieh:(G,t)=>{ziel.push(G.mund.spalt);if(sig&&t>.5&&G.sprache.w[L.IX.druck]>.9){n++;if(G.mund.spalt<=ohne[ziel.length-1]+.02)zu++;assert.ok(G.gefuehl.laecheln<.05&&G.gefuehl.winkel<.1,s+' '+G.gefuehl.laecheln+' '+G.gefuehl.winkel)}}})
+  const ohne=[],mit=[];for(const [sig,ziel] of [[null,ohne],[s,mit]])spiele({signal:sig,hz:120,dauer:k.dauer,lage:t=>({id:1,kurven:k,t}),sieh:(G,t)=>{ziel.push(G.mund.spalt);if(sig&&t>.5&&G.sprache.w[L.IX.druck]>.9){n++;if(G.mund.spalt<=ohne[ziel.length-1]+.02)zu++;assert.ok(G.gefuehl.laecheln<.32&&G.gefuehl.winkel<.5,s+' '+G.gefuehl.laecheln+' '+G.gefuehl.winkel)}}})
   assert.ok(n>20&&zu===n,s+' '+zu+'/'+n)
   assert.ok(mit.every((x,i)=>i<60||Math.abs(x-ohne[i])<.2),s+': Mundöffnung unverändert')}
 })
@@ -125,7 +125,7 @@ function rede(gefuehl,sek,nachher=4,laenge=60){
  return {bei:x=>aus[Math.round(x*60)],aus}
 }
 test('Nachklang: Das Gefühl bleibt schwach stehen, solange sie spricht, und klingt danach ganz ab',()=>{
- const f=rede('freude',9);assert.ok(f.bei(8).aktion==='idle'&&f.bei(8).laecheln>.08&&f.bei(8).wangen>.25);assert.ok(f.bei(8).wangen<f.bei(2).wangen);assert.ok(f.bei(13.8).laecheln<.02&&f.bei(13.8).wangen<.03,JSON.stringify(f.bei(13.8)))
+ const f=rede('freude',9);assert.ok(f.bei(8).aktion==='idle'&&f.bei(8).laecheln>.08&&f.bei(8).wangen>.25);assert.ok(f.bei(8).wangen<f.bei(2).wangen);assert.ok(f.bei(13.8).laecheln<.05&&f.bei(13.8).wangen<.06,JSON.stringify(f.bei(13.8)))
  const m=rede('mitgefuehl',9);assert.ok(m.bei(8).innen>.3&&m.bei(8).laecheln===0);assert.ok(m.bei(13.8).innen<.03)
  const r=rede('ruhe',9);assert.equal(Math.max(...r.aus.map(x=>x.laecheln+x.innen+x.wangen)),0)
 })
@@ -143,4 +143,28 @@ test('Mitgefühl: tiefer Atemzug, schwerere Lider. Ja nickt, Nein schüttelt den
 test('Haltung: Sie sitzt nicht starr, die Bewegung ist langsam und klein',()=>{
  let z=7;const zufall=()=>(z=z*16807%2147483647)/2147483647;let alt=null,schnell=0,min=9,max=-9;spiele({dauer:120,z:zufall,sieh:G=>{const n=G.pose.neigen;if(alt!==null)schnell=Math.max(schnell,Math.abs(n-alt)*60);alt=n;min=Math.min(min,n);max=Math.max(max,n)}})
  assert.ok(max-min>.012&&max-min<.09,''+(max-min));assert.ok(schnell<.06,''+schnell)
+})
+test('Lächeln: Augen und Wangen gehen mit, große Freude zeigt Zähne, es kommt schneller als es geht',()=>{
+ const zeit=[];let w=0,z=0;spiele({signal:'freude',hz:120,dauer:6,sieh:(G,t)=>{zeit.push([t,G.gefuehl.laecheln]);w=Math.max(w,G.gefuehl.wangen);z=Math.max(z,G.gefuehl.offen)}})
+ const hoch=Math.max(...zeit.map(x=>x[1])),an=k=>zeit.find(x=>x[1]>k*hoch)[0],ab=k=>zeit.filter(x=>x[1]>k*hoch).at(-1)[0],auf=an(.9)-an(.1),zu=ab(.1)-ab(.9);assert.ok(hoch>.7&&w>.7&&z>.45,[hoch,w,z]+'')
+ assert.ok(auf>.35&&zu>1.3*auf,'auf '+auf+', ab '+zu);assert.ok(max({signal:'mitgefuehl'},G=>G.ausdruck[0])<.2)
+ const spaet=[];spiele({signal:'mitgefuehl',sieh:(G,t)=>{if(t>.8&&t<1.8)spaet.push(G.ausdruck[0])}});assert.equal(Math.max(...spaet),0,'im Kummer kein Rest vom Lächeln')
+})
+test('Grundspannung: In Ruhe steht kein Muskel ganz still, bei „Bewegung aus“ schon, und nichts springt',()=>{
+ let z=11;const zufall=()=>(z=z*16807%2147483647)/2147483647,lauf=ruhig=>{const G=M.gesicht(zufall),S=steuerung(()=>STANDARD,zufall),a=[];let sprung=0,alt=null;for(let i=0;i<60*40;i++){G.bild(1/60,null,RUHE,{ruhig,ausdruck:(dt,l)=>S.bild(i/60,dt,l),regler:STANDARD});const p=[G.ausdruck[0],G.ausdruck[3],G.ausdruck[1],G.ausdruck[4]-G.ausdruck[8]];if(alt)p.forEach((x,k)=>{if(k!==2)sprung=Math.max(sprung,Math.abs(x-alt[k]))});alt=p;if(i>300)a.push(p)}
+  return {hub:alt.map((_,k)=>Math.max(...a.map(p=>p[k]))-Math.min(...a.map(p=>p[k]))),sprung}}
+ const b=lauf(false);assert.ok(b.hub.every(x=>x>.05),b.hub+'');assert.ok(b.sprung<.05,'Schritt '+b.sprung);const r=lauf(true);assert.ok(r.hub[0]<.001&&r.hub[1]<.001&&r.hub[3]<.001,r.hub+'')
+})
+test('Kopf beim Reden: bleibt nirgends stehen, pendelt nicht und ruckt nicht, auch nicht bei Beginn und Ende',()=>{
+ const text='Heute wird es sonnig bei acht Grad, am Nachmittag ziehen ein paar Wolken auf. Du hast um drei einen Termin, vergiss den nicht. Danach hast du frei, und am Abend läuft noch dein Film.'
+ const alle=[];for(let s=1;s<6;s++){let z=s*77;const zufall=()=>(z=z*16807%2147483647)/2147483647,k=L.rechne({text,salz:s}),v=[];let alt=null,ruck=0,av=null
+  spiele({hz:60,dauer:k.dauer+4,z:zufall,lage:t=>t>2&&t<k.dauer+2.5?{id:1,kurven:k,t:t-2}:null,sieh:(G,t)=>{const p=[G.pose.drehen,G.pose.nicken,G.pose.neigen];if(alt){const w=p.map((x,i)=>(x-alt[i])*60);if(av)w.forEach((x,i)=>ruck=Math.max(ruck,Math.abs(x-av[i])*60));av=w;if(t>2.5&&t<k.dauer+1.5)v.push(p[0])}alt=p}})
+  // Wie lange bleibt die Drehung in einem Fenster von 0,3 Grad?
+  let lang=0;for(let i=0;i<v.length;i++){let a=v[i],b=v[i],j=i;while(j<v.length&&(a=Math.min(a,v[j]),b=Math.max(b,v[j]),b-a<.0052))j++;lang=Math.max(lang,(j-i)/60)}alle.push(lang);assert.ok(ruck<9,'ruckt '+ruck+' bei '+s)}
+ if(process.env.ZEIG)console.log(alle)
+ assert.ok(alle.reduce((a,b)=>a+b)/alle.length<1.7,'steht im Schnitt '+alle)
+})
+test('Lächeln flackert beim Sprechen nicht',()=>{
+ const k=L.rechne({text:'Aber bitte, mein bester Papa, probier mal bunte Pommes am Abend.'}),v=[];spiele({signal:'freude',hz:60,dauer:2,lage:t=>({id:1,kurven:k,t}),sieh:(G,t)=>{if(t>.7)v.push(G.ausdruck[0])}})
+ assert.ok(Math.min(...v)>.25*Math.max(...v),Math.min(...v)+' '+Math.max(...v))
 })

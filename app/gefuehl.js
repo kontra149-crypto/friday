@@ -100,6 +100,9 @@ const LEISE=new Set(['listen','think','idle']) // solche Regungen weichen einem 
 function steuerung(holen=()=>STANDARD,zufall=Math.random){
  const S=()=>holen()||STANDARD,m=dialogueMotion(zufall,type=>{const s=S();return {natur:s.natur,tempo:s.tempo,ruhe:s.ruhe,einzeln:s.einzeln[KENNUNG[type]]??1}})
  let wartet=null,zustand='',seit=0,naechste=0,lippe=0,schmal=0,vorschauBis=-1,letztes='idle'
+ // Lächeln wie bei Menschen: Es entsteht weich, ist mal klein, mal groß mit etwas Zähnen, und klingt langsamer ab als es kam
+ let lach=0,lachV=0,wange=0,mitRede=0,zahn=0,gross=1
+ const neuesLaecheln=type=>{const r=zufall();zahn=type==='joy'?.55+.4*r:type==='joke'?.4+.45*r:type==='greet'&&r>.45?.3+.4*r:0;gross=({joy:1.3,joke:1.2,thanks:1.05}[type]||1)*(.9+.2*r)}
  let nach=null,nachBis=0,pointe=null,rede=0,seite=1,seiteZiel=1,abAb=-9,abDauer=.6,abX=1,abY=0,seufzAb=-9;const klang=Object.fromEntries(TEILE.map(k=>[k,0]))
  const klinge=(k,kraft,t)=>{nach=REST[k]?{k,kraft}:null;nachBis=t+7} // ohne Sprache höchstens so lange, beim Sprechen bis kurz nach dem letzten Wort
  const streu=(a,b)=>a+(b-a)*zufall()
@@ -112,7 +115,7 @@ function steuerung(holen=()=>STANDARD,zufall=Math.random){
   const vorher=letztes
   m.signal(type,t,{serious:!!n.ernst,confidence:sicher,wechsel:!!n.wechsel,vorrang:LEISE.has(vorher)&&!LEISE.has(type),staerke:.6+.6*grenze(n.staerke,0,1,.65)})
   if(m.aktion===type&&type!=='idle'&&m.seit===t){
-   letztes=type;if(!LEISE.has(type))klinge(n.gefuehl,.55+.45*grenze(n.staerke,0,1,.65),t)
+   letztes=type;neuesLaecheln(type);if(!LEISE.has(type))klinge(n.gefuehl,.55+.45*grenze(n.staerke,0,1,.65),t)
    if(type==='sad')seufzAb=t+streu(.5,1)
    if(type==='listen'||type==='ask')seiteZiel=zufall()<.5?-1:1;return true}
   return false
@@ -127,7 +130,7 @@ function steuerung(holen=()=>STANDARD,zufall=Math.random){
  /** Das letzte Wort ist gesprochen. */
  function ende(t){const p=pointe;pointe=null;if(nach)nachBis=Math.min(nachBis,t+1.1);return !!p&&t>=m.ernst&&melde({...p,wechsel:true},t)}
  function stopp(t){wartet=pointe=nach=null;abAb=seufzAb=-9;vorschauBis=-1;m.signal('stop',t)}
- function vorschau(kennung,t){if(!SIGNAL[kennung])return;wartet=pointe=nach=null;vorschauBis=t+4.2;if(kennung==='mitgefuehl')seufzAb=t+.7;m.signal(SIGNAL[kennung],t,{preview:true});letztes=SIGNAL[kennung]}
+ function vorschau(kennung,t){if(!SIGNAL[kennung])return;wartet=pointe=nach=null;vorschauBis=t+4.2;if(kennung==='mitgefuehl')seufzAb=t+.7;m.signal(SIGNAL[kennung],t,{preview:true});neuesLaecheln(SIGNAL[kennung]);letztes=SIGNAL[kennung]}
  /** Je Bild einmal. lage: {spricht, zu: wie sehr Lippenschluss, Rundung und Öffnung den Mund brauchen 0–1, eng: dasselbe ohne Öffnung, stimmung: listen|think|…} */
  function bild(t,dt,{spricht=false,zu=0,eng=zu,stimmung='idle'}={}){
   const s=S()
@@ -140,18 +143,19 @@ function steuerung(holen=()=>STANDARD,zufall=Math.random){
   if(nach&&(t>nachBis||!s.an))nach=null
   // Der Mund gehört der Sprache: sofort abgeben, langsam zurücknehmen
   lippe+=(zu-lippe)*(1-Math.exp(-dt/(zu>lippe?.018:.13)))
-  schmal+=(eng-schmal)*(1-Math.exp(-dt/(eng>schmal?.016:.1)))
+  schmal+=(eng-schmal)*(1-Math.exp(-dt/(eng>schmal?.045:.14)))
   const p=m.sample(t,{speaking:spricht,lip:lippe,nurGesten:true}),an=s.an||t<vorschauBis?s.staerke:0,L=an*s.laecheln,B=an*s.brauen,A=an*s.augen,K=an*s.kopf
   const q=nach?REST[nach.k]:null,e=nach?nach.kraft*(s.einzeln[nach.k]??1):0;for(const k of TEILE)klang[k]+=((q?.[k]||0)*e-klang[k])*(1-Math.exp(-dt/(q?.[k]?.45:.8)))
   seite+=(seiteZiel-seite)*(1-Math.exp(-dt/.4));if(m.aktion!=='listen'&&m.aktion!=='ask'&&Math.abs(p.tilt)<.05)seiteZiel=1
+  {const z=Math.max(0,p.cheeks*gross,klang.wangen),w=z>lach?9:4.6,e=Math.exp(-w*dt),d=lach-z,q=lachV+w*d;lach=z+(d+q*dt)*e;lachV=(lachV-w*q*dt)*e;wange+=(lach-wange)*(1-Math.exp(-dt/.1));mitRede+=((spricht?1:0)-mitRede)*(1-Math.exp(-dt/.14))}
   // Das stärkere von beiden zählt, sie addieren sich nie
-  const mehr=(a,k,f)=>{const b=klang[k]*f;return Math.abs(b)>Math.abs(a)?b:a},mund=1-Math.min(1,1.08*schmal) /* beim offenen Mund bleiben die Winkel oben, bei M, B, P und runden Lauten nicht */,weg=weich((t-abAb)/.13)*(1-weich((t-abAb-abDauer)/.2)),u=t-seufzAb
+  const mehr=(a,k,f)=>{const b=klang[k]*f;return Math.abs(b)>Math.abs(a)?b:a},mund=1-.58*Math.min(1,schmal) /* ein Lächeln bleibt auch bei M, B und P stehen, nur kleiner. Ganz weg und wieder da sieht nach Flackern aus. Die Lippen schließen trotzdem */,weg=weich((t-abAb)/.13)*(1-weich((t-abAb-abDauer)/.2)),u=t-seufzAb
   const seufzer=u<0||u>3.6?0:.62*weich(u/.75)*(1-weich((u-.8)/1.1))-.2*weich((u-1)/1)*(1-weich((u-2.3)/1.3)),neigung=p.tilt*seite
-   return {laecheln:mehr(L*p.smile,'laecheln',L*mund),wangen:mehr(L*p.cheeks,'wangen',L),brauen:mehr(B*p.brow,'brauen',B),innen:mehr(B*p.soft,'innen',B),zorn:mehr(B*p.furrow,'zorn',B),schief:mehr(B*p.skew,'schief',B),weit:mehr(A*p.wide,'weit',A),
+   return {laecheln:L*lach*(1-.42*mitRede)*mund,wangen:L*wange,brauen:mehr(B*p.brow,'brauen',B),innen:mehr(B*p.soft,'innen',B),zorn:mehr(B*p.furrow,'zorn',B),schief:mehr(B*p.skew,'schief',B),weit:mehr(A*p.wide,'weit',A),
    blickX:A*(p.gaze+3.2*abX*weg),blickY:mehr(A*p.down,'blickY',A)+A*abY*weg,drehen:K*(.012*neigung+.0058*p.turn+.012*abX*weg),nicken:mehr(K*(.055*p.nod*s.nicken+.031*p.emphasis+.031*p.soft),'nicken',K),neigen:mehr(K*.041*neigung,'neigen',K),sinken:K*4.5*p.nod*s.nicken,nacken:K*p.neck*seite,seufzer:an*s.atem*seufzer,
-   offen:an*p.part,pressen:an*p.press*(1-lippe),winkel:mehr(an*p.soft*(1-Math.min(1,lippe*2)),'winkel',an*mund),aktion:m.aktion}
+   offen:Math.max(an*p.part,L*zahn*weich((lach-.38)/.34)),pressen:an*p.press*(1-lippe),winkel:mehr(an*p.soft*(1-Math.min(1,lippe*2)),'winkel',an*mund),aktion:m.aktion}
  }
- return {melde,hoerbar,ende,stopp,vorschau,bild,get aktion(){return m.aktion},get wartet(){return !!wartet},neu(){wartet=pointe=nach=null;m.clear()}}
+ return {melde,hoerbar,ende,stopp,vorschau,bild,get aktion(){return m.aktion},get wartet(){return !!wartet},neu(){wartet=pointe=nach=null;lach=lachV=wange=mitRede=zahn=0;m.clear()}}
 }
 return {dialogueMotion,steuerung,pruefe,STANDARD,LISTE,REGLER}
 })()

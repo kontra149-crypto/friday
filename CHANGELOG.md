@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.9.8 – 26.12.2026
+
+- Kopf: pendelt beim Reden nicht mehr gleichmäßig nach links und rechts und bleibt nirgends mehr stehen. Mal mehr, mal weniger, mit weicher Rückkehr
+- Lächeln: Mundwinkel gehen nach außen und oben, Lippen werden schmaler, Wangen steigen, die Augen lächeln mit. Bei großer Freude sind Zähne zu sehen, mal klein, mal groß. Es klingt langsamer ab, als es kommt
+- Das Lächeln flackert beim Sprechen nicht mehr bei jedem M, B und P. Die Lippen schließen weiter vollständig
+- In Ruhe steht das Gesicht nicht mehr still: leichte Grundspannung in Wangen, Brauen, Lidern und Kopf, kleine Blicksprünge, ab und zu schluckt sie
+- Brauen behalten beim Heben und Senken ihre Form und betonen unterschiedlich stark. Beim Lidschlag arbeitet das ganze Auge mit
+- Behoben: feine Punktkante an den Mundwinkeln bei fast geschlossenem Mund
+
 ## 0.9.7 – 26.12.2026
 
 - Doppelte Antworten, vier Ursachen behoben:
