@@ -18,7 +18,7 @@ from urllib.parse import quote_plus
 import psutil
 
 from .datenbank import Datenbank
-from .programme import BROWSER, Programme, norm, webadresse
+from .programme import BROWSER, SEITENSUCHE, Programme, norm, verhoerte_seite, webadresse
 from .sicherheit import Freigaben
 from .sprache_de import _ZAHL, MONATE, TAGE, aufzaehlung, dauer, dauer_text, tag_text, zahl, zeitpunkt
 from .system import NichtVerfuegbar, System
@@ -500,16 +500,52 @@ class Befehle:
             return Antwort(f"{browser} finde ich auf diesem Computer nicht. {was} im Standardbrowser geöffnet.")
         return Antwort(f"{was} in {browser} geöffnet." if browser else f"{was} im Browser geöffnet.")
 
+    def _seite(self, name: str) -> tuple[str, str] | None:
+        """(Name, Adresse) einer bekannten Seite oder einer ausgesprochenen Internetadresse"""
+        name = name.strip(" .")
+        web = webadresse(name, browser=True)
+        return (name[:1].upper() + name[1:], web) if web else verhoerte_seite(name)
+
+    async def _oeffne_seite(self, web: str, text: str) -> Antwort:
+        ok = await asyncio.to_thread(self.system.oeffne_url, web)
+        self.freigaben.protokoll("webseite_oeffnen", web[:200], ok)
+        return Antwort(text) if ok else Antwort("Der Browser lässt sich nicht öffnen.", "fehler")
+
+    @befehl(r"(?:geh(?:e)?|navigiere|bring mich) (?:mal |bitte )*(?:auf|zu[mr]?) (?:die (?:web|internet)?seite )?(?:von )?(?P<x>.+)",
+            r"ich (?:will|möchte|würde gern(?:e)?) (?:jetzt |mal )*(?:auf )?(?P<x>.+?) (?:schauen|gucken|sehen|öffnen|gehen|anschauen)", vorrang=True)
+    async def gehe_auf(self, m):
+        s = self._seite(m["x"])
+        return await self._oeffne_seite(s[1], f"{s[0]} ist geöffnet.") if s else None
+
+    @befehl(r"(?:öffne?|oeffne|zeig(?:e)?|ruf(?:e)?) (?:mir |mal )*(?:die |eine )?(?:web|internet)?seite (?:von |namens )?(?P<x>.+?)(?: auf)?", vorrang=True)
+    async def webseite(self, m):
+        if s := self._seite(m["x"]):
+            return await self._oeffne_seite(s[1], f"{s[0]} ist geöffnet.")
+        return await self._oeffne_seite("https://www.google.com/search?q=" + quote_plus(m["x"][:200]), f"Die Adresse von {m['x']} kenne ich nicht. Die Google-Suche danach ist geöffnet.")
+
+    @befehl(r"(?:such(?:e)?|finde|schau) (?:mir |mal |bitte )*(?:auf|bei|in|im) (?P<s>[\w+. ]{2,25}?) (?:nach |mal nach )(?P<x>.+)",
+            r"(?:such(?:e)?|finde|zeig(?:e)?|spiel(?:e)?) (?:mir |mal |bitte )*(?:nach )?(?P<x>.+) (?:auf|bei) (?P<s>[\w+. ]{2,25})", vorrang=True)
+    async def seitensuche(self, m):
+        """Sucht direkt auf der Seite. Seiten ohne bekannte Suche überlässt sie den anderen Befehlen."""
+        web = webadresse(m["s"], browser=True)
+        if web not in SEITENSUCHE:
+            return None
+        return await self._oeffne_seite(SEITENSUCHE[web] + quote_plus(m["x"][:200]), f"Die Suche nach {m['x']} auf {m['s'][:1].upper() + m['s'][1:]} ist geöffnet.")
+
     @befehl(r"(?:öffne?|oeffne|start(?:e|est)?|führe?|ruf(?:e)?) (?P<p>.+?)(?: auf| aus)?", r"(?P<p>.+?) (?:öffnen|starten|aufmachen)", r"mach (?P<p>.+?) auf")
     async def oeffne(self, m):
         offen, gestartet, fehlt = [], [], []
         for name in self._namen(m["p"]):
             p, mehrere = await asyncio.to_thread(self.programme.finde, name)
             web = webadresse(name)
-            if web and not (p and norm(p.name) == norm(name)):
+            if web and not (p and (norm(p.name) == norm(name) or webadresse(p.name) == web)):
                 p, mehrere = None, []       # „Google“ meint die Seite, nicht Google Chrome
             if mehrere:
                 return Antwort(f"Meinst du {' oder '.join(x.name for x in mehrere)}?", "frage")
+            if not p and not mehrere and not web:
+                web = webadresse(name, browser=True)
+                if not web and (v := verhoerte_seite(name)):
+                    name, web = v
             if not p and web:
                 (offen if self.system.oeffne_url(web) else fehlt).append(name)
                 self.freigaben.protokoll("webseite_oeffnen", web, name in offen)
@@ -532,7 +568,7 @@ class Befehle:
         if gestartet:
             satz.append(f"{aufzaehlung(gestartet)} habe ich gestartet, sehe aber noch kein Fenster.")
         if fehlt:
-            satz.append(f"{aufzaehlung(fehlt)} finde ich auf diesem Computer nicht.")
+            satz.append(f"{aufzaehlung(fehlt)} finde ich weder als Programm noch als bekannte Seite.")
         return Antwort(" ".join(satz) or "Was soll ich öffnen?", "fehler" if fehlt or not satz else "fertig")
 
     # --- Auskunft -----------------------------------------------------

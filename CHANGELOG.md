@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.20 – 26.12.2026
+
+- Friday öffnet jetzt 86 Webseiten auf Zuruf, darunter Twitch, Disney+, Prime Video, WOW, RTL+, Joyn, ARD, ZDF, Crunchyroll, TikTok, Instagram, Amazon und eBay. Leicht falsch verstandene Namen erkennt sie auch
+- Jede Internetadresse geht direkt: „Öffne beispiel.de“. Ist ein Programm mit dem Namen installiert, geht das Programm vor, etwa bei Discord oder Spotify
+- Suche auf der Seite: „Suche auf YouTube nach Katzenvideos“, „Zeig mir Minecraft auf Twitch“, auch bei Netflix, Prime Video, Amazon, eBay, Reddit, GitHub, Google Maps, MakerWorld und Printables
+
 ## 0.9.19 – 26.12.2026
 
 - Kacheln in der Zentrale bleiben nach Neustart und Update dort, wo du sie hingelegt hast. Bisher hat Friday sie beim Start neu verteilt, solange Inhalte noch luden, und das gespeichert. Jetzt wechselt eine Kachel nur noch die Spalte, wenn du selbst etwas verschiebst oder hinzufügst

@@ -526,6 +526,25 @@ def test_pruefungen_unter_windows(capsys):
     assert neu is not None and isinstance(neu["liste"], list)
 
 
+@pytest.mark.parametrize("satz,ziele", [
+    ("Öffne Twitch", ["https://www.twitch.tv"]), ("Öffne Disney Plus", ["https://www.disneyplus.com"]), ("Öffne Disney+", ["https://www.disneyplus.com"]),
+    ("Öffne Disnay Plus", ["https://www.disneyplus.com"]), ("Geh auf TikTok", ["https://www.tiktok.com"]), ("Ich will Netflix schauen", ["https://www.netflix.com"]),
+    ("Öffne Twitch und YouTube", ["https://www.twitch.tv", "https://www.youtube.com"]), ("Öffne beispiel.de", ["https://beispiel.de"]),
+    ("Öffne die Webseite Prime Video", ["https://www.primevideo.com"]), ("Suche auf YouTube nach Katzen & Hunden", ["https://www.youtube.com/results?search_query=Katzen+%26+Hunden"]),
+    ("Zeig mir Minecraft auf Twitch", ["https://www.twitch.tv/search?term=Minecraft"])])
+def test_seiten(frag, sys_, satz, ziele):
+    assert frag(satz).stimmung == "fertig" and sys_.aktionen == [("url", z) for z in ziele]
+
+
+def test_seiten_grenzen(frag, sys_):
+    from friday.programme import IM_BROWSER, SEITENSUCHE, WEBSEITEN, verhoerte_seite, webadresse
+    assert "weder als Programm" in frag("Öffne Quatschprogramm").text and "weder" in frag("Öffne rechnung.pdf").text and not sys_.aktionen
+    assert frag("Öffne Discord").text == "Discord ist geöffnet." and sys_.aktionen == [("starte", "Discord")]      # das Programm geht vor
+    assert not verhoerte_seite("Mini") and not verhoerte_seite("Kalender") and webadresse("Discord") is None
+    assert all(u.startswith("https://") for u in [*WEBSEITEN.values(), *IM_BROWSER.values(), *SEITENSUCHE.values()])
+    assert set(SEITENSUCHE) <= set(WEBSEITEN.values())
+
+
 # --- Kontakte und Anrufe ----------------------------------------------
 def test_anrufe(b, frag, sys_):
     assert "kenne ich nicht" in frag("Ruf Lisa an").text

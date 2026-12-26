@@ -239,7 +239,7 @@ def test_fps_messung_startet(frag, satz):
     ("Öffne Chrome mit YouTube", "Google Chrome", "https://www.youtube.com"),
     ("Geh auf Netflix in Firefox", "Firefox", "https://www.netflix.com"),
     ("Öffne Spotify in Edge", "Microsoft Edge", "https://open.spotify.com"),
-    ("Öffne heise.de in Chrome", "Google Chrome", "https://heise.de"),
+    ("Öffne heise.de in Chrome", "Google Chrome", "https://www.heise.de"),
     ("Öffne Pizza Rezepte in Chrome", "Google Chrome", "https://www.google.com/search?q=Pizza+Rezepte"),
 ])
 def test_seite_im_genannten_browser(frag, sys_, satz, browser, ziel):
