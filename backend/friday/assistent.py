@@ -156,6 +156,7 @@ class Assistent(Begleiter):
         self._nebenher(self._minuten_schleife())
         self._nebenher(self._medien_schleife())
         self._starte_begleiter()
+        self.d.befehle.melde = self._ansage
 
     def _nebenher(self, co) -> None:
         t = asyncio.create_task(co)
@@ -228,11 +229,6 @@ class Assistent(Begleiter):
                 await self.sende({"type": "hinweis", "text": str(f)})
         elif art == "wiedergabe":
             await self._wiedergabe(bool(n.get("an")), n.get("lauf"))
-        elif art == "gaming":               # Schnellknopf: startet genau die Routine, die der Benutzer selbst festgelegt hat
-            if r := self.d.routinen.finde("Gaming-Modus"):
-                self._neu(self._routine(r["id"]))
-            else:
-                await self.sende({"type": "hinweis", "text": "Die Routine „Gaming-Modus“ gibt es nicht mehr. Unter Routinen kannst du sie neu anlegen."})
         elif art == "insel":                # Insel-Modus: neben eine andere Insel rücken, bei Vollbild verschwinden
             try:
                 da = await asyncio.to_thread(self.d.system.inseln)

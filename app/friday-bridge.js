@@ -53,7 +53,7 @@ function empfange(n){
  case 'medien':laeuft(n.titel);break
  case 'laden':F.laden=n.text;all('.ladestand').forEach(x=>x.textContent=n.text);break
  case 'oeffne':desk?.oeffne?desk.oeffne(n.url):window.open(n.url,'_blank','noopener');break
- case 'routine_lauf':F.schritt=performance.now();gaming.lauf(n);break
+ case 'routine_lauf':F.schritt=performance.now();break
  case 'insel':desk?.insel?.('nachbar',n);break
  case 'zustand':zustand(n.name,n.text);break
  case 'antwort':lauf=n.lauf;antwort(n);break
@@ -255,7 +255,7 @@ F.gespraechTage=(v,feld)=>{if(+v===0&&!confirm('Dann lösche ich alle gespeicher
 const WOCHE=['Mo','Di','Mi','Do','Fr','Sa','So']
 function routinen(liste){
  F.routinen=liste
- panel('Routinen','<p class=dim>Starten per Knopf oder Stimme, zum Beispiel „Starte den Gaming-Modus“.</p>'+liste.map(r=>'<div class=line><span style="white-space:normal">'+esc(r.name)+'<br><small>'+(r.zeit?r.zeit+' Uhr, '+(r.tage?[...r.tage].map(t=>WOCHE[t]).join(' '):'täglich')+' · ':'')+r.befehle.length+(r.befehle.length===1?' Schritt':' Schritte')+'</small></span><button data-r="'+r.id+'" data-t=start title=Starten>'+I('play')+'</button><button data-r="'+r.id+'" data-t=edit style="margin-left:0">Bearbeiten</button></div>').join('')+'<button class=cta id=neuR>Neue Routine</button>')
+ panel('Routinen','<p class=dim>Starten per Knopf oder Stimme, zum Beispiel „Starte den Arbeitsmodus“.</p>'+liste.map(r=>'<div class=line><span style="white-space:normal">'+esc(r.name)+'<br><small>'+(r.zeit?r.zeit+' Uhr, '+(r.tage?[...r.tage].map(t=>WOCHE[t]).join(' '):'täglich')+' · ':'')+r.befehle.length+(r.befehle.length===1?' Schritt':' Schritte')+'</small></span><button data-r="'+r.id+'" data-t=start title=Starten>'+I('play')+'</button><button data-r="'+r.id+'" data-t=edit style="margin-left:0">Bearbeiten</button></div>').join('')+'<button class=cta id=neuR>Neue Routine</button>')
  all('#content [data-r]').forEach(b=>b.onclick=()=>{const r=F.routinen.find(x=>x.id===+b.dataset.r);if(b.dataset.t==='start'){$('#panel').close();sende({type:'routine',id:r.id,kontext:kontext()})}else routineEditor(r)})
  $('#neuR').onclick=()=>routineEditor({name:'',befehle:[''],zeit:'',tage:''})
 }
@@ -537,7 +537,7 @@ async function sprechen(){
 }
 
 // ------------------------------------------------------------ Ersetzte Dashboard-Funktionen
-const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|spalten|(?:pure )?avatar|kino|cinematic|(?:dynamic |dynamische )?(?:island|insel)|mini|floating(?: assistant)?|gaming)(?:-?\s?(?:modus|mode|ansicht))?$/
+const ANSICHT=/^(?:(?:zeige?|öffne|wechsle zu[rm]?|gehe? zu[rm]?)\s+)?(?:de[nr]\s+|die\s+|das\s+)?(?:(?:command center|kommandozentrale|zentrale)|spalten|(?:pure )?avatar|kino|cinematic|(?:dynamic |dynamische )?(?:island|insel)|mini|floating(?: assistant)?)(?:-?\s?(?:modus|mode|ansicht))?$/
 const TEST=/^(?:mimik(?: testen)?|warnung|erfolg|nachdenken|sprechen|zuhören|aufwachen|wach auf|(?:gute nacht|schlaf(?:e|en)?|schlafmodus)(?: friday)?)$/
 doCommand=function(roh){
  if(!F.verbunden)return alt.doCommand(roh)

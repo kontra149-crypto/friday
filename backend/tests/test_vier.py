@@ -440,6 +440,9 @@ def gesund(monkeypatch, sys_):
     monkeypatch.setattr(x, "laufwerke", lambda: [("C", 400 * 2**30, 1000 * 2**30)])
     monkeypatch.setattr(x, "speicherfresser", lambda: [("chrome", 4 * 2**30)])
     sys_.temperaturen = lambda: [("Grafikkarte", 55.0)]
+    sys_.virenschutz = lambda: dict(name="Microsoft Defender", an=True, alter=0, scan=int(time.time()) - 3600, defender=True, funde=[])
+    sys_.windows_updates = lambda: dict(liste=[("Vorschau", True)], neustart=False, geprueft=int(time.time()))
+    sys_.festplatten = lambda: [dict(name="SSD Eins", art="SSD", gb=1000, zustand="gut"), dict(name="Platte Zwei", art="Festplatte", gb=4000, zustand="gut")]
     return monkeypatch, x, N
 
 
@@ -448,8 +451,8 @@ def gesund(monkeypatch, sys_):
                                   "Mache ein System Checkup", "Ist mit meinem PC alles in Ordnung?"])
 def test_systemcheck_saetze(frag, gesund, satz):
     a = frag(satz)
-    assert a.text == "Dein Computer ist in Ordnung. Prozessor 12 %, Arbeitsspeicher 45 % und Grafikkarte 55 °C."
-    assert "400 von 1000 GB frei" in a.ui[0]["text"] and "Grafikkarte: nicht messbar" in a.ui[0]["text"] and "Nicht geprüft: Viren" in a.ui[0]["text"]
+    assert a.text == "Dein Computer ist in Ordnung. Alle 2 Laufwerke sind gesund, der Virenschutz ist aktiv und Windows ist aktuell. Prozessor 12 %, Arbeitsspeicher 45 % und Grafikkarte 55 °C."
+    assert "400 von 1000 GB frei" in a.ui[0]["text"] and "Grafikkarte: nicht messbar" in a.ui[0]["text"] and "Vorschau (wahlweise)" in a.ui[0]["text"] and "SSD Eins (SSD, 1000 GB): gesund" in a.ui[0]["text"]
 
 
 def test_systemcheck_findet_probleme(frag, gesund, sys_):
@@ -465,7 +468,62 @@ def test_systemcheck_findet_probleme(frag, gesund, sys_):
 def test_systemcheck_echt_und_fuer_die_ki(frag):
     from friday.befehle_denken import HARMLOS
     from friday.befehle_neu import laufwerke, speicherfresser
-    assert "systemcheck" in HARMLOS and speicherfresser() and isinstance(laufwerke(), list) and frag("Systemcheck").text
+    assert "systemcheck" not in HARMLOS and speicherfresser() and isinstance(laufwerke(), list) and frag("Systemcheck").text
+
+
+def test_systemcheck_sicherheit(b, frag, gesund, sys_):
+    gerufen, gemeldet = [], []
+    b.melde = lambda a: gemeldet.append(a.text)
+    sys_.virenscan = lambda: gerufen.append(1) or "sauber"
+    alt = dict(name="Microsoft Defender", an=False, alter=20, scan=0, defender=True, funde=[])
+    sys_.virenschutz = lambda: alt
+    sys_.windows_updates = lambda: dict(liste=[("KB1", False), ("KB2", False), ("X", True)], neustart=False, geprueft=0)
+    sys_.festplatten = lambda: [dict(name="Alte Platte", art="Festplatte", gb=500, zustand="warnung")]
+    t = frag("Systemcheck").text
+    assert t.startswith("Windows meldet ein Problem mit Alte Platte.") and "Virenschutz ist ausgeschaltet" in t and "2 Windows-Updates warten." in t and "Virenscan habe ich gestartet" in t
+    frag("Wie spät ist es?")
+    time.sleep(.1)
+    frag("Wie spät ist es?")
+    assert gerufen == [1] and gemeldet == ["Der Virenscan ist fertig. Es wurde nichts gefunden."]
+    sys_.beschaeftigt = lambda: True                                  # im Spiel kein Scan
+    assert "gestartet" not in frag("Systemcheck").text and gerufen == [1]
+    sys_.virenschutz = sys_.windows_updates = sys_.festplatten = lambda: None
+    t = frag("Systemcheck").text
+    assert t.endswith("Nicht prüfen konnte ich den Zustand der Festplatten, den Virenschutz und die Windows-Updates.") and "aktiv" not in t
+
+
+def test_einzelne_pruefungen(b, frag, gesund, sys_):
+    sys_.virenscan = lambda: "fehler"
+    for x in ("Virenscan", "Starte einen Virenscan", "Prüfe meinen Computer auf Viren", "Habe ich Viren?"):
+        assert frag(x).text.startswith("Microsoft Defender ist aktiv.") and "Virenscan" in frag(x).text, x
+    sys_.virenschutz = lambda: dict(name="Fremdschutz", an=True, alter=0, scan=0, defender=False, funde=[])
+    assert frag("Virenscan").text == "Fremdschutz ist aktiv. Einen Scan startest du direkt in Fremdschutz."
+    for x in ("Gibt es Windows-Updates?", "Prüfe Windows-Updates", "Ist mein Windows aktuell?"):
+        assert frag(x).text == "Windows ist aktuell, es wartet kein Update.", x
+    for x in ("Wie gesund sind meine Festplatten?", "Prüfe meine Festplatten", "Festplattenzustand"):
+        assert frag(x).text == "Alle 2 Laufwerke sind gesund.", x
+
+
+def test_windows_antworten_lesen():
+    from friday.system import lies_platten, lies_schutz, lies_updates
+    d = {"defender": {"an": True, "echtzeit": True, "alter": 1, "modus": "Normal", "scan": 5}, "produkte": [{"name": "Windows Defender", "stand": 397568}], "funde": []}
+    assert lies_schutz(d) == {"name": "Microsoft Defender", "an": True, "alter": 1, "scan": 5, "defender": True, "funde": []}
+    fremd = lies_schutz({"defender": {"an": False, "echtzeit": False, "alter": 1, "modus": "Not running", "scan": 0}, "produkte": [{"name": "Anderer", "stand": 266240}]})
+    assert fremd["name"] == "Anderer" and fremd["an"] and not fremd["defender"]
+    assert lies_schutz({}) is None and lies_schutz(None) is None and lies_updates({}) is None and lies_platten({"liste": []}) is None
+    assert lies_updates({"liste": [{"titel": "Security Intelligence KB2267602", "wahl": False}, {"titel": "KB5", "wahl": False}]})["liste"] == [("KB5", False)]
+    assert [p["zustand"] for p in lies_platten({"liste": [{"name": "A", "art": 4, "stand": s, "bytes": 1} for s in (0, 1, 2, 5)]})] == ["gut", "warnung", "defekt", "unbekannt"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="fragt das echte Windows")
+def test_pruefungen_unter_windows(capsys):
+    from friday.system import erkenne_system
+    s = erkenne_system()
+    schutz, neu, platten = s.virenschutz(), s.windows_updates(), s.festplatten()
+    with capsys.disabled():
+        print("\nPRUEFUNG", schutz, neu and (len(neu["liste"]), neu["neustart"], neu["geprueft"]), platten)
+    assert platten and all(p["name"] and p["gb"] for p in platten)
+    assert neu is not None and isinstance(neu["liste"], list)
 
 
 # --- Kontakte und Anrufe ----------------------------------------------

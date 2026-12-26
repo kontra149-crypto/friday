@@ -70,6 +70,10 @@ class System:
     def audiogeraete(self) -> list[tuple[str, str]]: return []
     def waehle_audiogeraet(self, kennung: str) -> bool: self._fehlt()
     def inseln(self) -> list[tuple[int, int, int, int]]: return []      # andere Dynamic Islands: x, y, Breite, Höhe
+    def virenschutz(self) -> dict | None: return None      # name, an, alter (Tage), scan (Zeitpunkt), defender, funde
+    def virenscan(self) -> str: self._fehlt()              # sauber | fund | fehler, dauert Minuten
+    def windows_updates(self) -> dict | None: return None  # liste [(Titel, wahlweise)], neustart, geprueft
+    def festplatten(self) -> list[dict] | None: return None     # name, art, zustand: gut | warnung | defekt | unbekannt
     def beschaeftigt(self) -> bool: return False      # Spiel, Präsentation oder Vollbild
     def untaetig(self) -> float: return 0.0           # Sekunden ohne Eingabe
 
@@ -182,6 +186,54 @@ def aus_lhm(d: dict) -> list[tuple[str, float]]:
         if da:
             aus.append((art, max(t for v, t in da if v == min(v for v, _ in da))))
     return aus
+
+
+# Feste Abfragen ohne Administratorrechte. Nichts daraus wird aus Benutzertext gebaut.
+_SCHUTZ = """$o=@{}
+try{$d=Get-MpComputerStatus -ErrorAction Stop
+$s=@($d.QuickScanEndTime,$d.FullScanEndTime|?{$_}|sort -Descending)
+$o.defender=@{an=[bool]$d.AntivirusEnabled;echtzeit=[bool]$d.RealTimeProtectionEnabled;alter=[int64]$d.AntivirusSignatureAge;modus=[string]$d.AMRunningMode;scan=$(if($s){([datetimeoffset]$s[0]).ToUnixTimeSeconds()}else{0})}}catch{}
+try{$o.produkte=@(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop|%{@{name=[string]$_.displayName;stand=[int64]$_.productState}})}catch{}
+try{$o.funde=@(Get-MpThreat -ErrorAction Stop|?{$_.IsActive}|%{[string]$_.ThreatName})}catch{}"""
+_UPDATES = """$o=@{}
+$q=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher();$q.Online=$false
+$o.liste=@($q.Search('IsInstalled=0 and IsHidden=0').Updates|%{@{titel=[string]$_.Title;wahl=[bool]$_.BrowseOnly}})
+try{$o.neustart=[bool](New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired}catch{}
+try{$t=(New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastSearchSuccessDate;if($t){$o.geprueft=([datetimeoffset][datetime]::SpecifyKind($t,'Utc')).ToUnixTimeSeconds()}}catch{}"""
+_PLATTEN = """$o=@{}
+$o.liste=@(Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_PhysicalDisk -ErrorAction Stop|%{@{name=[string]$_.FriendlyName;art=[int]$_.MediaType;stand=[int]$_.HealthStatus;bytes=[int64]$_.Size}})"""
+
+
+def lies_schutz(d: dict | None) -> dict | None:
+    """Aus Defender und Sicherheitscenter wird eine Aussage. Ein fremder Virenschutz zählt genauso."""
+    if not isinstance(d, dict):
+        return None
+    m, andere = d.get("defender") or {}, [p for p in d.get("produkte") or [] if "defender" not in p["name"].lower()]
+    aktiv = [p for p in andere if p["stand"] & 0xF000 == 0x1000]
+    funde = [f for f in d.get("funde") or [] if f]
+    if aktiv and not m.get("echtzeit"):
+        return {"name": aktiv[0]["name"], "an": True, "alter": 0 if not aktiv[0]["stand"] & 0xF0 else 99, "scan": 0, "defender": False, "funde": funde}
+    if m:
+        return {"name": "Microsoft Defender", "an": bool(m.get("an") and m.get("echtzeit")), "alter": int(m.get("alter") or 0), "scan": int(m.get("scan") or 0),
+                "defender": bool(m.get("an")) and "passive" not in str(m.get("modus")).lower(), "funde": funde}
+    if d.get("produkte"):
+        p = next((p for p in d["produkte"] if p["stand"] & 0xF000 == 0x1000), d["produkte"][0])
+        return {"name": p["name"], "an": p["stand"] & 0xF000 == 0x1000, "alter": 0 if not p["stand"] & 0xF0 else 99, "scan": 0, "defender": False, "funde": funde}
+    return None
+
+
+def lies_updates(d: dict | None) -> dict | None:
+    if not isinstance(d, dict) or "liste" not in d:
+        return None
+    # Die Virenkennungen kommen mehrmals täglich von selbst und zählen nicht als offenes Update
+    return {"liste": [(u["titel"], bool(u["wahl"])) for u in d["liste"] or [] if "KB2267602" not in u["titel"]], "neustart": bool(d.get("neustart")), "geprueft": int(d.get("geprueft") or 0)}
+
+
+def lies_platten(d: dict | None) -> list[dict] | None:
+    if not isinstance(d, dict) or not d.get("liste"):
+        return None
+    return [{"name": " ".join(p["name"].split()) or "Laufwerk", "art": {3: "Festplatte", 4: "SSD"}.get(p["art"], "Laufwerk"), "gb": round(p["bytes"] / 1e9),
+             "zustand": {0: "gut", 1: "warnung", 2: "defekt"}.get(p["stand"], "unbekannt")} for p in d["liste"]]
 
 
 def ist_vollbild(klasse: str, maximiert: bool, r: tuple[int, int, int, int], schirme: list[tuple[int, int, int, int]]) -> bool:
@@ -566,6 +618,39 @@ class WindowsSystem(System):
 
         self.u.EnumWindows(self.ENUM(eins), 0)
         return aus
+
+    def _abfrage(self, skript: str, sekunden: int) -> dict | None:
+        befehl = "$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + skript + "\n$o|ConvertTo-Json -Depth 4 -Compress"
+        try:
+            r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", befehl], capture_output=True, timeout=sekunden, creationflags=self.OHNE_FENSTER)
+            d = json.loads(r.stdout.decode("utf-8", "replace").lstrip("\ufeff") or "null")
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return None
+        return d if isinstance(d, dict) else None
+
+    def virenschutz(self) -> dict | None:
+        return lies_schutz(self._abfrage(_SCHUTZ, 25))
+
+    def windows_updates(self) -> dict | None:
+        return lies_updates(self._abfrage(_UPDATES, 40))
+
+    def festplatten(self) -> list[dict] | None:
+        return lies_platten(self._abfrage(_PLATTEN, 25))
+
+    def virenscan(self) -> str:
+        """Schnellscan mit dem Defender. Als gelungen gilt er nur, wenn Windows danach einen neuen Scan-Zeitpunkt nennt."""
+        exe = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Windows Defender" / "MpCmdRun.exe"
+        vorher = self.virenschutz()
+        if not vorher or not vorher["defender"] or not exe.is_file():
+            return "fehler"
+        try:
+            r = subprocess.run([str(exe), "-Scan", "-ScanType", "1"], capture_output=True, timeout=3600, creationflags=self.OHNE_FENSTER)
+        except (OSError, subprocess.SubprocessError):
+            return "fehler"
+        nachher = self.virenschutz()
+        if not nachher or nachher["scan"] <= vorher["scan"]:
+            return "fehler"
+        return "fund" if nachher["funde"] or r.returncode == 2 else "sauber" if r.returncode == 0 else "fehler"
 
     def beschaeftigt(self) -> bool:
         zustand = self.ct.c_int()

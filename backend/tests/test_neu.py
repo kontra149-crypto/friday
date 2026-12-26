@@ -235,8 +235,9 @@ def test_team_abbrechen_und_limit(db):
 
 def test_routine(db, monkeypatch):
     w = Welt(db, [], monkeypatch)
-    n = asyncio.run(w.sag("Starte den Gaming-Modus"))
-    assert [a[1] for a in w.sys.aktionen] == ["Discord", "Steam", "Spotify"] and n["text"] == "Gaming-Modus ist bereit."
+    w.d.routinen.speichere(None, "Spielmodus", ["Öffne Discord", "Öffne Steam", "Öffne Spotify", "Mini"])
+    n = asyncio.run(w.sag("Starte den Spielmodus"))
+    assert [a[1] for a in w.sys.aktionen] == ["Discord", "Steam", "Spotify"] and n["text"] == "Spielmodus ist bereit."
     assert {"aktion": "ansicht", "text": "mini"} in [u for x in w.gesendet if x["type"] == "ui" for u in x["ui"]]
 
 
@@ -364,19 +365,17 @@ def test_vollbild_nur_bei_echtem_vollbild():
     assert ist_vollbild("UnrealWindow", False, (0, 0, 2560, 1440), zwei) and ist_vollbild("Spiel", False, (2560, 0, 4480, 1080), zwei)
 
 
-def test_gaming_knopf(db, monkeypatch):
+def test_gaming_modus_oeffnet_nichts(db, monkeypatch):
+    from friday.routinen import Routinen
     w = Welt(db, [], monkeypatch)
-
-    async def druecke():
-        await w.a.nachricht({"type": "gaming"})
-        if w.a._aufgabe:
-            await w.a._aufgabe
-    asyncio.run(druecke())
-    assert [a[1] for a in w.sys.aktionen] == ["Discord", "Steam", "Spotify"]
-    assert next(x for x in w.gesendet if x["type"] == "routine_lauf")["name"] == "Gaming-Modus"
+    for satz in ("Gaming-Modus", "Starte den Gaming-Modus", "Gaming Modus an", "Schalte den Gaming-Modus ein"):
+        assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "gaming", "an": True}], satz
     for satz in ("Gaming-Modus aus", "Beende den Gaming-Modus", "Schalte den Gaming-Modus wieder aus"):
-        assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "gaming", "an": False}]
-    assert len(w.sys.aktionen) == 3 and not w.anfragen
-    w.d.routinen.loesche(w.d.routinen.finde("Gaming-Modus")["id"])
-    asyncio.run(druecke())
-    assert len(w.sys.aktionen) == 3 and "gibt es nicht mehr" in w.gesendet[-1]["text"]
+        assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "gaming", "an": False}], satz
+    assert not w.sys.aktionen and not w.anfragen
+    r = Routinen(db)
+    assert not r.finde("Gaming-Modus")
+    r.speichere(None, "Gaming-Modus", ["Öffne Discord", "Öffne Steam", "Öffne Spotify", "Mini"])
+    assert not Routinen(db).finde("Gaming-Modus")                      # alte Vorgabe verschwindet beim Update
+    r.speichere(None, "Gaming-Modus", ["Öffne Steam"])
+    assert Routinen(db).finde("Gaming-Modus")["befehle"] == ["Öffne Steam"]      # Eigenes bleibt
