@@ -43,6 +43,7 @@ function kachelPruefe(k){
  }
  return neu
 }
+if(cfg.kstand2&&cfg.kstand3===undefined)cfg.kstand3=1 // alte feste Plätze sind längst einsortiert
 cfg.kacheln=kachelPruefe(cfg.kacheln);if(!cfg.kstand2){cfg.kstand2=1;delete cfg.kseite} // 0.9.6: Seiten aus alten festen Plätzen gelten nicht mehr
 cfg.schnell=Array.isArray(cfg.schnell)?cfg.schnell.filter(x=>typeof x==='string').slice(0,8):['Guten Morgen','Was steht heute an?','Lautstärke auf 30']
 delete cfg.anordnung // bis 0.4.11 kreisten dieselben Kacheln wahlweise im Orbit
@@ -163,7 +164,8 @@ const ortVon=a=>{let x=0,y=0,e=a;while(e){x+=e.offsetLeft;y+=e.offsetTop;e=e.off
 function spalteVon(r){for(const [s,c] of [['#left','l'],['#right','r']]){const q=ortVon($(s));if(Math.min(r.x+r.w,q.x+q.w)-Math.max(r.x,q.x)>=.3*Math.min(r.w,q.w))return c}return null}
 /** In den Spalten gibt es keine festen Plätze, nur Reihenfolge und Seite. Alte feste Plätze werden dorthin einsortiert, wo die Kachel stand. */
 function spaltenOrdnen(){
- if(innerWidth<=900||mini||drag)return false
+ if(innerWidth<=900||mini||drag||cfg.kstand3)return false
+ cfg.kstand3=1 // nur einmal, sonst rutscht eine Kachel aus der Mitte bei kleinerem Fenster für immer in eine Spalte
  const um=[];for(const i of kachelListe()){const p=cfg.layout['0-'+i];if(!p)continue;const r={i,x:Math.min(innerWidth-p.w,p.x*innerWidth),y:p.y*innerHeight,w:p.w,h:p.h},c=spalteVon(r);if(c)um.push({...r,c,s:p.s||0})}
  if(!um.length)return false
  const ys=new Map();for(const a of all('#stage article')){const i=kachelNr(a);if(kachelListe().includes(i)&&!um.some(u=>u.i===i)){const o=a.hidden?null:ortVon(a);ys.set(i,o?o.y+o.h/2:1e5)}}
@@ -187,10 +189,22 @@ function kachelLoesen(){const alt={};for(const k of Object.keys(cfg.layout))if(k
 const kLos=new Set(),einreihen=i=>{for(const x of ['position','left','top','width','height','min-height','max-height','max-width'])kachelEl(i).style.removeProperty(x)}
 const stoerer=()=>{const l=sichtbare().map(ortVon);return l.find(a=>kFrei(kachelEl(a.i))&&l.some(b=>b!==a&&ueberlappt(a,b)))?.i}
 function kachelAufraeumen(zurueck){
- const alt=merke();if(zurueck){const da=cfg.layoutAlt||{};for(const k of Object.keys(da))cfg.layout[k]={...da[k],s:da[k].s||0};delete cfg.layoutAlt;kStand='';save()}else if(!kachelLoesen())notify('Alles steht schon an seinem Platz.')
+ const alt=merke();if(zurueck){const da=cfg.layoutAlt||{};for(const k of Object.keys(da))cfg.layout[k]={...da[k],s:da[k].s||0};delete cfg.layoutAlt;cfg.kstand3=0;kStand='';save()}else if(!kachelLoesen())notify('Alles steht schon an seinem Platz.')
  layout();gleiteKacheln(alt);kachelFenster()
 }
 const hoeheVon=a=>Math.max(Math.min(a.offsetHeight,innerHeight*.4),Math.min(a.scrollHeight+2,innerHeight*.4))
+/** Die Aufteilung auf Seiten wird je Fenstergröße gemerkt. Beim Start sind Inhalte noch nicht geladen und die Höhen falsch, dann gilt die gemerkte. */
+const BLATT_RUHE=30000,blattOrt=()=>innerWidth+'x'+innerHeight;let blattZeit=0,blattFrisch=false
+const blattSchluessel=()=>JSON.stringify([cfg.kacheln,kachelListe().map(i=>cfg.layout['0-'+i]||0),cfg.khoehe||0,cfg.kseite||0])
+function blattHolen(stand,frei){const b=cfg.kblatt?.[blattOrt()];if(blattFrisch||!b||b.k!==blattSchluessel()||!Array.isArray(b.s))return;frei();kLos.clear();kSeiten=b.s.map(x=>[...x]);kStand=stand;seiteZeigen()}
+function blattMerken(){
+ clearTimeout(blattZeit);if(edit)return
+ blattZeit=setTimeout(()=>{
+  if(cfg.mode!==0||mini||edit||drag||innerWidth<=900||document.hidden)return
+  if(!blattFrisch){blattFrisch=true;kStand='';passe();blattFrisch=false;clearTimeout(blattZeit)} // jetzt ist alles geladen: einmal richtig messen
+  const alt=cfg.kblatt||{},o=blattOrt();cfg.kblatt=Object.fromEntries([[o,{k:blattSchluessel(),s:kSeiten.map(x=>[...x])}],...Object.entries(alt).filter(x=>x[0]!==o)].slice(0,4));save()
+ },Math.max(6000,BLATT_RUHE+1000-performance.now()))
+}
 /** Passt alles, bleibt es bei einer Seite. Fehlt nur ein wenig Platz, rückt die Spalte enger zusammen. Sonst wird geblättert. */
 function passe(){
  if(cfg.mode!==0||st.dataset.zieht)return
@@ -198,6 +212,7 @@ function passe(){
  spaltenOrdnen()
  if(innerWidth<=900||mini){frei();kSeiten=[];kStand='';return seiteZeigen()}
  const abstand=innerHeight*.0145,platz=s=>s.clientHeight+8,summe=l=>l.reduce((x,h)=>x+h+abstand,-abstand),stand=JSON.stringify([cfg.kacheln,innerWidth,innerHeight,kachelListe().map(i=>cfg.layout['0-'+i]||0),cfg.khoehe||0,cfg.kseite||0,!!edit])
+ if(kZiel===null&&!edit&&!drag&&(stand!==kStand||performance.now()<BLATT_RUHE))blattHolen(stand,frei)
  if(stand===kStand&&kZiel===null&&stoerer()===undefined){kLos.forEach(einreihen);seiteZeigen();if(spalten.every(([s,l])=>s.dataset.voll||s.querySelector('.klang')||summe(l.map(kachelEl).filter(a=>!a.hidden&&!kFrei(a)).map(hoeheVon))<=platz(s)))return} // nichts drängt: Kacheln wechseln nicht von selbst die Seite
  kStand=stand;kLos.clear();const merkSeite=kSeite
  for(let runde=0;runde<=kachelListe().length;runde++){
@@ -206,13 +221,14 @@ function passe(){
  }
  kSeite=merkSeite;if(kZiel!==null){const j=kSeiten.findIndex(x=>x.includes(kZiel));if(j>=0)kSeite=j;kZiel=null}
  seiteZeigen();for(const [s,l] of spalten)if(kSeiten.length&&summe(l.filter(i=>!kachelEl(i).hidden&&!kFrei(kachelEl(i))).map(i=>kHoehe.get(i)||0))>platz(s))s.dataset.voll=1
+ blattMerken()
 }
 function verteile(spalten,abstand,platz,summe,frei){
  frei();for(const i of kachelListe())kachelEl(i).hidden=false
  const miss=()=>spalten.map(([s,l])=>[s,l.filter(i=>!kFrei(kachelEl(i))).map(i=>[i,hoeheVon(kachelEl(i))])]);let m=miss();for(const [,l] of m)for(const [i,h] of l)kHoehe.set(i,h)
  const zuviel=([s,l])=>summe(l.map(x=>x[1]))-platz(s);kSeiten=[]
  const verlegt=m.some(([,l])=>l.some(([i])=>abSeite(i)))
- if(!verlegt&&!drag&&m.some(x=>zuviel(x)>0)){ // erst beide Spalten füllen, dann erst eine zweite Seite
+ if(kZiel!==null&&!verlegt&&!drag&&m.some(x=>zuviel(x)>0)){ // Nur wenn du gerade eine Kachel abgelegt oder hinzugefügt hast: erst beide Spalten füllen, dann erst eine zweite Seite. Von selbst wechselt keine die Spalte
   const z=cfg.kacheln,frei=c=>z[c].filter(i=>kFrei(kachelEl(i))),n=ausgleichen(m[0][1],m[1][1],platz(m[0][0]),platz(m[1][0]),abstand,kZiel)
   const nl=[...n.l,...frei('l')],nr=[...n.r,...frei('r')];if(String(nl)!==String([...z.l.filter(i=>!kFrei(kachelEl(i))),...frei('l')])||nr.length!==z.r.length){z.l=nl;z.r=nr;spalten[0][1]=nl;spalten[1][1]=nr;save();ordne();for(const i of kachelListe())kachelEl(i).hidden=false;m=miss()}
  }

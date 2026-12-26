@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.19 – 26.12.2026
+
+- Kacheln in der Zentrale bleiben nach Neustart und Update dort, wo du sie hingelegt hast. Bisher hat Friday sie beim Start neu verteilt, solange Inhalte noch luden, und das gespeichert. Jetzt wechselt eine Kachel nur noch die Spalte, wenn du selbst etwas verschiebst oder hinzufügst
+- Auch die Aufteilung auf Seiten wird je Fenstergröße gemerkt
+
 ## 0.9.18 – 26.12.2026
 
 - Systemcheck prüft jetzt auch Virenschutz, Windows-Updates und den Zustand der Festplatten, ohne Administratorrechte. Liegt der letzte Virenscan über einen Tag zurück, startet im Hintergrund ein Schnellscan mit dem Microsoft Defender, und Friday meldet das Ergebnis. Beim Spielen im Vollbild startet kein Scan

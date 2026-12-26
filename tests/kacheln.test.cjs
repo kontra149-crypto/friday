@@ -89,3 +89,11 @@ test('Lücke beim Ziehen: folgt der Kachel, springt nicht hin und her, bleibt in
 test('Ziehen: keine Hilfslinien in den Spalten, Anziehen ist weich, beim Loslassen gleitet alles',()=>{
  const s=lies('app/index.html');eq.match(s,/drag\.spalte\?x:rastet\(x,xs\)/);eq.match(s,/drag\.ox\+=\(drag\.zx-drag\.ox\)\*k/);eq.match(s,/gleiteKacheln\(alt,false,320\)/);eq.match(q,/duration:dauer\|\|760/)
 })
+test('Anordnung bleibt bei Neustart, Update und anderer Fenstergröße',()=>{
+ eq.match(q,/if\(kZiel!==null&&!verlegt&&!drag&&m\.some/) // Spalten füllt sie nur nach einer eigenen Änderung auf, sonst wechselt keine Kachel die Seite
+ eq.match(q,/drag\|\|cfg\.kstand3\)return false/);const h=q.slice(q.indexOf('const BLATT_RUHE'),q.indexOf('function blattMerken'))
+ const k=vm.createContext({cfg:{kacheln:{l:[0,1],r:[2]},layout:{},kblatt:{'1900x1000':{k:'',s:[[0,2],[1]]}}},innerWidth:1900,innerHeight:1000,kachelListe:()=>[0,1,2],kLos:new Set(),seiteZeigen(){}})
+ vm.runInContext('let kSeiten=[],kStand="";'+h+';this.hole=()=>{kSeiten=[];blattHolen("x",()=>{});return JSON.stringify(kSeiten)};this.schluessel=blattSchluessel',k)
+ eq.equal(k.hole(),'[]');k.cfg.kblatt['1900x1000'].k=k.schluessel();eq.equal(k.hole(),'[[0,2],[1]]') // gilt nur für genau diese Kacheln
+ k.cfg.kacheln.l=[1,0];eq.equal(k.hole(),'[]');k.cfg.kacheln.l=[0,1];k.innerWidth=1200;eq.equal(k.hole(),'[]')
+})
