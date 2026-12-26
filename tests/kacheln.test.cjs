@@ -33,7 +33,7 @@ test('Kein Bild ändert eine Variable an der ganzen Bühne, sonst rechnet der Br
  const h=lies('app/index.html'),i=h.indexOf('function skyFx('),f=h.slice(i,h.indexOf('\nfunction ',i+20));eq.ok(i>0&&/galaxie\.style\.transform=/.test(f));eq.ok(!/setProperty|\bv\('/.test(f))
 })
 test('Seiten: Reihenfolge bleibt, keine Kachel fehlt, nichts läuft über',()=>{
- const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Wohin mit einer neuen'))+')');const j=x=>JSON.parse(JSON.stringify(x))
+ const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Läuft eine Spalte über'))+')');const j=x=>JSON.parse(JSON.stringify(x))
  eq.deepEqual(j(f([[0,100],[1,100],[2,100]],320,10)),[[0,1,2]]);eq.deepEqual(j(f([[0,100],[1,100],[2,100]],319,10)),[[0,1],[2]]);eq.deepEqual(j(f([[5,900],[6,50]],300,10)),[[5],[6]]);eq.deepEqual(j(f([],300,10)),[])
  for(let n=1;n<17;n++){const l=Array.from({length:n},(_,i)=>[i,60+i*37%170]),s=f(l,480,12);eq.deepEqual(j(s.flat()),l.map(x=>x[0]));for(const t of s)eq.ok(t.reduce((a,i)=>a+l[i][1]+12,-12)<=480&&t.length)}
 })
@@ -69,7 +69,14 @@ test('Bearbeiten: Kacheln landen nie übereinander und nie unter der Kopfzeile',
  eq.match(q,/if\(edit\)\{if\(!kSeiten\.length\)kSeiten=\[kachelListe\(\)\];kSeiten\.push\(\[\]\)\}/)
 })
 test('Spalten: keine festen Plätze, Seite bleibt gemerkt, Prüfung bei jeder Änderung',()=>{
- const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Wohin mit einer neuen'))+')'),j=x=>JSON.parse(JSON.stringify(x)),ab=o=>i=>o[i]||0
+ const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Läuft eine Spalte über'))+')'),j=x=>JSON.parse(JSON.stringify(x)),ab=o=>i=>o[i]||0
  eq.deepEqual(j(f([[0,100],[1,100],[2,100]],400,10,ab({2:1}))),[[0,1],[2]]);eq.deepEqual(j(f([[0,100],[1,100]],400,10,ab({1:2}))),[[0],[],[1]]);eq.deepEqual(j(f([[0,100],[1,300],[2,100]],320,10,ab({2:1}))),[[0],[1],[2]])
  eq.match(q,/spaltenOrdnen\(\)\r?\n if\(innerWidth/);eq.match(q,/kZiel===null&&stoerer\(\)===undefined/);eq.match(q,/stoerer=\(\)=>\{const l=sichtbare\(\)\.map\(ortVon\)/)
+})
+test('Spalten gleichen sich aus: Eine zweite Seite gibt es erst, wenn beide Spalten voll sind',()=>{
+ const f=vm.runInNewContext('('+q.slice(q.indexOf('function ausgleichen'),q.indexOf('/** Wohin mit einer neuen'))+')'),j=x=>JSON.parse(JSON.stringify(x))
+ let n=j(f([[1,104],[2,104],[11,121]],[[3,204],[4,214],[5,136],[6,218]],690,690,13));eq.equal(n.rest,0);eq.deepEqual([...n.l,...n.r].sort((a,b)=>a-b),[1,2,3,4,5,6,11])
+ eq.deepEqual(j(f([[1,100]],[[2,100]],300,300,10)),{l:[1],r:[2],rest:0},'passt alles, bewegt sich nichts')
+ n=j(f([],[[1,200],[2,200],[3,200]],430,430,10,3));eq.ok(n.r.includes(3)&&n.rest===0,'die gerade abgelegte Kachel bleibt')
+ for(let k=0;k<200;k++){const h=()=>90+Math.floor(Math.random()*160),a=Array.from({length:1+k%6},(_,i)=>[i,h()]),b=Array.from({length:k%5},(_,i)=>[20+i,h()]);n=f(a,b,600,600,12);eq.equal(n.l.length+n.r.length,a.length+b.length);eq.equal(new Set([...n.l,...n.r]).size,a.length+b.length)}
 })

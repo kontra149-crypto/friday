@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.6 – 26.12.2026
+
+- Kacheln füllen erst beide Spalten. Ist eine voll, rücken Kacheln von selbst in die andere. Eine zweite Seite gibt es erst, wenn wirklich nichts mehr passt
+- Seiten aus alten festen Plätzen gelten nicht mehr, alle Kacheln werden beim Start neu verteilt
+- Neben den Seitenpunkten steht jetzt „Seite 1 von 2“
+
 ## 0.9.5 – 26.12.2026
 
 - Deutlichere Aussprache: Der Mund öffnet sich bei Vokalen weiter, auch bei kurzen. Vorher sah es aus, als würde sie nuscheln
