@@ -11,7 +11,7 @@ if(app.isPackaged)app.setPath('userData',path.join(app.getPath('appData'),'frida
 // Läuft Friday schon, endet der zweite Start sofort. app.quit() ließ ihn noch ein leeres Fenster über das echte legen und wieder schließen.
 if(!app.requestSingleInstanceLock())app.exit(0)
 // Ein ausgeblendetes Fenster kommt mit showInactive zurück. show() sieht für Fenstereffekte wie die Genie-Mods von Windhawk aus wie ein Programmstart.
-const zeigeFenster=()=>{if(win&&!win.isDestroyed()){if(!sichtbar(win.getBounds()))win.center();if(!win.isVisible())win.showInactive();if(win.isMinimized())win.restore();win.moveTop();win.focus()}}
+const zeigeFenster=()=>{if(win&&!win.isDestroyed()){if(!sichtbar(win.getBounds()))win.center();if(!win.isVisible())win.showInactive();if(win.isMinimized())win.restore();const oben=win.isAlwaysOnTop();win.setAlwaysOnTop(true);win.moveTop();win.focus();if(!oben)win.setAlwaysOnTop(false)}} // kurz ganz oben: Windows lässt ein Programm sonst nicht vor das aktive Fenster
 app.on('second-instance',zeigeFenster)
 
 // ---------------------------------------------------------------- Backend
@@ -154,7 +154,7 @@ function main(){
  if(start.g)maximiere(true)
  win.on('resize',merke);win.on('move',()=>{if(!zug)merke()})
  // Solange EdgeGlass verbunden ist, blendet das X nur aus: Friday bleibt in der Notch erreichbar
- win.on('close',e=>{if((imHintergrund||notch.verbunden)&&!beendet){e.preventDefault();symbol();win.hide()}})
+ win.on('close',e=>{if((imHintergrund||notch.verbunden)&&!beendet){e.preventDefault();versteckeFenster()}})
  win.on('closed',()=>app.quit())
  if(ausNotch)infobereich(true)
 }
@@ -188,7 +188,9 @@ ipcMain.handle('monitor',()=>{const d=screen.getDisplayMatching(win.getBounds())
 ipcMain.handle('screens',()=>screen.getAllDisplays().map((d,i)=>d.label||'Monitor '+(i+1)))
 ipcMain.handle('move',(_,i)=>{let d=screen.getAllDisplays()[i];if(d){win.setFullScreen(false);gross||=passend(1500,910,d.workArea);win.setBounds(d.workArea);merke()}})
 ipcMain.handle('launch',(_,i)=>{if(Number.isInteger(i)&&i>=0&&i<4)return shell.openExternal(['spotify:','discord:','https://www.youtube.com','mailto:'][i])})
-ipcMain.handle('window',(_,x)=>{if(x==='close')win.close();if(x==='min')win.minimize();if(x==='max')return maximiere()})
+/** „Versteck dich“ und „Zeig dich“: Friday läuft weiter und hört weiter zu. Ohne EdgeGlass bleibt das Symbol neben der Uhr. */
+const versteckeFenster=()=>{symbol();win.hide()}
+ipcMain.handle('window',(_,x)=>{if(x==='verstecken')versteckeFenster();if(x==='zeigen')zeigeFenster();if(x==='close')win.close();if(x==='min')win.minimize();if(x==='max')return maximiere()})
 ipcMain.handle('listen',()=>new Promise(resolve=>{
  if(busy||process.platform!=='win32')return resolve('')
  busy=true

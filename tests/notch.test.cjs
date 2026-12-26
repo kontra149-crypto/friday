@@ -23,10 +23,10 @@ test('Verbindung: Zustand, Befehle, Bild nur wenn jemand zusieht, Ende räumt au
   w.post.length=0;await sage('kein json');await sage({op:'befehl',text:'Wie spät ist es?'});eq.deepEqual(w.post.filter(x=>x[0]==='notch'),[['notch',{op:'befehl',text:'Wie spät ist es?'}]])
   await sage({op:'fenster'});await warte(80);eq.equal(w.sicht,false);w.post.length=0;c.x=1300;c.y=220;await warte(50);eq.deepEqual(w.post.find(x=>x[0]==='zeiger'),['zeiger',[300,200,1]]) // Abstand zum Gesicht in der Notch
   await sage({op:'fenster'});eq.equal(w.sicht,true);eq.equal(ruf('rein'),true);eq.equal(w.sicht,false)
-  s.destroy();await warte(60);eq.equal(n.verbunden,false);eq.equal(w.drossel,true);w.sicht=true;eq.equal(ruf('rein'),false);eq.equal(w.sicht,true)
+  s.destroy();await warte(60);eq.equal(n.verbunden,false);eq.equal(w.drossel,false);w.sicht=true;w.ev.show();eq.equal(w.drossel,true);eq.equal(ruf('rein'),false);eq.equal(w.sicht,true)
  }finally{n.ende();s.destroy()}
 })
-test('X blendet mit EdgeGlass nur aus, das Symbol neben der Uhr bleibt',()=>{const m=lies('main.cjs');eq.match(m,/\(imHintergrund\|\|notch\.verbunden\)&&!beendet\)\{e\.preventDefault\(\);symbol\(\);win\.hide\(\)/);eq.match(m,/label:'Beenden',click:\(\)=>\{beendet=true;app\.quit/)})
+test('X blendet mit EdgeGlass nur aus, das Symbol neben der Uhr bleibt',()=>{const m=lies('main.cjs');eq.match(m,/\(imHintergrund\|\|notch\.verbunden\)&&!beendet\)\{e\.preventDefault\(\);versteckeFenster\(\)/);eq.match(m,/versteckeFenster=\(\)=>\{symbol\(\);win\.hide\(\)\}/);eq.match(m,/x==='verstecken'\)versteckeFenster\(\);if\(x==='zeigen'\)zeigeFenster\(\)/);eq.match(m,/label:'Beenden',click:\(\)=>\{beendet=true;app\.quit/)})
 test('Ein ausgeblendetes Fenster kommt ohne Startanimation zurück',()=>{const z=lies('main.cjs').match(/const zeigeFenster=.*/)[0];eq.match(z,/showInactive\(\)/);eq.doesNotMatch(z,/win\.show\(\)/)})
 test('Ein zweiter Start endet sofort und öffnet kein Fenster',()=>eq.match(lies('main.cjs'),/requestSingleInstanceLock\(\)\)app\.exit\(0\)/))
 test('Endlose Zeile trennt die Verbindung',async()=>{const {n,s,sage}=await welt();try{s.write('x'.repeat(20000));await warte(80);eq.equal(n.verbunden,false)}finally{n.ende();s.destroy()}})

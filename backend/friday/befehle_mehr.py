@@ -316,6 +316,16 @@ class AlleBefehle(Befehle):
     async def in_die_notch(self, m):
         return Antwort("", ui=[{"aktion": "ansicht", "text": "notch"}])
 
+    @befehl(r"(?:versteck(?:e|t|en)?|minimier(?:e|t|en)?|verkriech(?:e)?) (?:dich|sich)(?: (?:mal|bitte|jetzt|wieder|kurz))*", r"blende? dich (?:mal |bitte |kurz )*aus",
+            r"(?:geh(?:e)?|verschwinde) (?:mal |bitte |wieder )*in den hintergrund", vorrang=True)
+    async def versteck_dich(self, m):
+        return Antwort("Ich bin im Hintergrund.", ui=[{"aktion": "ansicht", "text": "verstecken"}])
+
+    @befehl(r"(?:zeig(?:e|t|en)?|melde?) (?:dich|sich)(?: (?:mal|bitte|jetzt|wieder|kurz))*", r"blende? dich (?:mal |bitte |wieder )*ein",
+            r"komm(?:e)? (?:mal |bitte |wieder )*(?:in den vordergrund|nach vorne?|zurück|hervor|raus|aus (?:dem|deinem) versteck)", vorrang=True)
+    async def zeig_dich(self, m):
+        return Antwort("Hier bin ich.", ui=[{"aktion": "ansicht", "text": "zeigen"}])
+
     @befehl(r"(?=.*\b(?:fps|bildrate|bilder pro sekunde|flüssigkeit)\b)(?=.*\b(?:miss|messe?n?|mess|messung|prüfe?n?|teste?n?|test|check(?:e|en)?|starte?n?|zeige?n?|wie (?:viele?|hoch|ist))\b).{3,70}",
             r"(?=.*\bfps[- ]?(?:messung|test|check)\b).{3,70}", vorrang=True)
     async def fps(self, m):

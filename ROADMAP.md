@@ -1,6 +1,6 @@
 # Roadmap
 
-| Phase | Stand in 0.9.23 | Offen |
+| Phase | Stand in 0.9.24 | Offen |
 |---|---|---|
 | 0 bis 2 Fundament und Sprache | fertig | |
 | 3 PC-Steuerung | fertig |  |

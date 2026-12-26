@@ -20,7 +20,7 @@ function notch({ipcMain,screen,getWindow,zeige,adresse=ADRESSE}){
  const offen=()=>{const w=win();return !!w&&w.isVisible()&&!w.isMinimized()}
  const schreib=x=>{if(kunde&&!kunde.destroyed)kunde.write(JSON.stringify(x)+'\n')}
  /** Sagt der Oberfläche, wer gerade zusieht. Ist nur die Notch offen, zeichnet sie weiter, aber sparsam. */
- function melde(){const w=win();if(!w)return;w.webContents.setBackgroundThrottling(!kunde);sende('notch',{...sicht,op:'lage',da:!!kunde,fenster:offen()});schreib({t:'fenster',an:offen()})}
+ function melde(){const w=win();if(!w)return;w.webContents.setBackgroundThrottling(!kunde&&offen());sende('notch',{...sicht,op:'lage',da:!!kunde,fenster:offen()});schreib({t:'fenster',an:offen()})}
  function fenster(){const w=win();if(!w)return;if(offen()&&w.isFocused())w.hide();else zeige();setTimeout(melde,60)}
  function nimm(x){
   if(x.op==='fenster')return fenster()

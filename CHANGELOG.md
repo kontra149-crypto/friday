@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.9.24 – 27.12.2026
+
+- „Versteck dich“ blendet das Fenster aus. Friday läuft weiter und hört weiter zu, mit und ohne EdgeGlass. „Zeig dich“ holt sie vor alle anderen Fenster
+- Ist das Fenster ausgeblendet und sieht niemand in der Notch zu, zeichnet Friday nicht
+
 ## 0.9.23 – 27.12.2026
 
 - Friday über die Verknüpfung zurückholen: Der zweite Start legte kurz ein leeres Fenster über das echte und schloss es wieder. Er endet jetzt sofort. Mit dem Windhawk-Mod „MacOS Minimize Animation“ flog dadurch ein verzerrtes Bild von Friday über den Bildschirm

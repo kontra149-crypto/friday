@@ -6,8 +6,8 @@ if(typeof document!=='undefined'){
  const notch=window.notch={da:false,an:false,kopf:false,hoehe:120,fenster:true,letztes:0,packt:false,stand:''}
  /** Zeichnet gerade nur für die Notch: kleineres Bild, kein Hintergrund, höchstens 30 Bilder */
  Object.defineProperty(notch,'nur',{get:()=>notch.da&&notch.an&&!notch.fenster})
- /** Niemand sieht zu: gar nicht zeichnen */
- Object.defineProperty(notch,'ruht',{get:()=>notch.da&&!notch.an&&!notch.fenster})
+ /** Fenster ausgeblendet und niemand sieht in der Notch zu: gar nicht zeichnen. Zuhören und Antworten laufen weiter */
+ Object.defineProperty(notch,'ruht',{get:()=>!notch.fenster&&!(notch.da&&notch.an)})
  if(cfg.insel||'insel' in cfg){if(cfg.insel){cfg.mode=0;mode(0,false)}delete cfg.insel;save()} // bis 0.9.20 hatte Friday eine eigene Dynamic Island
  const klein=document.createElement('canvas'),pinsel=klein.getContext('2d')
  notch.male=()=>{

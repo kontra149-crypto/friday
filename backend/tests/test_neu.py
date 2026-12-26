@@ -351,6 +351,14 @@ def test_notch_befehl(db, monkeypatch):
         assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "ansicht", "text": "notch"}], satz
 
 
+def test_verstecken_und_zeigen(db, monkeypatch):
+    w = Welt(db, [], monkeypatch)
+    for ziel, saetze in {"verstecken": ("Versteck dich", "Verstecke dich bitte", "Minimier dich", "Blende dich aus", "Geh in den Hintergrund"),
+                         "zeigen": ("Zeig dich", "Zeige dich wieder", "Zeig dich mal bitte", "Komm in den Vordergrund", "Komm wieder raus")}.items():
+        for satz in saetze:
+            assert asyncio.run(w.sag(satz))["ui"] == [{"aktion": "ansicht", "text": ziel}], satz
+
+
 def test_vollbild_nur_bei_echtem_vollbild():
     from friday.system import ist_vollbild
     zwei = [(0, 0, 2560, 1440), (2560, 0, 4480, 1080)]
