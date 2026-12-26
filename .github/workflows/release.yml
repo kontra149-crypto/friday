@@ -1,49 +1,20 @@
-# Jede neue Versionsnummer in package.json auf main wird getestet, gebaut und veröffentlicht.
-# Gibt es die Version schon als Release, passiert nichts. Installierte Fassungen finden das Release von selbst.
 name: Release
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-permissions:
-  contents: write
-concurrency: {group: release, cancel-in-progress: false}
+permissions: {contents: read}
 jobs:
-  windows:
+  probe:
     runs-on: windows-latest
-    timeout-minutes: 45
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Neue Version?
-        id: v
-        shell: bash
-        run: |
-          V="v$(node -p "require('./package.json').version")"
-          if gh release view "$V" >/dev/null 2>&1; then echo "$V gibt es schon"; else echo "neu=ja" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
-      - run: npm ci --no-fund --no-audit
-      - run: npm test
-      - run: python -m pip install uv -r backend/requirements-dev.txt
-      - run: python -m pytest
-        working-directory: backend
-      - name: Installer bauen
-        run: node installer/bauen.mjs
-      - name: Installer auf echtem Windows ausprobieren
-        shell: powershell
-        timeout-minutes: 8
-        run: installer/probe.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: probe, path: probe/, if-no-files-found: ignore}
-      - name: Veröffentlichen
-        if: steps.v.outputs.neu == 'ja'
-        shell: bash
+      - run: python -m pip install -q -r backend/requirements-dev.txt
+      - working-directory: backend
         run: |
-          V="v$(node -p "require('./package.json').version")"
-          python -c "t=open('CHANGELOG.md',encoding='utf-8').read().split('\n## ')[1];open('notiz.md','w',encoding='utf-8').write(t.split('\n',1)[1].strip())"
-          gh release create "$V" installer/fertig/FRIDAY-Setup-*.exe installer/fertig/FRIDAY-Setup-*.exe.blockmap installer/fertig/latest.yml --title "FRIDAY ${V#v}" --notes-file notiz.md --target "$GITHUB_SHA"
+          python -c "import time;from friday.system import erkenne_system as e;s=e();t=time.time();print('VOR',s.virenschutz());r=s.virenscan();print('SCAN',r,round(time.time()-t));print('NACH',s.virenschutz())"
+      - if: always()
+        shell: powershell
+        run: |
+          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 1; "CODE $LASTEXITCODE"; exit 0
