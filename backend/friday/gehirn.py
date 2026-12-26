@@ -170,7 +170,9 @@ class Gehirn:
 
         def weiter(art: str, text: str) -> None:
             if art != "text":
-                if rest := sieb.neu():
+                rest = sieb.neu()
+                self.gefuehl = self.gefuehl or sieb.gefuehl
+                if rest:
                     melde("text", rest)
                 return melde(art, text)
             text = sieb.gib(text)
@@ -263,7 +265,9 @@ class Gehirn:
             ganz += stueck
             if stueck:
                 yield stueck
-        if stueck := sieb.neu():
+        stueck = sieb.neu()
+        self.gefuehl = sieb.gefuehl
+        if stueck:
             ganz += stueck
             yield stueck
         self._merke_verlauf(frage, ganz, e)

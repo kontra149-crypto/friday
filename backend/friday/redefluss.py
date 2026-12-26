@@ -14,6 +14,10 @@ BEHAUPTET = re.compile(r"\b(?:ist|sind|habe?|wurden?|läuft|steht)\b.*\b(?:ge(?:
                        r"ausge(?:führt|schaltet)|erledigt|notiert|hinzugefügt|verschoben|erstellt|fertig|offen|aktiviert)\b|\b(?:erledigt|gemacht|fertig)\b[.!]", re.I)
 
 
+def _kern(t: str) -> str:
+    return re.sub(r"[\W_]+", " ", t.lower()).strip()
+
+
 class Redefluss:
     """`gib(anzeige, saetze)` bekommt den ganzen bisherigen Text und die neu freigegebenen Sätze, immer der Reihe nach."""
 
@@ -22,6 +26,7 @@ class Redefluss:
         self._fertig: list[str] = []       # gesprochener Text früherer Runden, etwa „Moment, ich schaue nach.“
         self._jetzt, self._n = "", 0       # Text der laufenden Runde, davon freigegebene Sätze
         self._offen: list[str] = []        # freigegeben, noch nicht losgeschickt
+        self._gesagt: set[str] = set()     # was in dieser Antwort schon dran war: Nichts wird zweimal vorgelesen
         self._neu = asyncio.Event()
         self._ende = False
         self.begonnen = False
@@ -29,7 +34,7 @@ class Redefluss:
 
     # --- Eingang: von der KI, Stück für Stück -------------------------
     def melde(self, art: str, text: str) -> None:
-        if art == "runde":
+        if art in ("runde", "neu"):
             self._abschluss()
         elif art == "text":
             self._jetzt += text
@@ -44,7 +49,10 @@ class Redefluss:
         while self._n < bis:
             if not sicher and BEHAUPTET.search(s[self._n]):
                 break                      # erst am Ende der Antwort
-            self._offen.append(s[self._n])
+            kern = _kern(s[self._n])
+            if len(kern.split()) < 3 or kern not in self._gesagt:      # „Ja.“ darf öfter kommen
+                self._offen.append(s[self._n])
+            self._gesagt.add(kern)
             self._n += 1
         if self._offen and (self.begonnen or alles or sum(map(len, self._offen)) >= ERSTER):
             self.begonnen = True
@@ -60,7 +68,8 @@ class Redefluss:
         self._jetzt, self._n = "", 0
 
     def anzeige(self) -> str:
-        return "\n".join(x for x in [*self._fertig, (ohne_belege(self._jetzt) or self._jetzt).strip()] if x)
+        jetzt = (ohne_belege(self._jetzt) or self._jetzt).strip()
+        return "\n".join(x for x in [*(f for f in self._fertig if _kern(f) not in _kern(jetzt)), jetzt] if x)
 
     # --- Ausgang ------------------------------------------------------
     async def _trage(self) -> None:

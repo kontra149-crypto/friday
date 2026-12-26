@@ -19,12 +19,17 @@ ERNST_FRAGEN, ERNST_SEKUNDEN = 4, 300                                  # so lang
 PAUSE_FROH = 18                                                        # Sekunden: nicht bei jeder Antwort lächeln
 
 REGEL = """
-Beginne jede Antwort mit einer Marke für deinen Gesichtsausdruck in doppelten eckigen Klammern: Wort und Stärke von 0.3 bis 1, zum Beispiel [[ruhe 0.5]] oder [[mitgefuehl 0.7]].
+Beginne jede Antwort mit einer Marke für deinen Gesichtsausdruck in doppelten eckigen Klammern: Wort und Stärke von 0.3 bis 1, zum Beispiel [[ruhe 0.5]] oder [[mitgefuehl 0.7]]. Wort und Zahl stehen zusammen in derselben Klammer, direkt danach beginnt die Antwort.
 Erlaubt sind ruhe, erklaeren, rueckfrage, freude, humor, mitgefuehl, dank, unsicherheit, ueberraschung, skepsis, konzentration. Die Marke wird nie vorgelesen und nie angezeigt, erwähne sie nicht.
-Wähle nach dem ganzen Gespräch, nicht nach einzelnen Wörtern, was ein aufmerksamer Mensch dabei zeigen würde. Meistens ist das ruhe. Im Zweifel auch. Bei Kummer, Krankheit, Verlust oder Misserfolg mitgefuehl, nie freude oder humor."""
+Wähle nach dem ganzen Gespräch, nicht nach einzelnen Wörtern, was ein aufmerksamer Mensch dabei zeigen würde. Meistens ist das ruhe. Im Zweifel auch. Marken früherer Antworten gelten nur für jene Antworten. Bei Kummer, Krankheit, Verlust oder Misserfolg mitgefuehl, nie freude oder humor. Wechselt er das Thema, wechselst du mit.
+Du hast ein Gesicht auf dem Bildschirm: Du kannst lächeln, schmunzeln, nicken, den Kopf neigen und mitfühlend, überrascht, skeptisch oder nachdenklich schauen. Hände sieht man nicht. Bittet er dich um einen Ausdruck, zeigst du ihn und sagst dazu höchstens einen kurzen Satz."""
 
-_MARKE = re.compile(r"\s*\[\[\s*([A-Za-zäöüß]{3,16})(?:[\s:;,]+([01](?:[.,]\d+)?))?[^\[\]]{0,20}\]\]\s*")
-_ANFANG = re.compile(r"\[(?:\[[^\[\]\n]{0,44}\]?)?$")                   # könnte noch eine Marke werden
+_WORT = r"(?:" + "|".join(sorted({*GEFUEHLE, *(w.replace("ue", "ü").replace("ae", "ä") for w in GEFUEHLE)}, key=len, reverse=True)) + r")\b"
+_ZAHL = r"[01]?[.,]\d{1,2}(?!\d)|[01](?=\s*[\])])"
+# Mitten im Text: doppelte Klammern immer, einfache nur mit Wort und Zahl darin
+_MARKE = re.compile(rf"\s*(?:\[\[\s*(?:[A-Za-zäöüß]{{3,16}}(?:[\s:;,|=(]+[^\[\]\n]{{0,24}})?|{_ZAHL}\s*)\]\]|\[\s*{_WORT}[\s:;,|=]+(?:{_ZAHL})\s*\])\s*", re.I)
+_KLAMMER_AUF = re.compile(r"\[(?:[\[A-Za-zäöüß0-9.,:;|=() ]{0,40}\]?)?$")       # könnte noch eine Marke werden
+_LEER, _DRIN = re.compile(r"[\s*_`]+"), re.compile(r"[\s*_`:;,|=()]+|(?:stärke|staerke|gefühl|gefuehl|ernst|marke)\b", re.I)
 
 
 @dataclass
@@ -39,41 +44,79 @@ class Gefuehl:
         return {"gefuehl": self.gefuehl, "staerke": round(self.staerke, 2), "sicher": self.sicher, "ernst": self.ernst, "wechsel": self.wechsel}
 
 
-def _lies(m: re.Match) -> Gefuehl | None:
-    name = m[1].lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+def _baue(wort: str, zahl: str) -> Gefuehl | None:
+    name = wort.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
     if name not in GEFUEHLE:
         return None
-    return Gefuehl(name, min(1.0, max(0.3, float(m[2].replace(",", ".")))) if m[2] else 0.6)
+    return Gefuehl(name, min(1.0, max(0.3, float(zahl.replace(",", ".")))) if zahl else 0.6)
 
 
-def trenne(text: str) -> tuple[str, Gefuehl | None]:
-    """Text ohne Marken und das erste gültige Gefühl darin."""
-    gefunden = [g for m in _MARKE.finditer(text) if (g := _lies(m))]
-    sauber = _MARKE.sub(lambda m: "" if not m.start() or m.end() == len(text) else " ", text)
-    return sauber if gefunden or sauber != text else text, gefunden[0] if gefunden else None
+def _kopf(t: str) -> tuple[int, str, str]:
+    """Wie weit reicht die Marke am Anfang? KI-Modelle schreiben sie nicht immer genau: „[[freude]] 0.8“, „[freude 0.8]“, „freude 0.8“.
+    Gibt das Ende (0 = keine Marke), Wort und Zahl zurück."""
+    i = tief = 0
+    wort = zahl = ""
+    klammer, ende = False, 0
+    while i < len(t):
+        if m := _LEER.match(t, i):
+            i = m.end()
+        elif t[i] == "[" and (not wort or re.match(r"\[+\s*(?:[01]?[.,]\d|[01]?$|\])", t[i:])):
+            tief, klammer, i = tief + 1, True, i + 1
+        elif t[i] == "]" and klammer:
+            tief, i = max(0, tief - 1), i + 1
+        elif not wort and (m := re.compile(_WORT, re.I).match(t, i)):
+            wort, i = m[0], m.end()
+        elif (m := re.compile(_ZAHL).match(t, i)) and (tief or wort and "." in m[0]) and (not zahl or tief or m[0] == zahl):
+            zahl, i = zahl or m[0], m.end()         # außerhalb der Klammer nur mit Punkt: „0,5 Liter“ ist Text
+        elif tief and (m := _DRIN.match(t, i)):
+            i = m.end()
+        else:
+            break
+        if klammer and (wort or len(zahl) > 1) or wort and zahl:
+            ende = i
+    return ende, wort, zahl
 
 
 class Filter:
     """Nimmt die Marke aus einem Text, der Stück für Stück ankommt. Nichts davon erreicht Anzeige oder Stimme."""
 
     def __init__(self):
-        self._rest, self.gefuehl, self._leer = "", None, True
+        self._rest, self.gefuehl, self._anfang = "", None, True
 
     def neu(self) -> str:
-        """Eine neue Runde beginnt. Was noch zurückgehalten wurde, war doch gewöhnlicher Text."""
-        rest, self._rest, self._leer = self._rest, "", True
-        return "" if rest.startswith("[[") else rest
+        """Die Runde ist zu Ende: Rest ohne Marke herausgeben, danach beginnt eine neue."""
+        aus = self._raus(True)
+        self._rest, self._anfang = "", True
+        return aus
 
     def gib(self, stueck: str) -> str:
-        text, g = trenne(self._rest + stueck)
-        self.gefuehl = self.gefuehl or g
-        m = _ANFANG.search(text)
-        self._rest = text[m.start():] if m else ""
-        text = text[: m.start()] if m else text
-        if self._leer:
-            text = text.lstrip()
-            self._leer = not text
-        return text
+        self._rest += stueck
+        return self._raus(False)
+
+    def _raus(self, schluss: bool) -> str:
+        t = self._rest
+        if self._anfang:
+            ende, wort, zahl = _kopf(t)
+            danach = t[ende:].lstrip()
+            # Erst weiter, wenn ein ganzes Wort nach der Marke da ist: Sonst rutscht eine nachgeschobene Zahl durch
+            if not schluss and not re.match(rf"(?!{_WORT})\S+\s|\S+\s+\S+\s", danach, re.I) and len(danach) < 24:
+                return ""
+            if ende:
+                self.gefuehl = self.gefuehl or _baue(wort, zahl)
+            if schluss and re.fullmatch(r"\[{1,2}[A-Za-zäöüß]{0,16}[\s\d.,]*", danach):
+                danach = ""                         # mitten in der Marke abgebrochen
+            t, self._anfang = danach, False
+        t = _MARKE.sub(lambda m: " " if m.start() and m.end() < len(m.string) else "", t)
+        offen = None if schluss else _KLAMMER_AUF.search(t)
+        self._rest = t[offen.start():] if offen else ""
+        return t[: offen.start()] if offen else t
+
+
+def trenne(text: str) -> tuple[str, Gefuehl | None]:
+    """Text ohne Marken und das Gefühl vom Anfang."""
+    f = Filter()
+    aus = f.gib(text)
+    return aus + f.neu(), f.gefuehl
 
 
 # ---- Der Satz des Benutzers -------------------------------------------------
@@ -103,6 +146,17 @@ _ICH = re.compile(r"\b(?:ich|mir|mich|mein\w*|wir|uns|unser\w*)\b", re.I)
 _BEFEHL = re.compile(r"^(?:bitte )?(?:öffne|schließe?|starte|stoppe?|spiele?|such\w*|google|zeige?|mach|stell(?! dir)\w*|setze?|schreib\w*|notiz|notiere|erinner\w*|trag\w*|lies|lösch\w*|ruf|schick\w*|recherch\w*|wikipedia)\b", re.I)
 
 
+# „Kannst du lächeln?“, „Schau mal traurig“: Er möchte es sehen, also zeigt sie es sofort
+_AN_SIE = re.compile(r"\b(?:kannst|könntest|magst|würdest|willst) du\b|\b(?:schau|guck|mach|mache|zeig|zeige|sei|setz|versuch)\b|^(?:bitte |jetzt |friday,? |und )*(?:lächel|lächle|lach|lache|grins|schmunzel|nick|nicke|staun)\w*\b", re.I)
+_WUNSCH = [(re.compile(x, re.I), g) for x, g in (
+    (r"\b(?:nicht|nie|kein\w*|auf(?:hören)?|hör\w* auf)\b", ""),
+    (r"\b(?:schmunzel\w*|grins\w*|frech|verschmitzt|lustig\w*)\b", "humor"), (r"\b(?:lächel\w*|lächle\w*|lach|lache|lachen|freundlich\w*|fröhlich\w*|glücklich\w*|freu dich)\b", "begruessung"),
+    (r"\b(?:traurig\w*|mitfühlend\w*|betrübt\w*)\b", "mitgefuehl"), (r"\b(?:überrascht\w*|erstaunt\w*|staun\w*|erschrocken\w*)\b", "ueberraschung"), (r"\b(?:skeptisch\w*|misstrauisch\w*)\b", "skepsis"),
+    (r"\b(?:nachdenklich\w*)\b", "nachdenken"), (r"\b(?:konzentriert\w*|ernst\w*|streng\w*|böse\w*)\b", "konzentration"), (r"\b(?:fragend\w*|verwirrt\w*)\b", "unsicherheit"), (r"\bnick(?:e|en)?\b", "dank"))]
+_GESICHT = re.compile(r"\b(?:gesicht|blick|lächel\w*|lächle\w*|lach|lache|lachen|grins\w*|schmunzel\w*|nick|nicke|nicken|schau\w*|guck\w*|staun\w*)\b", re.I)
+_WITZWUNSCH = re.compile(r"\b(?:erzähl\w*|kennst|sag|hast|noch|mach)\b.*\b(?:witz|scherz|was lustiges|etwas lustiges)\w*\b|\bbring mich zum lachen\b", re.I)
+
+
 class Lage:
     """Das Gedächtnis der Mimik für ein Gespräch: Nach etwas Traurigem wird nicht gleich wieder gelächelt."""
 
@@ -112,6 +166,7 @@ class Lage:
 
     def neu(self) -> None:
         self._ernst_seit, self._ernst_noch, self._froh_seit, self._nutzer = -1e9, 0, -1e9, None
+        self._wunsch = False
 
     @property
     def ernst(self) -> bool:
@@ -122,7 +177,14 @@ class Lage:
 
     def nutzer(self, text: str) -> Gefuehl | None:
         """Sofortige Reaktion auf das Gesagte. None heißt: ruhig bleiben und zuhören."""
-        g = self._nutzer = self._deute(" ".join(text.split()))
+        t = " ".join(text.split())
+        wunsch = self._gewuenscht(t)
+        self._wunsch = bool(wunsch)
+        if wunsch or _WITZWUNSCH.search(t) and not _KEIN_WITZ.search(t):       # damit ist das traurige Thema erst einmal vorbei
+            self._ernst_noch = 0
+            self._nutzer = wunsch
+            return wunsch
+        g = self._nutzer = self._deute(t)
         if g and g.gefuehl == "mitgefuehl":
             self._belastet()
         elif g and g.wechsel:
@@ -134,6 +196,13 @@ class Lage:
         if g and g.gefuehl in FROH:
             self._froh_seit = self._uhr()
         return g
+
+    @staticmethod
+    def _gewuenscht(t: str) -> Gefuehl | None:
+        if len(t.split()) > 14 or not _AN_SIE.search(t) or not _GESICHT.search(t):
+            return None
+        name = next((g for muster, g in _WUNSCH if muster.search(t)), "")
+        return Gefuehl(name, 1.0, 1.0, wechsel=True) if name else None
 
     @staticmethod
     def _deute(t: str) -> Gefuehl | None:
@@ -164,10 +233,11 @@ class Lage:
 
     def antwort(self, g: Gefuehl | None) -> Gefuehl | None:
         """Prüft, was die KI vorschlägt, gegen den Verlauf. Der Kontext geht vor."""
-        if not g or g.gefuehl == "ruhe":
+        if not g or g.gefuehl == "ruhe" or self._wunsch:       # was er sehen wollte, bleibt stehen
             return None
         if g.gefuehl == "mitgefuehl":
-            self._belastet()
+            if self._uhr() - self._ernst_seit >= ERNST_SEKUNDEN:       # sonst hielte sich die Trauer mit jeder Antwort selbst am Leben
+                self._belastet()
             g.ernst = True
             return g
         if g.gefuehl in FROH:

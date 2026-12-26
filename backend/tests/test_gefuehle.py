@@ -2,6 +2,7 @@
 import asyncio
 import json
 
+import httpx
 import pytest
 from test_neu import Welt, claude, text, werkzeug
 
@@ -49,6 +50,35 @@ def test_eindeutige_wende_hebt_die_sperre_auf():
     assert g.gefuehl == "freude" and g.wechsel and not lage.ernst
 
 
+@pytest.mark.parametrize("satz, soll", [
+    ("Kannst du lächeln?", "begruessung"), ("Kannst du auch mal lächeln", "begruessung"), ("Lächle mal", "begruessung"), ("Lächel doch mal für mich", "begruessung"), ("Schau mal traurig", "mitgefuehl"),
+    ("Mach mal ein überraschtes Gesicht", "ueberraschung"), ("Kannst du skeptisch gucken?", "skepsis"), ("Nick mal", "dank"), ("Kannst du auch grinsen?", "humor"),
+    ("Warum lächelst du nicht?", None), ("Hör auf zu lächeln", None), ("Ich kann gerade nicht lächeln", None), ("Mach lustige Musik an", None), ("Mach das Licht freundlicher", None), ("Kannst du mir beim Nachdenken helfen?", None)])
+def test_ausdruck_auf_wunsch_auch_nach_kummer(satz, soll):
+    """0.9.0: Nach dem Hamster gefragt, ob sie lächeln kann, zog sie die Mundwinkel nach unten."""
+    lage = Lage()
+    lage.nutzer("Mein Hamster ist gestorben")
+    g = lage.nutzer(satz)
+    assert (g and g.gefuehl) == soll
+    if soll:
+        assert g.wechsel and lage.antwort(Gefuehl("mitgefuehl", 0.8)) is None
+
+
+def test_witz_nach_kummer_darf_wieder_lustig_sein():
+    lage = Lage()
+    lage.nutzer("Mein Hamster ist gestorben")
+    assert lage.nutzer("Erzähl mir bitte einen Witz") is None and lage.antwort(Gefuehl("humor", 0.7)).gefuehl == "humor"
+
+
+def test_trauer_haelt_sich_nicht_selbst_am_leben():
+    lage = Lage()
+    lage.nutzer("Mein Hamster ist gestorben")
+    for _ in range(5):
+        lage.antwort(Gefuehl("mitgefuehl", 0.8))
+        lage.nutzer("Was gibt es Neues?")
+    assert not lage.ernst
+
+
 def test_der_ernst_vergeht():
     jetzt = [0.0]
     lage = Lage(lambda: jetzt[0])
@@ -87,6 +117,25 @@ def test_marke_kommt_nie_durch_den_strom(weite):
     f = Filter()
     aus = "".join(f.gib(text[i:i + weite]) for i in range(0, len(text), weite)) + f.neu()
     assert aus == "Das tut mir leid. [Klammern] bleiben, auch [1]." and f.gefuehl.gefuehl == "mitgefuehl"
+
+
+MARKEN = ["[[mitgefuehl 0.8]]", "[[mitgefuehl]] 0.8", "[[mitgefuehl]] [[0.8]]", "[[mitgefuehl]][0.8]", "[mitgefuehl 0.8]", "[[mitgefuehl]\n0.8]", "[[mitgefuehl][0.8]]", "[[mitgefuehl|0.8]]", "[[Mitgefühl, Stärke 0,8]]",
+          "[[mitgefuehl (0.8)]]", "**[[mitgefuehl 0.8]]**", "mitgefuehl 0.8", "[[mitgefuehl 0.8]] 0.8", "[[mitgefuehl 0.8", "[[mitgefuehl .8]]", "[[mitgefuehl: 0.8]]\n\n"]
+
+
+@pytest.mark.parametrize("marke", MARKEN)
+def test_auch_ungenaue_marken_sind_nie_zu_hoeren(marke):
+    """0.9.0: GPT schrieb die Zahl hinter die Klammer, Friday sagte „0.8“."""
+    for satz in ("Das tut mir leid. Er war sicher ein toller Hamster.", "Dank dir weiß ich das jetzt.", "Oh."):
+        for weite in (1, 2, 3, 7, 200):
+            f, t = Filter(), marke + " " + satz
+            aus = "".join(f.gib(t[i:i + weite]) for i in range(0, len(t), weite)) + f.neu()
+            assert aus == satz and f.gefuehl == Gefuehl("mitgefuehl", 0.8), (weite, aus)
+
+
+@pytest.mark.parametrize("satz", ["0,5 Liter reichen.", "0.8 ist die Antwort.", "Freude ist ein Gefühl.", "Ruhe bitte!", "[1] sagt das.", "Dank dir ist es fertig.", "1 Kachel ist da.", "Skepsis: 3 Gründe gibt es.", "Ernst gemeint?"])
+def test_gewoehnlicher_text_bleibt_ganz(satz):
+    assert trenne(satz)[0] == satz and trenne("[[ruhe 0.5]] " + satz)[0] == satz
 
 
 def test_abgebrochene_marke_bleibt_unsichtbar():
@@ -148,3 +197,28 @@ def test_mimik_aus_heisst_keine_marke_in_der_anweisung(db, monkeypatch):
         await w.sag("Und welches noch?")
     asyncio.run(ablauf())
     assert "[[ruhe" in json.dumps(w.anfragen[0]) and "[[ruhe" not in json.dumps(w.anfragen[1])
+
+
+def test_witz_wird_nur_einmal_erzaehlt(db, monkeypatch):
+    """GPT schickt den Text manchmal in zwei Nachrichten oder der fertige Text weicht vom Strom ab."""
+    from friday import schluessel
+    from friday.cloud_mehr import Gpt
+    witz = "Warum können Geister so schlecht lügen? Weil man direkt durch sie hindurchsieht."
+
+    def strom(*nachrichten, ende=None):
+        z = []
+        for n in nachrichten:
+            z.append({"type": "response.output_item.added", "item": {"type": "message"}})
+            z += [{"type": "response.output_text.delta", "delta": n[i:i + 7]} for i in range(0, len(n), 7)]
+        z.append({"type": "response.completed", "response": {"output": [{"type": "message", "content": [{"type": "output_text", "text": n}]} for n in (ende or nachrichten)]}})
+        return "".join(f"data: {json.dumps(x)}\n\n" for x in z)
+    for fall in (strom("[[humor 0.7]] " + witz, "[[humor 0.7]] " + witz), strom("[[humor]] 0.8 " + witz), strom("[[humor 0.7]] " + witz, ende=["[[humor 0.7]]\n" + witz.replace("? ", "?\n\n")]),
+                 strom("[[humor 0.7]] " + witz + "\n\n" + witz)):
+        w = Welt(db, [], monkeypatch)
+        monkeypatch.setattr(schluessel, "lies", lambda n: "k" if n == "openai" else None)
+        w.d.gehirn.anbieter["gpt"] = Gpt(w.d.kosten, httpx.AsyncClient(transport=httpx.MockTransport(lambda r, f=fall: httpx.Response(200, text=f, headers={"content-type": "text/event-stream"}))))
+        w.a.e = db.speichere_einstellungen({"ki_anbieter": "gpt", "stimme": "elevenlabs"})
+        asyncio.run(w.sag("Hast du was Lustiges über Geister auf Lager?"))
+        rede = " ".join(s for n in w.gesendet if n["type"] == "sprich" for s in n["saetze"])
+        assert rede.count("Geister") == 1 and rede.count("hindurchsieht") == 1 and rede.startswith("Warum") and "0" not in rede, rede
+        assert gefuehle(w) == [("humor", "sprechen")]

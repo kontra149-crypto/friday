@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.1 – 26.12.2026
+
+- Behoben: Friday sagte vor der Antwort „0.8“. Das war die unsichtbare Notiz für ihr Gesicht. Sie wird jetzt auch erkannt, wenn die KI sie ungenau schreibt
+- Behoben: Manche Antworten, zum Beispiel Witze, wurden doppelt gesprochen
+- Behoben: Nach etwas Traurigem blieb sie zu lange im Mitgefühl. Fragst du nach einem Witz oder einem Lächeln, ist sie sofort wieder dabei
+- „Kannst du lächeln?“, „Schau mal traurig“, „Mach ein überraschtes Gesicht“: Sie zeigt es sofort
+
 ## 0.9.0 – 26.12.2026
 
 - **Mimik und Emotionen:** Friday zeigt 15 Gesichtsausdrücke nach der Vorlage „Mimik V6“, von Begrüßung über Mitgefühl und Freude bis Skepsis. Beide Mundwinkel bewegen sich immer gleich, in Ruhe bleibt das Gesicht entspannt

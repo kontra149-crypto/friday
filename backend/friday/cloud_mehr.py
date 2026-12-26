@@ -93,9 +93,12 @@ class Gpt(_Basis):
 
     @staticmethod
     async def _sammle(r: httpx.Response, melde: Fortschritt) -> dict:
-        schreiber = Schreiber(melde)
+        schreiber, begonnen = Schreiber(melde), False
         async for e in ereignisse(r):
             art = e.get("type")
+            if art == "response.output_item.added" and (e.get("item") or {}).get("type") == "message" and begonnen:
+                melde("neu", "")            # GPT schickt manchmal zwei Nachrichten in einer Antwort, die zweite zählt
+                begonnen = False
             if art == "response.output_item.done" and (e.get("item") or {}).get("type") == "web_search_call":
                 a = e["item"].get("action") or {}
                 for f in [a["query"]] if a.get("query") else a.get("queries") or []:
@@ -103,6 +106,7 @@ class Gpt(_Basis):
                 if a.get("url"):
                     melde("liest", str(a["url"]))
             elif art == "response.output_text.delta":
+                begonnen = True
                 schreiber.dazu(str(e.get("delta", "")))
             elif art in ("response.completed", "response.incomplete"):
                 return e.get("response") or {}
@@ -148,6 +152,8 @@ class Gpt(_Basis):
             fremd |= gesucht > 0
             neu = ""
             for b in inhalt:
+                if b.get("type") == "message" and any(c.get("text") for c in b.get("content") or []):
+                    neu = ""
                 for c in (b.get("content") or []) if b.get("type") == "message" else []:
                     if c.get("type") == "refusal":
                         raise CloudFehler("Dabei kann ich nicht helfen.")
