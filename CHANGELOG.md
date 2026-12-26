@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.22 – 26.12.2026
+
+- Das X blendet Friday nur noch aus, solange EdgeGlass verbunden ist. Sie bleibt in der Notch erreichbar. Ganz beenden geht über das Symbol neben der Uhr, dort auf „Beenden“
+- Ohne EdgeGlass beendet das X Friday wie bisher
+- Ein ausgeblendetes Fenster kommt ruhig zurück. Fenstereffekte wie die Genie-Mods von Windhawk halten das Einblenden nicht mehr für einen Programmstart
+
 ## 0.9.21 – 26.12.2026
 
 - Friday wohnt jetzt in der Notch von EdgeGlass (ab Version 1.16.0): eigener Reiter mit ihrem lebenden Gesicht, Antwort, Eingabefeld, Mikrofon, Stopp, Gaming-Modus und großem Fenster. Hört sie zu oder spricht, erscheint sie auch in der zugeklappten Notch

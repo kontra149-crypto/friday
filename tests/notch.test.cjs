@@ -26,6 +26,8 @@ test('Verbindung: Zustand, Befehle, Bild nur wenn jemand zusieht, Ende räumt au
   s.destroy();await warte(60);eq.equal(n.verbunden,false);eq.equal(w.drossel,true);w.sicht=true;eq.equal(ruf('rein'),false);eq.equal(w.sicht,true)
  }finally{n.ende();s.destroy()}
 })
+test('X blendet mit EdgeGlass nur aus, das Symbol neben der Uhr bleibt',()=>{const m=lies('main.cjs');eq.match(m,/\(imHintergrund\|\|notch\.verbunden\)&&!beendet\)\{e\.preventDefault\(\);symbol\(\);win\.hide\(\)/);eq.match(m,/label:'Beenden',click:\(\)=>\{beendet=true;app\.quit/)})
+test('Ein ausgeblendetes Fenster kommt ohne Startanimation zurück',()=>{const z=lies('main.cjs').match(/const zeigeFenster=.*/)[0];eq.match(z,/showInactive\(\)/);eq.doesNotMatch(z,/win\.show\(\)/)})
 test('Endlose Zeile trennt die Verbindung',async()=>{const {n,s,sage}=await welt();try{s.write('x'.repeat(20000));await warte(80);eq.equal(n.verbunden,false)}finally{n.ende();s.destroy()}})
 test('Eingebaut: Paket, Brücke, alte Island ist weg, Blick und Gaming-Modus bleiben',()=>{
  eq.match(lies('installer/electron-builder.yml'),/- notch\.cjs/);eq.match(lies('preload.cjs'),/'notch'/);const h=lies('app/index.html');eq.ok(h.indexOf('src="notch.js"')>h.indexOf('src="gaming.js"'));eq.equal((h.match(/if\(!window\.zeigerWelt\)\{cursorTarget=null/g)||[]).length,2)

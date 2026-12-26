@@ -9,7 +9,9 @@ let win,previous,busy=false
 if(app.isPackaged)app.setPath('userData',path.join(app.getPath('appData'),'friday-pearl-studio'))
 
 if(!app.requestSingleInstanceLock())app.quit()
-const zeigeFenster=()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();if(!sichtbar(win.getBounds()))win.center();win.show();win.focus()}}
+// Ein ausgeblendetes Fenster kommt mit showInactive zurück. show() sieht für Fenstereffekte wie die Genie-Mods von Windhawk
+// aus wie ein Programmstart: Friday blitzt auf, verschwindet und fliegt dann verzerrt noch einmal herein.
+const zeigeFenster=()=>{if(win&&!win.isDestroyed()){if(!sichtbar(win.getBounds()))win.center();if(!win.isVisible())win.showInactive();if(win.isMinimized())win.restore();win.moveTop();win.focus()}}
 app.on('second-instance',zeigeFenster)
 
 // ---------------------------------------------------------------- Backend
@@ -50,15 +52,17 @@ app.on('before-quit',()=>{beendet=true;try{session.defaultSession.flushStorageDa
 let tray=null,imHintergrund=false
 // Aus der Notch gestartet: ohne großes Fenster. Schließen legt sie dann nur in den Hintergrund.
 const ausNotch=process.argv.includes('--notch')
-function infobereich(an){
- an||=ausNotch
- imHintergrund=!!an
- if(an&&!tray){
+/** Das Symbol neben der Uhr: Ohne Fenster ist es der Weg zurück und zum Beenden */
+function symbol(){
+  if(tray)return
   tray=new Tray(path.join(__dirname,'app','friday.ico'));tray.setToolTip('F.R.I.D.A.Y.')
   const sende=x=>()=>win.webContents.send('kurztaste',x)
   tray.setContextMenu(Menu.buildFromTemplate([{label:'Öffnen',click:zeigeFenster},{label:'Sprechen',click:sende('sprechen')},{label:'Fenster zurückholen',click:()=>{gross=null;win.setFullScreen(false);const a=screen.getPrimaryDisplay().workArea,b=passend(1500,910,a);win.setBounds(b);zeigeFenster()}},{label:'Not-Aus',click:sende('notaus')},{type:'separator'},{label:'Beenden',click:()=>{beendet=true;app.quit()}}]))
   tray.on('click',zeigeFenster)
- }else if(!an&&tray){tray.destroy();tray=null}
+}
+function infobereich(an){
+ an||=ausNotch;imHintergrund=!!an
+ if(an)symbol();else if(tray&&win?.isVisible()!==false){tray.destroy();tray=null}
  return imHintergrund
 }
 ipcMain.handle('infobereich',(_,an)=>infobereich(an===true))
@@ -149,7 +153,8 @@ function main(){
  win.loadFile(path.join('app','index.html'))
  if(start.g)maximiere(true)
  win.on('resize',merke);win.on('move',()=>{if(!zug)merke()})
- win.on('close',e=>{if(imHintergrund&&!beendet){e.preventDefault();win.hide()}})
+ // Solange EdgeGlass verbunden ist, blendet das X nur aus: Friday bleibt in der Notch erreichbar
+ win.on('close',e=>{if((imHintergrund||notch.verbunden)&&!beendet){e.preventDefault();symbol();win.hide()}})
  win.on('closed',()=>app.quit())
  if(ausNotch)infobereich(true)
 }
