@@ -800,7 +800,7 @@ st.addEventListener('pointermove',e=>{px=e.clientX/innerWidth-.5;py=e.clientY/in
 const bildtakt=new takt.Takt()
 function render(now){
  requestAnimationFrame(render);if(document.hidden||window.insel?.ruht)return
- standbyFPS=cfg.eco&&now-lastAction>45000&&mood==='idle'&&!listening;let limit=cfg.still?12:standbyFPS&&!wandel.aktiv?Math.min(24,cfg.fps):wandel.aktiv?Math.max(60,cfg.fps):cfg.fps;if(!bildtakt.schlag(now,limit))return;const arbeit=performance.now()
+ standbyFPS=cfg.eco&&now-lastAction>45000&&mood==='idle'&&!listening;let limit=cfg.still?12:standbyFPS&&!wandel.aktiv?Math.min(24,cfg.fps):wandel.aktiv?Math.max(60,cfg.fps):cfg.fps;if(cfg.bewegung?.gaming)limit=Math.min(limit,30);if(!bildtakt.schlag(now,limit))return;const arbeit=performance.now()
  let dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(!cfg.still)phase+=dt*cfg.speed/100;count++
  if(now-epoch>1600){let hz=Math.round(count*1000/(now-epoch));if($('#actual'))$('#actual').textContent=hz+' FPS';quality=[1,.62,.45,.45][bildtakt.stufe];count=0;epoch=now}
  wechselSchritt(dt);if(dirty||(!cfg.renderSize&&devicePixelRatio!==dpr))resize();if(!cfg.still)faceUpdate(dt,phase);if(document.hidden)return
@@ -934,4 +934,4 @@ optics()
 window.redrawSky=()=>{dirty=true};requestAnimationFrame(render)
 ladeUrl(himmelURL).then(b=>{galaxieBild=b;maleGalaxie()}).catch(()=>{})
 if(blattURL)ladeUrl(blattURL).then(b=>{blattBild=b;for(const e of grund)if(e.dataset.i)maleGrund(e,+e.dataset.i)}).catch(()=>{})
-</script><script src="kacheln.js"></script><script src="tag.js"></script><script src="bewegung.js"></script><script src="messung.js"></script><script src="insel.js"></script></body></html>
+</script><script src="kacheln.js"></script><script src="tag.js"></script><script src="bewegung.js"></script><script src="messung.js"></script><script src="gaming.js"></script><script src="insel.js"></script></body></html>

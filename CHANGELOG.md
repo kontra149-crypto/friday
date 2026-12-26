@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.9.17 – 26.12.2026
+
+- Gaming-Modus als Schnellknopf: unten rechts in der Zentrale und in der aufgeklappten Dynamic Island. Ein Klick startet die Routine „Gaming-Modus“, noch ein Klick oder „Gaming-Modus aus“ beendet ihn
+- Solange er an ist, leuchtet der Knopf, die Island zeigt „Gaming“, Friday zeichnet höchstens 30 Bilder pro Sekunde und die Kacheln bleiben ruhig. Das lässt der Grafikkarte mehr Luft fürs Spiel
+- Routinen mit dem Schritt „Mini“ holen Friday nicht mehr aus der Dynamic Island
+
 ## 0.9.16 – 26.12.2026
 
 - „Mach einen Systemcheck“: Friday prüft Prozessor, Grafikkarte, Arbeitsspeicher, Laufwerke, Temperaturen und Laufzeit, sagt das Wichtigste in einem Satz und zeigt alles unter „Details“. Versteht auch Systemcheckup, PC-Check, Systemdiagnose und „Prüfe meinen Computer“

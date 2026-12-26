@@ -53,6 +53,7 @@ function empfange(n){
  case 'medien':laeuft(n.titel);break
  case 'laden':F.laden=n.text;all('.ladestand').forEach(x=>x.textContent=n.text);break
  case 'oeffne':desk?.oeffne?desk.oeffne(n.url):window.open(n.url,'_blank','noopener');break
+ case 'routine_lauf':F.schritt=performance.now();gaming.lauf(n);break
  case 'insel':desk?.insel?.('nachbar',n);break
  case 'zustand':zustand(n.name,n.text);break
  case 'antwort':lauf=n.lauf;antwort(n);break
@@ -186,6 +187,7 @@ function aktion(u,n){
  else if(u.aktion==='routinen')sende({type:'routinen'})
  else if(u.aktion==='routine')sende({type:'routine',id:u.id})
  else if(u.aktion==='ansicht')ansicht(u.text)
+ else if(u.aktion==='gaming')gaming.setze(u.an)
  else if(u.aktion==='fps')setTimeout(()=>fpsMessung(),1800) // erst zur Ruhe kommen
  else if(u.aktion==='quellen')biete(n.quellen.length===1?'1 Quelle':n.quellen.length+' Quellen',()=>quellenPanel(n))
  else if(u.aktion==='neu_laden')sende({type:'status'})
@@ -196,7 +198,7 @@ function aktion(u,n){
  }
  else if(u.aktion==='ergebnis')biete('Details',()=>{panel(u.titel,'<div class=bericht>'+markdown(u.text)+'</div>'+quellenListe(n.quellen||[]));verknuepfe(n.quellen||[])})
 }
-const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='insel'?inselModus():t==='mini'?mode(3):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
+const ansicht=t=>t==='gute nacht'?feel('sleep'):t==='spalten'||t==='zentrale'?mode(0):t==='orbit'||t==='mein tag'?tagBefehl('mein tag'):t==='mein team'?tagBefehl('mein team'):t==='avatar'?mode(2):t==='insel'?inselModus():t==='mini'?(performance.now()-(F.schritt??-1e4)<1500&&window.insel?.an?0:mode(3)):t==='kino'?mode(4):theme(Math.max(0,names.findIndex(x=>x.toLowerCase()===t)))
 const quellenListe=q=>q.length?'<br><b>Quellen</b>'+q.map((x,i)=>'<p><a href="#" data-q="'+i+'">'+esc(x.titel)+'</a></p>').join(''):''
 function verknuepfe(q){all('#content [data-q]').forEach(a=>a.onclick=e=>{e.preventDefault();const u=q[+a.dataset.q].url;desk?.oeffne?desk.oeffne(u):window.open(u,'_blank','noopener')})}
 function quellenPanel(n){panel('Antwort mit Quellen','<p>'+esc(n.text)+'</p>'+quellenListe(n.quellen));verknuepfe(n.quellen)}

@@ -265,6 +265,10 @@ class AlleBefehle(Befehle):
         return Antwort("Das Team hat aufgehört." if await self.team_abbrechen() else "Das Team hat gerade keinen Auftrag.")
 
     # --- Routinen und Wiederholungen ---------------------------------
+    @befehl(r"(?:den )?gaming[- ]?modus (?:aus|ausschalten|beenden|stoppen|deaktivieren)", r"(?:beende|stoppe?|deaktiviere?) (?:den )?gaming[- ]?modus", r"(?:schalte?|mach(?:e)?) (?:den )?gaming[- ]?modus (?:wieder )?aus", vorrang=True)
+    async def gaming_aus(self, m):
+        return Antwort("Gaming-Modus ist aus.", ui=[{"aktion": "gaming", "an": False}])
+
     @befehl(r"(?:starte?|aktiviere?|öffne) (?:meine[n]? |den |die |das )?(?P<x>.+?(?:-?\s?modus|-?\s?routine))", r"(?P<x>.+?-?\s?(?:modus|routine))(?: starten| an| aktivieren)?", r"(?P<x>guten morgen|feierabend|gute nacht)", vorrang=True)
     async def routine(self, m):
         r = self.routinen.finde(m["x"])

@@ -81,6 +81,7 @@ Für ElevenLabs zusätzlich `sprich` (Sätze), dazu `medien` (Titel, Cover), `ag
 | `app/mimik.js` | Mischt Sprache, Stimmung, Lidschlag, Atem und Blick zu einem Gesicht und zeichnet Lippen, Zähne, Zunge und Mundraum |
 | `insel.cjs` | Insel-Fenster: Lage am oberen Rand, Klickdurchlass, Ziehen, dazu der Mauszeiger für den Blick |
 | `app/insel.js` | Insel-Modus in der Oberfläche: Formen, Kurztext, Eingabe. Blendet beim Wechsel aus, lässt das Fenster versteckt umbauen und blendet ein. Gibt den Zeiger an den Blick weiter |
+| `app/gaming.js` | Gaming-Modus: Schnellknopf, Zustand, startet die gleichnamige Routine über das Backend |
 | `app/takt.js` | Bildtakt passend zum Monitor, Qualitätsstufen, Messung |
 | `app/voice.js` | `sprachTon`: Wiedergabe und `lage()`, die gerade hörbare Stelle |
 

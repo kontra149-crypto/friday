@@ -42,3 +42,7 @@ test('Übergang: Fenster ändert sich nur, während nichts zu sehen ist',()=>{
  const q=lies('app/insel.js').replace(/\r/g,'');for(const [a,b] of [["alt=await weg('translateY(-100%)');st.style.opacity=0","await desk.mini(false)"],["st.style.opacity=0\n   await desk.mini('insel')","await komm('translateY(-100%)',alt)"]]){eq.ok(q.includes(a),a);eq.ok(q.indexOf(b)>q.indexOf(a),b)}
  eq.match(q,/<span>Dynamic Island<\/span>/);eq.match(lies('app/index.html'),/document\.hidden\|\|window\.insel\?\.ruht/);eq.match(lies('main.cjs'),/if\(versteckt\)\{win\.show\(\);win\.focus\(\)\}/)
 })
+test('Gaming-Knopf: in Zentrale und Dynamic Island, schont die Grafikkarte',()=>{
+ const g=lies('app/gaming.js'),h=lies('app/index.html');eq.ok(h.indexOf('src="gaming.js"')>h.indexOf('src="bewegung.js"')&&h.indexOf('src="gaming.js"')<h.indexOf('src="insel.js"'))
+ eq.match(g,/id=gamingKnopf data-gaming/);eq.match(lies('app/insel.js'),/data-gaming/);eq.match(h,/bewegung\?\.gaming\)limit=Math\.min\(limit,30\)/)
+})

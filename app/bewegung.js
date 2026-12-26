@@ -371,7 +371,7 @@ function bewegungFenster(){
  all('#content [data-b]').forEach(x=>x.oninput=()=>{const v=x.type==='checkbox'?x.checked:+x.value;setze(x.dataset.b,v);if(x.type==='range')x.previousElementSibling.textContent=v+' %'})
  $('#bwstil').onchange=x=>setze('stil',x.target.value);$('#bwfarbe').oninput=x=>{setze('farbe',x.target.value);$('#bwauto').hidden=false};$('#bwauto').onclick=()=>{setze('farbe','');bewegungFenster()}
  $('#bwfuer').onchange=x=>{bewegungFuer=x.target.value==='alle'?'alle':+x.target.value;bewegungFenster()}
- if($('#bwfps')){$('#bwfps').onchange=x=>{b.fps=+x.target.value;save()};$('#bwstrahl').onchange=x=>{b.strahl=x.target.checked;save()};$('#bwgaming').onchange=x=>{b.gaming=x.target.checked;save();leben.stelle()}}
+ if($('#bwfps')){$('#bwfps').onchange=x=>{b.fps=+x.target.value;save()};$('#bwstrahl').onchange=x=>{b.strahl=x.target.checked;save()};$('#bwgaming').onchange=x=>{b.gaming=x.target.checked;save();leben.stelle();gaming.zeige()}}
  $('#bwreset').onclick=()=>{if(i==='alle')cfg.bewegung=bewegungPruefe(null,cfg.fps);else delete b.k[i];save();leben.stelle();bewegungFenster()}
  const nr=()=>i==='alle'?kachelListe().find(n=>!kachelEl(n).hidden)??0:i;if(i!=='alle')seiteZu(i);$('#bwzeig').onclick=()=>{const n=nr();if(n===2)leben.merk(2,'haken');if(n===7)leben.merk(7,'artikel');if(n===10)leben.merk(10,'nachrichten');if(n===5)leben.merk(5,'favorit',{nr:0});if(n===8)leben.merk(8,'notiz');leben.impuls(n)}
  clearInterval(vorschauTakt);vorschauTakt=setInterval(()=>{const c=$('#bwvor canvas');if(!c||!$('#panel').open)return clearInterval(vorschauTakt);leben.vorschau(nr(),c)},40);leben.vorschau(nr(),$('#bwvor canvas'))

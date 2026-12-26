@@ -228,6 +228,11 @@ class Assistent(Begleiter):
                 await self.sende({"type": "hinweis", "text": str(f)})
         elif art == "wiedergabe":
             await self._wiedergabe(bool(n.get("an")), n.get("lauf"))
+        elif art == "gaming":               # Schnellknopf: startet genau die Routine, die der Benutzer selbst festgelegt hat
+            if r := self.d.routinen.finde("Gaming-Modus"):
+                self._neu(self._routine(r["id"]))
+            else:
+                await self.sende({"type": "hinweis", "text": "Die Routine „Gaming-Modus“ gibt es nicht mehr. Unter Routinen kannst du sie neu anlegen."})
         elif art == "insel":                # Insel-Modus: neben eine andere Insel rücken, bei Vollbild verschwinden
             try:
                 da = await asyncio.to_thread(self.d.system.inseln)
@@ -778,7 +783,7 @@ class Assistent(Begleiter):
         await self.sende({"type": "hinweis", "text": f"Routine: {r['name']}"})
 
         async def stand(i: int, status: str) -> None:             # für die Kachel „Routinen“: nur, was wirklich passiert ist
-            await self.sende({"type": "routine_lauf", "id": nr, "schritt": i, "von": len(r["befehle"]), "status": status})
+            await self.sende({"type": "routine_lauf", "id": nr, "name": r["name"], "schritt": i, "von": len(r["befehle"]), "status": status})
 
         for i, b in enumerate(r["befehle"]):
             await stand(i, "läuft")
