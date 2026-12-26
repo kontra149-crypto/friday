@@ -20,6 +20,7 @@ from .cloud_mehr import Gemini, Gpt
 from .config import Einstellungen, datenordner, dokumente
 from .datenbank import Datenbank
 from .extern import Extern
+from .gefuehle import Gefuehl, Lage
 from .fremdagenten import AGENTEN, AgentFehler, finde
 from .gedaechtnis import Gedaechtnis
 from .gehirn import Gehirn, KeinGehirn
@@ -123,6 +124,8 @@ class Assistent(Begleiter):
         self._horcht = False
         self.probe_bis = 0.0           # Einstellungen offen, „Ansprache testen“: zeigen statt ausführen
         self.lauf = 0
+        self.lage = Lage()             # welches Gefühl zum Gespräch passt
+        self._erfolge = 0              # erledigte Aktionen vor diesem Auftrag
         self._bild: asyncio.Future | None = None     # wartet auf ein angefordertes Bild vom Bildschirm
         self._bild_nr = 0
         self._aufgabe: asyncio.Task | None = None
@@ -192,6 +195,7 @@ class Assistent(Begleiter):
         art = n.get("type")
         if isinstance(n.get("kontext"), dict):
             k = n["kontext"]
+            self.d.gehirn.mimik = k.get("mimik") is not False
             gpu = k.get("gpu")
             self.kontext = Kontext(str(k.get("stadt") or "")[:80], [t for t in (k.get("termine") or [])[:200] if isinstance(t, dict)],
                                    [a for a in (k.get("aufgaben") or [])[:200] if isinstance(a, dict)],
@@ -429,7 +433,10 @@ class Assistent(Begleiter):
             if heute:
                 text += f" Heute {'steht ein Termin' if len(heute) == 1 else f'stehen {len(heute)} Termine'} an."
             text += " Wie kann ich dir helfen?"
-        self._neu(self._gib(Antwort(text, "frage" if not start else "fertig")))
+        async def gruesse() -> None:
+            await self._fuehle(Gefuehl("begruessung", 0.7))
+            await self._gib(Antwort(text, "frage" if not start else "fertig"))
+        self._neu(gruesse())
 
     def _gpt_tempo(self) -> None:
         if gpt := self.d.gehirn.anbieter.get("gpt"):
@@ -464,6 +471,8 @@ class Assistent(Begleiter):
         self._uhr = {"frage": time.monotonic(), "lauf": self.lauf, **({"gesagt": gesagt} if gesagt and time.monotonic() - gesagt < 8 else {})}
 
     async def _bearbeite(self, text: str) -> None:
+        await self._fuehle(self.lage.nutzer(text), "jetzt")
+        self._erfolge = self.d.freigaben.erfolge
         recherche = bool(re.search(r"\b(?:recherch|tiefenrech|wikipedia|wetter|informier|vergleich|nachrichten)", text, re.I))
         await self.sende({"type": "zustand", "name": "recherche" if recherche else "denken"})
         a = await self.d.befehle.verarbeite(text, self._kontext())
@@ -471,9 +480,18 @@ class Assistent(Begleiter):
         if a:
             self._merke_direkt(self.d.befehle, text, a)
             if not await self._besonderes(a):
+                await self._fuehle(self.lage.ergebnis(a.stimmung, self._geschehen()))
                 await self._gib(a)
         else:
             await self._gehirn(text)
+
+    async def _fuehle(self, g: Gefuehl | None, wann: str = "sprechen") -> None:
+        """Meldet dem Gesicht ein Gefühl: sofort oder mit dem ersten Ton der Antwort. Kein Text, keine Anzeige."""
+        if g and self.d.gehirn.mimik:
+            await self.sende({"type": "gefuehl", "lauf": self.lauf, "wann": wann, **g.als_dict()})
+
+    def _geschehen(self) -> bool:
+        return self.d.freigaben.erfolge > self._erfolge
 
     def _kontext(self) -> Kontext:
         k = self.kontext
@@ -585,10 +603,14 @@ class Assistent(Begleiter):
 
     # --- Sprechen, während die Antwort entsteht ------------------------
     def _fluss(self) -> Redefluss:
-        lauf = self.lauf
+        lauf, gezeigt = self.lauf, False
 
         async def gib(anzeige: str, texte: list[str]) -> None:
+            nonlocal gezeigt
             if lauf == self.lauf:
+                if not gezeigt:
+                    gezeigt = True
+                    await self._fuehle(self.lage.antwort(self.d.gehirn.gefuehl) or self.lage.ergebnis("fertig", self._geschehen()))
                 await self.sende({"type": "teil", "text": anzeige, "lauf": lauf})
                 await self._sprich(texte, lauf)
         return Redefluss(gib)
@@ -688,7 +710,10 @@ class Assistent(Begleiter):
                 if isinstance(r.abbruch, Antwort):
                     fluss.melde("runde", "")        # was sie davor gesagt hat, wird noch zu Ende gesprochen
                     await fluss.schluss()
-                    return await self._besonderes(r.abbruch) or await self._gib(r.abbruch)
+                    if await self._besonderes(r.abbruch):
+                        return
+                    await self._fuehle(self.lage.ergebnis(r.abbruch.stimmung, False))
+                    return await self._gib(r.abbruch)
                 return await self._zu_ende(fluss, Antwort(r.text, quellen=r.quellen, ui=[{"aktion": "quellen"}] if r.quellen else []))
             except (CloudFehler, LimitErreicht) as f:
                 if fluss.begonnen:                  # mitten im Satz abgebrochen: nicht noch einmal von vorn
@@ -699,6 +724,7 @@ class Assistent(Begleiter):
                     if a := await self._ersatz(self.d.befehle, text):
                         await self.sende({"type": "hinweis", "text": hinweis})
                         return await self._gib(a)
+                    await self._fuehle(self.lage.ergebnis("fehler", False))
                     return await self._gib(Antwort(hinweis, "fehler"))
                 await self.sende({"type": "hinweis", "text": f"{hinweis} Ich nutze das lokale Modell."})
             finally:
@@ -711,6 +737,8 @@ class Assistent(Begleiter):
                 fertig = saetze(puffer)
                 if len(fertig) > 1:
                     for satz in fertig[:-1]:
+                        if not begonnen:
+                            await self._fuehle(self.lage.antwort(g.gefuehl))
                         begonnen = True
                         await self.sende({"type": "teil", "text": ganz.strip(), "lauf": lauf})
                         await self._sprich(saetze(gesprochen(satz)), lauf)
@@ -719,6 +747,8 @@ class Assistent(Begleiter):
             if not begonnen:
                 return await self._gib(Antwort(OHNE_GEHIRN[str(f)], "fehler"))
         if puffer.strip():
+            if not begonnen:
+                await self._fuehle(self.lage.antwort(g.gefuehl))
             await self.sende({"type": "teil", "text": ganz.strip(), "lauf": lauf})
             await self._sprich(saetze(gesprochen(puffer)), lauf)
         elif not begonnen:

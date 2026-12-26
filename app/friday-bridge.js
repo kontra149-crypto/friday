@@ -12,7 +12,7 @@ document.head.insertAdjacentHTML('beforeend','<style>#stage article{overflow-x:h
 
 // ------------------------------------------------------------ Verbindung
 const sende=n=>{if(ws?.readyState===1)ws.send(JSON.stringify(n));return ws?.readyState===1}
-const kontext=()=>({stadt:cfg.city||'',termine:cfg.events.map(({txt,at})=>({txt,at})),aufgaben:cfg.tasks.map(({txt,done})=>({txt,done:!!done})),gpu:desk&&Number.isFinite(data?.values?.[1])?data.values[1]:null,stimmlaut:stimmlaut()})
+const kontext=()=>({stadt:cfg.city||'',termine:cfg.events.map(({txt,at})=>({txt,at})),aufgaben:cfg.tasks.map(({txt,done})=>({txt,done:!!done})),gpu:desk&&Number.isFinite(data?.values?.[1])?data.values[1]:null,stimmlaut:stimmlaut(),mimik:cfg.mimik?.an!==false&&cfg.mimik?.auto!==false})
 const stimmlaut=()=>(F.status?.einstellungen.stimme==='elevenlabs'?voiceInfo?.einstellungen?.lautstaerke:F.status?.einstellungen.lautstaerke)??null
 async function verbinde(z){
  z=z||(desk?.backend?await desk.backend():window.FRIDAY_ZUGANG)
@@ -49,14 +49,15 @@ function empfange(n){
  case 'bildschirm':bildFuer(n);break
  case 'routinen':routinen(n.liste);break
  case 'sprich':elevenSprich(n);break
+ case 'gefuehl':gefuehle.melde(n,gefuehle.uhr());break // nur fürs Gesicht: wird nie angezeigt oder gesprochen
  case 'medien':laeuft(n.titel);break
  case 'laden':F.laden=n.text;all('.ladestand').forEach(x=>x.textContent=n.text);break
  case 'oeffne':desk?.oeffne?desk.oeffne(n.url):window.open(n.url,'_blank','noopener');break
  case 'zustand':zustand(n.name,n.text);break
  case 'antwort':lauf=n.lauf;antwort(n);break
  case 'teil':if(n.lauf>=lauf){lauf=n.lauf;zeige(n.text)}break
- case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();break
- case 'stopp':if(n.leer&&!F.spricht){if(url&&!player.paused)player.pause();else if(fremdTitel?.spielt)sende({type:'medientaste',taste:'pause'})}tonStopp();schliesseFrage();ruhe(0);break
+ case 'sprechen_ende':lauf=Math.max(lauf,n.lauf);ton.ende={lauf:n.lauf,stimmung:n.stimmung};pruefeEnde();setTimeout(()=>{if(!F.spricht&&!ton.wartend&&!sprachTon.aktiv)gefuehle.hoerbar(n.lauf,gefuehle.uhr())},250);break // ohne Stimme passt das Gefühl zum Text
+ case 'stopp':if(n.leer&&!F.spricht){if(url&&!player.paused)player.pause();else if(fremdTitel?.spielt)sende({type:'medientaste',taste:'pause'})}tonStopp();gefuehle.stopp(gefuehle.uhr());schliesseFrage();ruhe(0);break
  case 'notaus':F.wachPause=true;break
  case 'verstanden':F.gehoert=[{text:n.text,treffer:n.treffer},...(F.gehoert||[])].slice(0,4);zeigeGehoert();break
  case 'gehoert':zeige('„'+n.text+'“');command(n.text);break
@@ -376,7 +377,7 @@ function reihe(l,holt,text,lautstaerke){
   if(!t||ton.lauf!==l){ton.wartend--;return pruefeEnde()}
   await new Promise(weiter=>{ // der nächste Satz kommt erst dran, wenn dieser eingeplant ist
    let offen=true;const los=()=>{if(offen){offen=false;ton.wartend--;weiter()}}
-   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,text,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text)},beginn({dauer}){
+   sprachTon.spiele(t.bytes,{zeiten:t.zeiten,text,lautstaerke,pause:satzpause(text),hoerbar(){mitlesen(text);gefuehle.hoerbar(l,gefuehle.uhr())},beginn({dauer}){
     los();F.letzterTon={satz:text,quelle:t.quelle,dauer}
     if(F.spricht)return
     F.spricht=true;sende({type:'wiedergabe',an:true,lauf:l});clearTimeout(ruheTimer);clearScene();engage(true);feel('talk');leiserMusik(true)
@@ -603,7 +604,7 @@ examples.splice(0,examples.length,'Hey Friday','Kacheln zeigen','Füge die Kache
 on('#help',()=>panel('Befehle','<p class=dim>Anklicken, tippen oder sprechen. Beim Sprechen genügt „Hey Friday“ davor, wenn das Aktivierungswort eingeschaltet ist.</p><br>'+examples.map((x,i)=>'<button class=glass style="margin:.25em" data-b='+i+'>'+esc(x)+'</button>').join('')+'<p class=dim>Unterbrechen: „Stopp“, Escape oder Strg+Umschalt+F12 für den Not-Aus. Sprechen ohne Aktivierungswort: Strg+Umschalt+Leertaste.</p>')||all('#content [data-b]').forEach(b=>b.onclick=()=>{$('#panel').close();command(examples[+b.dataset.b])}))
 
 // ------------------------------------------------------------ Einstellungen: links die Bereiche, rechts der Inhalt
-const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Design','blend']]
+const SEITEN=[['allgemein','Allgemein','settings'],['sprache','Sprache und Ton','mic'],['ki','KI','cpu'],['konten','Konten und Geräte','link'],['wissen','Wissen','library'],['hinweise','Hinweise','bell'],['aussehen','Design','blend'],['avatar','Avatar','user-round']]
 document.head.insertAdjacentHTML('beforeend',`<style>
 #panel{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
 #panel[open]:has(#einst){display:flex;flex-direction:column;width:min(max(900px,60em),95vw);height:min(max(700px,46em),90dvh);max-height:none;padding:0;overflow:hidden}
@@ -667,7 +668,7 @@ F.seite=k=>{F.seiteJetzt=k;const e=$('#einst');if(!e)return;e.dataset.seite=k;e.
 settings=function(seite,konto){
  alt.settings();zurueckWeg();$('#title').textContent='Einstellungen'
  const c=$('#content'),alles=[...c.childNodes],e=document.createElement('div');e.id='einst'
- e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=aussehen><h3>Design wählen</h3><div id=ausD></div><h3>Darstellung</h3><div id=ausA></div><label><span>Gesicht beim Sprechen<small>Rosé hat räumliche Lippen, Zähne und Zunge und eine ruhigere Mimik.</small></span><select onchange="cfg.gesicht=this.value;save()"><option value=rose '+(cfg.gesicht!=='klassisch'?'selected':'')+'>Rosé</option><option value=klassisch '+(cfg.gesicht==='klassisch'?'selected':'')+'>Klassisch</option></select></label><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
+ e.innerHTML='<nav aria-label="Bereiche">'+SEITEN.map(([k,n,i])=>'<button type=button title="'+n+'" aria-label="'+n+'" data-seite='+k+' onclick="fridayLive.seite(\''+k+'\')">'+I(i)+'<span>'+n+'</span></button>').join('')+'</nav><div id=seiten><div id=live></div><section data-seite=avatar id=mimikSeite></section><section data-seite=aussehen><h3>Design wählen</h3><div id=ausD></div><h3>Darstellung</h3><div id=ausA></div><label><span>Gesicht beim Sprechen<small>Rosé hat räumliche Lippen, Zähne und Zunge und eine ruhigere Mimik.</small></span><select onchange="cfg.gesicht=this.value;save()"><option value=rose '+(cfg.gesicht!=='klassisch'?'selected':'')+'>Rosé</option><option value=klassisch '+(cfg.gesicht==='klassisch'?'selected':'')+'>Klassisch</option></select></label><details data-d=fein><summary>Feineinstellung</summary><div id=ausF></div></details><details data-d=leistung><summary>Animation und Leistung</summary><div id=ausL></div></details></section></div>'
  c.append(e)
  // Die vorhandenen Regler des Dashboards ziehen um, ihre Funktion bleibt unverändert
  const [A,Fe,Le]=['#ausA','#ausF','#ausL'].map(x=>$(x)),vorn=/^(Avatargröße|Animation pausieren)/,leist=/^(FPS-Ziel|Gemessen)/
@@ -685,7 +686,28 @@ settings=function(seite,konto){
  e.insertAdjacentHTML('beforeend','<div id=sichern><span id=sichertext role=status>Änderungen gelten sofort.</span><button type=button class=cta onclick="fridayLive.speichern()">Speichern</button></div>')
  F.kontoAuf=konto||null
  F.seite(SEITEN.some(x=>x[0]===seite)?seite:F.verbunden?F.seiteJetzt||'allgemein':'aussehen')
- zeichneEinstellungen();if(F.verbunden)sende({type:'status'})
+ mimikSeite();zeichneEinstellungen();if(F.verbunden)sende({type:'status'})
+}
+// ------------------------------------------------------------ Einstellungen → Avatar → Mimik und Emotionen
+document.head.insertAdjacentHTML('beforeend',`<style>#mimikBild{position:sticky;top:-.45em;z-index:2;display:flex;align-items:center;gap:1.2em;padding:.8em 0;margin-bottom:.2em;background:#0f1b31;border-bottom:1px solid #ffffff1c}#mimikBild canvas{position:static;width:180px;height:180px;border-radius:16px;border:1px solid #ffffff2b;background:#0a1328;flex:none}#mimikBild p{margin:0;line-height:1.45;color:#b4c2d8}#mimikBild b{color:#fff;font-weight:600}
+#mimikSeite .aus{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,200px) 3.4em auto;align-items:center;gap:.9em;padding:.5em 0;border-top:1px solid #ffffff14}#mimikSeite .aus:first-of-type{border-top:0}#mimikSeite .aus input[type=range]{width:100%}#mimikSeite .aus output{text-align:right}
+@media(max-width:680px){#mimikBild canvas{width:130px;height:130px}#mimikSeite .aus{grid-template-columns:minmax(0,1fr) auto;row-gap:.2em}#mimikSeite .aus output{display:none}}</style>`)
+const prozent=x=>Math.round(x*100)+' %'
+F.mimik=(k,w)=>{cfg.mimik[k]=w;cfg.mimik=gefuehl.pruefe(cfg.mimik);save();if(k==='an'||k==='auto'){if(!w)gefuehle.stopp(gefuehle.uhr());sende({type:'kontext',kontext:kontext()})}}
+F.mimikEinzeln=(k,w)=>{cfg.mimik.einzeln[k]=w;save()}
+F.mimikProbe=k=>{if(cfg.still)notify('Die Animation ist pausiert. Unter „Design“ schaltest du sie wieder ein.');lastAction=performance.now();gefuehle.vorschau(k,gefuehle.uhr());const n=gefuehl.LISTE.find(x=>x[0]===k);if($('#mimikName'))$('#mimikName').textContent=n[2]}
+F.mimikStandard=()=>{cfg.mimik=gefuehl.pruefe();save();sende({type:'kontext',kontext:kontext()});mimikSeite();notify('Die Mimik steht wieder auf den Werten der Vorlage V6.')}
+function mimikSeite(){
+ const z=$('#mimikSeite');if(!z)return
+ const m=cfg.mimik,rolle=$('#seiten').scrollTop,schalter=(k,n,t)=>'<label><span>'+n+'<small>'+t+'</small></span><input type=checkbox '+(m[k]?'checked':'')+' onchange="fridayLive.mimik(\''+k+'\',this.checked)"></label>'
+ z.innerHTML='<h3>Mimik und Emotionen</h3><div id=mimikBild><canvas width=420 height=420 aria-label="Live-Vorschau"></canvas><p><b id=mimikName>Live-Vorschau</b><br>'+(cfg.gesicht==='klassisch'?'Gefühle gibt es nur mit dem Gesicht „Rosé“. Du stellst es unter „Design“ um.':'Klick unten bei einem Gefühl auf „Ansehen“. Alles gilt sofort.')+'</p></div>'
+  +schalter('an','Emotionale Mimik','Aus: Das Gesicht bleibt ruhig. Lippen, Lidschlag und Atem laufen weiter.')+schalter('auto','Gefühle automatisch erkennen','Friday reagiert auf den Zusammenhang eures Gesprächs. Kostet keine zusätzliche Anfrage.')
+  +gefuehl.REGLER.map(([k,n,a,b])=>'<label><span>'+n+'</span> <output>'+prozent(m[k])+'</output><input type=range min='+a+' max='+b+' step=.05 value='+m[k]+' oninput="this.previousElementSibling.value=Math.round(this.value*100)+\' %\';fridayLive.mimik(\''+k+'\',+this.value)"></label>').join('')
+  +'<h3>Die 15 Ausdrücke</h3>'+gefuehl.LISTE.map(([k,,n])=>'<div class=aus><span>'+n+'</span>'+(k==='ruhe'?'<span></span><span></span>':'<input type=range aria-label="'+n+'" min=0 max=1.5 step=.05 value='+m.einzeln[k]+' oninput="this.nextElementSibling.value=Math.round(this.value*100)+\' %\';fridayLive.mimikEinzeln(\''+k+'\',+this.value)"><output>'+prozent(m.einzeln[k])+'</output>')+'<button type=button onclick="fridayLive.mimikProbe(\''+k+'\')">Ansehen</button></div>').join('')
+  +'<div class=tasten><button type=button onclick="fridayLive.mimikStandard()">Auf Werte der Vorlage V6 zurücksetzen</button></div>'
+ $('#seiten').scrollTop=rolle
+ const c=z.querySelector('canvas'),x=c.getContext('2d') // dasselbe Bild wie im Dashboard, keine zweite Zeichenschleife
+ window.nachPortrait=()=>{if(!c.isConnected||!$('#panel').open){window.nachPortrait=null;return}if($('#einst')?.dataset.seite!=='avatar')return;const q=$('#photo canvas');if(!q)return;const r=.55*q.width;try{x.drawImage(q,.548*q.width-r/2,.383*q.height-r/2,r,r,0,0,420,420)}catch{}}
 }
 function setze(k,v){sende({type:'einstellung',werte:{[k]:v}})}
 F.setze=setze;F.sende=sende;F.empfange=empfange;F.willkommen=()=>{cfg.willkommen=false;willkommen()}
@@ -774,7 +796,7 @@ F.trenne=dienst=>sende({type:'schluessel',dienst,wert:''})
 async function zeichneEinstellungen(){
  const ziel=$('#live');if(!ziel)return
  const seite=(k,h)=>'<section data-seite='+k+'>'+h+'</section>'
- if(!F.verbunden){const t='<p class=dim>'+esc(F.fehler||'Das Backend ist nicht verbunden. Es laufen nur die ursprünglichen Dashboard-Funktionen.')+'</p>';ziel.innerHTML=SEITEN.filter(x=>x[0]!=='aussehen').map(x=>seite(x[0],t)).join('');return}
+ if(!F.verbunden){const t='<p class=dim>'+esc(F.fehler||'Das Backend ist nicht verbunden. Es laufen nur die ursprünglichen Dashboard-Funktionen.')+'</p>';ziel.innerHTML=SEITEN.filter(x=>!['aussehen','avatar'].includes(x[0])).map(x=>seite(x[0],t)).join('');return}
  const s=F.status,e=s.einstellungen,sch=s.schluessel
  const alleGeraete=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>!['default','communications'].includes(d.deviceId)),geraete=alleGeraete.filter(d=>d.kind==='audioinput'),ausgaben=alleGeraete.filter(d=>d.kind==='audiooutput')
  const start=await desk?.autostart?.();F.updateStand||=await desk?.update?.('status');if(!F.gradStand?.arbeitet)F.gradStand=await desk?.temperaturen?.('stand')

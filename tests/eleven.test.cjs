@@ -93,3 +93,7 @@ test('Der erste Satz geht allein los, der Rest in handlichen Stücken, kein Zeic
  const w='Ich steuere deine Programme und Fenster, stelle Timer, trage Termine ein, schreibe Notizen, recherchiere, merke mir Dinge und starte Routinen.';eq.equal(teile([w])[0],'Ich steuere deine Programme und Fenster,');eq.equal(teile([w]).join(' '),w)
  const lang=Array.from({length:12},(_,i)=>'Das ist der Satz mit der Nummer '+i+' in einer langen Antwort.'),t=teile(lang);eq.equal(t.join(' '),lang.join(' '));eq.ok(t.every(x=>x.length<=330)&&t.length>2)
 })
+test('Begrüßung ist eine zusammenhängende Aufnahme und bleibt gespeichert',()=>{
+ for(const s of [['Guten Abend, Boss.','Wie kann ich dir helfen?'],['Guten Morgen, Boss.','Na, gut geschlafen?','Heute stehen zwei Termine an.','Wie kann ich dir helfen?']]){const t=teile(s);eq.equal(t.length,1);eq.ok(unpersoenlich(t[0]))}
+ eq.ok(teile(['Guten Abend, Boss.','Der Zahnarzt hat angerufen und möchte dich morgen sprechen.','Wie kann ich dir helfen?']).length>1)
+})

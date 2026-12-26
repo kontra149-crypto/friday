@@ -58,3 +58,8 @@ Diese Punkte gehen nur auf echtem Windows. Bitte beim ersten Start einmal durchg
 - [ ] Claude-Schlüssel eintragen: „Was ist heute in Berlin los?“, danach Kosten im Zahnrad ansehen
 - [ ] „Lass das Team einen Wochenplan für Sport erstellen“
 - [ ] Fenster schließen: Im Task-Manager bleibt kein `python.exe` von FRIDAY übrig
+
+## Mimik (ab 0.9.0)
+
+- `tests/gefuehl.test.cjs` enthält die mitgelieferte Prüfung der Vorlage V6 (test6.cjs) und prüft unseren Mischer. `backend/tests/test_gefuehle.py` prüft die Deutung.
+- Von Hand: Zahnrad → Avatar → „Ansehen“. Dann „Ich habe meine Prüfung nicht bestanden“, danach „Danke dir“: kein Lächeln.

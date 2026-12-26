@@ -1,6 +1,6 @@
 # Roadmap
 
-| Phase | Stand in 0.8.4 | Offen |
+| Phase | Stand in 0.9.0 | Offen |
 |---|---|---|
 | 0 bis 2 Fundament und Sprache | fertig | |
 | 3 PC-Steuerung | fertig |  |
@@ -11,7 +11,7 @@
 | 8 Multimedia, Kommunikation | Spotify mit Cover, gezieltes Abspielen, Mails lesen, Entwürfe, Anrufe vorbereiten | Automatisch wählen, eingehende Anrufe |
 | 9 Agenten | eigenes Team, Codex, Claude Code, Copilot, MCP-Server |  |
 | 10 Proaktiv | fertig, auch Wetterwarnungen und Downloads | |
-| 11 Feinschliff | Originalcharakter, Lippen nach Buchstaben-Zeiten, Kopf, Blick und Regungen nach der Stimme | 120-FPS-Messung |
+| 11 Feinschliff | Originalcharakter, Lippen nach Buchstaben-Zeiten, Kopf, Blick und Regungen nach der Stimme, 15 Ausdrücke aus dem Gespräch | 120-FPS-Messung |
 | 12 Veröffentlichung | Installer, automatische Updates über GitHub | Signatur, Umbenennung, eigener Hintergrund |
 
 Preise der Cloud-Modelle stehen in `backend/friday/kosten.py`, mit Links zu den Preisseiten.

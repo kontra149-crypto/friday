@@ -1,0 +1,120 @@
+// Gefühle: Zuerst die mitgelieferte Prüfung der Vorlage V6 (test6.cjs), unverändert gegen unsere Fassung. Danach unser Mischer.
+const assert=require('node:assert/strict')
+const {dialogueMotion:bau,steuerung,pruefe,STANDARD,LISTE,REGLER}=require('../app/gefuehl.js'),M=require('../app/mimik.js'),L=require('../app/laute.js'),test=require('node:test')
+const dialogueMotion=(r=Math.random)=>bau(r)
+function check(id,key,threshold,extra={}){
+ let c=dialogueMotion(()=>.7),v=0
+ c.signal(id,0)
+ for(let i=0;i<600;i++){
+  const p=c.sample(i/120,extra)
+  Object.values(p).forEach(n=>assert.ok(Number.isFinite(n)))
+  v=Math.max(v,Math.abs(p[key]))
+  if(i===599&&key!=='breath')assert.ok(Math.abs(p[key])<.02)
+ }
+ assert.ok(v>threshold,id+' '+key+' '+v)
+}
+for(const [id,key] of Object.entries({greet:'smile',listen:'nod',joke:'smile',think:'gaze',ask:'brow',explain:'emphasis',thanks:'smile',sad:'soft',unclear:'tilt',confirm:'nod',idle:'breath',wow:'wide',doubt:'skew',focus:'furrow',joy:'smile'}))check(id,key,.2)
+let c=dialogueMotion(()=>.5)
+c.signal('greet',0)
+for(let i=0;i<120;i++)c.sample(i/120)
+assert.ok(c.sample(1).smile>.55)
+c.signal('sad',1)
+for(let i=120;i<300;i++)c.sample(i/120)
+c.signal('thanks',2.5)
+for(let i=300;i<1100;i++)assert.ok(c.sample(i/120).smile<.01)
+c.signal('greet',10,{preview:true})
+for(let i=1100;i<1380;i++)assert.equal(c.sample(i/120,{speaking:true,lip:1}).smile,0)
+c.clear();c.signal('thanks',0)
+let peaks=0
+for(let i=0;i<1200;i++){if(i%120===0)c.signal('thanks',i/120);if(c.sample(i/120).smile>.1)peaks++}
+assert.ok(peaks<360)
+c.clear();let idleSmiles=0,blinks=0,prev=0
+for(let i=0;i<7200;i++){const o=c.sample(i/120);if(o.smile>.01)idleSmiles++;if(prev<.5&&o.blink>=.5)blinks++;prev=o.blink}
+assert.equal(idleSmiles,0);assert.ok(blinks>4&&blinks<21)
+function maxima(id){
+ const ctrl=dialogueMotion(()=>.7),peaks={}
+ ctrl.signal(id,0)
+ for(let i=0;i<600;i++){
+  const pose=ctrl.sample(i/120)
+  for(const [k,v] of Object.entries(pose))peaks[k]=Math.max(Math.abs(v),peaks[k]||0)
+ }
+ return peaks
+}
+const joy=maxima('joy'),listen=maxima('listen'),thanks=maxima('thanks'),sad=maxima('sad')
+assert.ok(joy.part<.09 && joy.smile<.75)
+assert.ok(listen.brow>.52 && listen.wide>.60 && listen.down>.5)
+assert.ok(thanks.nod>.84)
+assert.ok(sad.down>2.7&&sad.soft>.95)
+
+const RUHE={laecheln:.03,brauen:0,ernst:0,zuhoeren:0,schlaf:0}
+/** Spielt ein Gesicht ab und ruft je Bild auf, was zu sehen wäre. */
+function spiele({signal,hz=60,dauer=4,lage=()=>null,regler=STANDARD,stimmung=()=>'idle',tun={},z=()=>.5,sieh=()=>{}}){
+ const S=steuerung(()=>regler,z),G=M.gesicht(z);let t=100
+ const los=()=>{for(const [k,f] of Object.entries(tun))if(t-100>=+k){f(S,t);delete tun[k]}}
+ if(signal)S.vorschau(signal,t)
+ for(let i=0;i<dauer*hz;i++){t+=1/hz;los();G.bild(1/hz,lage(t-100),RUHE,{ausdruck:(dt,l)=>S.bild(t,dt,{...l,stimmung:stimmung(t-100)}),regler});sieh(G,t-100,S)}
+ return {S,G}
+}
+const max=(o,f)=>{let m=0;spiele({...o,sieh:(G,t,S)=>{m=Math.max(m,Math.abs(f(G,t,S)))}});return m}
+test('Alle 15 Ausdrücke kommen im Gesicht an und klingen vollständig ab',()=>{
+ assert.equal(LISTE.length,15)
+ const ist={begruessung:G=>G.gefuehl.laecheln,zuhoeren:G=>G.gefuehl.weit,humor:G=>G.gefuehl.laecheln,nachdenken:G=>G.wort.fuehltX/3,rueckfrage:G=>G.gefuehl.brauen,erklaeren:G=>G.gefuehl.nicken*15,dank:G=>G.gefuehl.sinken/3,mitgefuehl:G=>G.gefuehl.innen,unsicherheit:G=>G.gefuehl.schief,bestaetigung:G=>G.gefuehl.sinken/3,ueberraschung:G=>G.gefuehl.weit,skepsis:G=>G.gefuehl.schief,freude:G=>G.gefuehl.laecheln,konzentration:G=>G.gefuehl.zorn}
+ for(const [k,f] of Object.entries(ist)){assert.ok(max({signal:k},f)>.25,k);const {G}=spiele({signal:k,dauer:6});for(const [n,w] of Object.entries(G.gefuehl))if(n!=='aktion')assert.ok(Math.abs(w)<.03,k+' '+n+' '+w)}
+ assert.equal(max({signal:'ruhe'},G=>G.gefuehl.laecheln+G.gefuehl.brauen),0)
+})
+test('Beide Mundwinkel gehen gleich weit: kein einseitiges Lächeln, auch nicht beim Sprechen',()=>{
+ const k=L.rechne({text:'Hallo! Schön, dass du da bist. Danke dir.'})
+ for(const s of ['begruessung','humor','freude','dank'])assert.equal(max({signal:s,lage:t=>({id:1,kurven:k,t}),dauer:k.dauer},G=>G.uniform[20]+G.mund.grinsen),0)
+ assert.match(M.KOPF_V,/nah=\.64;/);assert.doesNotMatch(M.KOPF_V,/a0\.x\*side|side\*a0\.x/)
+})
+test('Die Lippen gehören der Sprache: M, B und P schließen, auch mitten im Gefühl',()=>{
+ const k=L.rechne({text:'Mama bringt mir morgen Blumen. Papa probt.'})
+ for(const s of ['ueberraschung','freude','rueckfrage','mitgefuehl']){let zu=0,n=0
+  const ohne=[],mit=[];for(const [sig,ziel] of [[null,ohne],[s,mit]])spiele({signal:sig,hz:120,dauer:k.dauer,lage:t=>({id:1,kurven:k,t}),sieh:(G,t)=>{ziel.push(G.mund.spalt);if(sig&&t>.5&&G.sprache.w[L.IX.druck]>.9){n++;if(G.mund.spalt<=ohne[ziel.length-1]+.02)zu++;assert.ok(G.gefuehl.laecheln<.05&&G.gefuehl.winkel<.1,s+' '+G.gefuehl.laecheln+' '+G.gefuehl.winkel)}}})
+  assert.ok(n>20&&zu===n,s+' '+zu+'/'+n)
+  assert.ok(mit.every((x,i)=>i<60||Math.abs(x-ohne[i])<.2),s+': Mundöffnung unverändert')}
+})
+test('Gleiche Bewegung bei 60, 120 und 280 Bildern pro Sekunde',()=>{
+ const bei=hz=>{let a=0;spiele({signal:'dank',hz,dauer:.7,sieh:G=>{a=Math.max(a,G.gefuehl.sinken)}});return a}
+ const x=bei(120);for(const hz of [30,60,280])assert.ok(Math.abs(bei(hz)-x)<.12*x,hz+' '+bei(hz)+' '+x)
+})
+test('Schnelle Wechsel und Abbruch springen nicht',()=>{
+ let alt=null,sprung=0
+ spiele({hz:120,dauer:9,tun:Object.fromEntries(['freude','mitgefuehl','ueberraschung','dank','skepsis','humor','konzentration'].map((k,i)=>[i*.6,(S,t)=>S.vorschau(k,t)]).concat([[4.4,(S,t)=>S.stopp(t)]])),
+  sieh:G=>{const p=[G.gefuehl.laecheln,G.gefuehl.brauen,G.gefuehl.innen,G.gefuehl.winkel,G.pose.nicken*10,G.pose.neigen*10];if(alt)p.forEach((x,i)=>sprung=Math.max(sprung,Math.abs(x-alt[i])));alt=p}})
+ assert.ok(sprung<.13,'größter Schritt je Bild '+sprung)
+})
+test('Gespräch: Kummer sperrt Lächeln, eine echte Wende hebt es auf, Unsicheres bleibt ruhig',()=>{
+ const S=steuerung(()=>STANDARD,()=>.5);S.bild(0,0)
+ assert.ok(S.melde({gefuehl:'mitgefuehl',staerke:.8,ernst:true},1));assert.equal(S.melde({gefuehl:'dank'},4),false);assert.equal(S.melde({gefuehl:'freude'},5),false)
+ assert.ok(S.melde({gefuehl:'freude',wechsel:true},5.5));assert.equal(S.aktion,'joy')
+ assert.equal(S.melde({gefuehl:'freude',sicher:.4},40),false);assert.equal(S.melde({gefuehl:'gibtsnicht'},41),false);assert.equal(S.melde(null,42),false)
+})
+test('Das Gefühl der Antwort wartet auf den ersten Ton und gehört zu genau dieser Antwort',()=>{
+ const S=steuerung(()=>STANDARD,()=>.5);S.bild(0,0)
+ S.melde({gefuehl:'freude',wann:'sprechen',lauf:7},1);assert.equal(S.aktion,'idle');assert.equal(S.hoerbar(6,2),false);assert.ok(S.hoerbar(7,2.5));assert.equal(S.aktion,'joy');assert.equal(S.hoerbar(7,3),false)
+ S.melde({gefuehl:'freude',wann:'sprechen',lauf:8},20);S.stopp(21);assert.equal(S.hoerbar(8,22),false);assert.equal(S.aktion,'idle')
+})
+test('Nachdenken und Zuhören weichen einem echten Gefühl und überdecken keines',()=>{
+ const S=steuerung(()=>STANDARD,()=>.5);let t=0;const lauf=(bis,stimmung)=>{while(t<bis){t+=1/60;S.bild(t,1/60,{stimmung})}}
+ lauf(1.2,'think');assert.equal(S.aktion,'think');assert.ok(S.melde({gefuehl:'erklaeren'},t));assert.equal(S.aktion,'explain')
+ S.neu();lauf(30,'idle');S.melde({gefuehl:'mitgefuehl',ernst:true},t);lauf(31.5,'think');assert.equal(S.aktion,'sad')
+})
+test('Zuhören wiederholt sich unregelmäßig, 60 Sekunden Ruhe bleiben ruhig',()=>{
+ let z=1;const zufall=()=>(z=z*16807%2147483647)/2147483647,wann=[];let alt='idle'
+ spiele({dauer:90,z:zufall,stimmung:()=>'listen',sieh:(G,t,S)=>{if(S.aktion==='listen'&&alt!=='listen')wann.push(t);alt=S.aktion}})
+ const ab=wann.slice(1).map((x,i)=>Math.round((x-wann[i])*10));assert.ok(wann.length>5&&wann.length<17,''+wann.length);assert.ok(new Set(ab).size>ab.length*.6,''+ab)
+ let l=0,lid=0,zu=false;spiele({dauer:60,z:zufall,sieh:(G,t,S)=>{assert.equal(S.aktion,'idle');l=Math.max(l,G.gefuehl.laecheln);if(G.k>.5&&!zu)lid++;zu=G.k>.5}})
+ assert.equal(l,0);assert.ok(lid>7&&lid<30,'Lidschläge '+lid)
+})
+test('Regler: Standard ist die Vorlage, Unsinn wird aufgefangen, Aus heißt ruhig, Lippen laufen weiter',()=>{
+ assert.deepEqual(pruefe(undefined),JSON.parse(JSON.stringify(STANDARD)));assert.deepEqual(pruefe(JSON.parse(JSON.stringify(pruefe({laecheln:.4,einzeln:{freude:.2}})))).einzeln.freude,.2)
+ const p=pruefe({staerke:99,kopf:'x',natur:NaN,einzeln:{dank:-3}});assert.equal(p.staerke,1.5);assert.equal(p.kopf,1);assert.equal(p.natur,1);assert.equal(p.einzeln.dank,0)
+ for(const [k] of REGLER)assert.equal(STANDARD[k],1)
+ const S=steuerung(()=>pruefe({an:false}),()=>.5);S.bild(0,0);assert.equal(S.melde({gefuehl:'freude'},1),false)
+ const k=L.rechne({text:'Hallo Papa'});assert.ok(max({regler:pruefe({an:false}),lage:t=>({id:1,kurven:k,t}),dauer:1},G=>G.mund.spalt)>4)
+ assert.ok(max({signal:'freude',regler:pruefe({laecheln:.5})},G=>G.gefuehl.laecheln)<.6*max({signal:'freude'},G=>G.gefuehl.laecheln));assert.equal(max({signal:'dank',regler:pruefe({nicken:0})},G=>G.gefuehl.sinken),0)
+})
+test('Eine Uhr, eine Schleife: kein eigener Timer, keine zweite Zeichenschleife, keine Anfrage',()=>{
+ const q=require('node:fs').readFileSync(__dirname+'/../app/gefuehl.js','utf8');assert.doesNotMatch(q,/requestAnimationFrame|setInterval|setTimeout|fetch\(|WebSocket/)
+})

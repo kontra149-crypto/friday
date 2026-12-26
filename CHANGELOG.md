@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.9.0 – 26.12.2026
+
+- **Mimik und Emotionen:** Friday zeigt 15 Gesichtsausdrücke nach der Vorlage „Mimik V6“, von Begrüßung über Mitgefühl und Freude bis Skepsis. Beide Mundwinkel bewegen sich immer gleich, in Ruhe bleibt das Gesicht entspannt
+- **Gefühle aus dem Gespräch:** Sie reagiert auf den Zusammenhang. „Nicht bestanden“ löst Mitgefühl aus, „ich dachte nicht, aber geschafft“ Freude, und nach etwas Traurigem lächelt sie nicht gleich wieder. Genickt wird erst, wenn ein Auftrag wirklich geklappt hat. Dafür gibt es keine zusätzliche Anfrage an die KI
+- Beim Sprechen haben die Lippen Vorrang: M, B und P schließen auch mitten in einem Gefühl
+- **Neu im Zahnrad: „Avatar“** mit Live-Vorschau, allen Reglern, der Stärke jedes Ausdrucks und Zurücksetzen auf die Vorlage
+- **Kacheln liegen nicht mehr übereinander:** Beim Ziehen rücken die anderen zur Seite, und nichts verschwindet mehr unter der Kopfzeile. Bestehende Überlappungen lösen sich von selbst
+- **Seiten beim Bearbeiten:** Die Seitenpunkte sind immer da, eine leere Seite steht bereit. Kachel auf einen Punkt oder Pfeil ziehen, dann blättert es und sie kommt mit
+- **Neue Kacheln** kommen dorthin, wo Platz ist, links oder rechts und zuerst auf Seite 1
+- Die Begrüßung beim Start ist jetzt eine zusammenhängende Aufnahme. Zwei einzeln erzeugte Kurzsätze klangen fast wie eine andere Stimme
+
 ## 0.8.4 – 26.12.2026
 
 - Bei Antworten geht kein Fenster mehr von selbst auf, du siehst Friday. Quellen, Details und der Fortschritt von Recherche und Team warten als kleiner Knopf unter der Antwort

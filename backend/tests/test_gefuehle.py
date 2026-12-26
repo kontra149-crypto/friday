@@ -1,0 +1,150 @@
+"""Gefühle: Der Zusammenhang zählt, nicht das einzelne Wort. Und die Marke der KI bleibt unsichtbar."""
+import asyncio
+import json
+
+import pytest
+from test_neu import Welt, claude, text, werkzeug
+
+from friday.gefuehle import Filter, Gefuehl, Lage, trenne
+
+
+def deute(*saetze):
+    lage = Lage()
+    for s in saetze:
+        g = lage.nutzer(s)
+    return g.gefuehl if g else None
+
+
+@pytest.mark.parametrize("satz, soll", [
+    ("Hallo Friday", "begruessung"), ("Guten Morgen!", "begruessung"),
+    ("Ich hatte heute einen richtig schlechten Tag.", "mitgefuehl"), ("Mir geht es heute gar nicht gut", "mitgefuehl"), ("Geht mir echt mies", "mitgefuehl"),
+    ("Ich habe meine Prüfung bestanden!", "freude"), ("Ich bin so stolz auf mich", "freude"), ("Ich habe den Job bekommen", "freude"),
+    ("Ich habe meine Prüfung nicht bestanden.", "mitgefuehl"), ("Ich habe die Prüfung leider nicht mehr bestanden", "mitgefuehl"), ("Ich bin durchgefallen", "mitgefuehl"),
+    ("Mein Hund ist gestern gestorben", "mitgefuehl"), ("Meine Freundin hat Schluss gemacht", "mitgefuehl"),
+    ("Ich dachte, ich hätte nicht bestanden, aber ich habe es geschafft!", "freude"),
+    ("Vielen Dank für deine Hilfe.", "dank"), ("Danke, aber ich bin traurig", "mitgefuehl"),
+    ("Das war doch nur ein Witz.", "humor"), ("Haha, der war gut", "humor"), ("Das ist kein Witz, mir geht es schlecht", "mitgefuehl"), ("Das ist kein Witz", None),
+    ("Erzähl mir einen Witz", None), ("Ich muss dir etwas erzählen.", "zuhoeren"), ("Stell dir vor, was heute los war", "ueberraschung"),
+    ("Wie können wir dieses Problem lösen?", None), ("Wie wird das Wetter morgen?", None), ("Öffne Discord", None), ("Hallo Friday, öffne Discord", None),
+    ("Was ist Krebs?", None), ("Google nach Krankenhaus", None), ("Wer hat das Spiel gewonnen?", None), ("Wenn ich die Prüfung bestanden habe, feiern wir", None),
+    ("Ich bin nicht mehr traurig", None), ("Hoffentlich habe ich bestanden", None), ("Mach das Licht im Krankenhaus aus", None),
+])
+def test_ein_satz(satz, soll):
+    assert deute(satz) == soll
+
+
+def test_nach_kummer_wird_nicht_gelaechelt():
+    assert deute("Ich habe meine Prüfung nicht bestanden", "Danke für deine Hilfe") is None
+    lage = Lage()
+    lage.nutzer("Mein Opa ist gestorben")
+    for x in ("freude", "humor", "dank", "ueberraschung"):
+        assert lage.antwort(Gefuehl(x, 0.9)) is None
+    assert lage.antwort(Gefuehl("mitgefuehl")).ernst and lage.antwort(Gefuehl("erklaeren")).gefuehl == "erklaeren"
+
+
+def test_eindeutige_wende_hebt_die_sperre_auf():
+    lage = Lage()
+    lage.nutzer("Ich hatte einen schlechten Tag")
+    g = lage.nutzer("Ich dachte, ich hätte nicht bestanden, aber ich habe es geschafft")
+    assert g.gefuehl == "freude" and g.wechsel and not lage.ernst
+
+
+def test_der_ernst_vergeht():
+    jetzt = [0.0]
+    lage = Lage(lambda: jetzt[0])
+    lage.nutzer("Ich bin traurig")
+    assert lage.ernst
+    jetzt[0] = 400
+    assert not lage.ernst and lage.nutzer("Danke dir").gefuehl == "dank"
+
+
+def test_kein_laecheln_bei_jeder_antwort():
+    jetzt = [100.0]
+    lage = Lage(lambda: jetzt[0])
+    assert lage.antwort(Gefuehl("freude", 0.6))
+    jetzt[0] += 5
+    assert lage.antwort(Gefuehl("freude", 0.6)) is None and lage.antwort(Gefuehl("ruhe")) is None
+    jetzt[0] += 30
+    assert lage.antwort(Gefuehl("humor", 0.6))
+
+
+def test_genickt_wird_nur_nach_echtem_erfolg():
+    lage = Lage()
+    assert lage.ergebnis("fertig", True).gefuehl == "bestaetigung" and lage.ergebnis("fertig", False) is None
+    assert lage.ergebnis("fehler", False).gefuehl == "unsicherheit" and lage.ergebnis("frage", False).gefuehl == "rueckfrage"
+
+
+def test_marke_wird_getrennt():
+    assert trenne("[[freude 0.6]] Glückwunsch!") == ("Glückwunsch!", Gefuehl("freude", 0.6))
+    assert trenne("[[Mitgefühl: 0,8]]\nDas tut mir leid.")[1] == Gefuehl("mitgefuehl", 0.8)
+    assert trenne("[[quatsch 0.5]] Hallo") == ("Hallo", None)
+    assert trenne("Liste [1] und [[a]] bleibt") == ("Liste [1] und [[a]] bleibt", None)
+
+
+@pytest.mark.parametrize("weite", [1, 2, 3, 5, 9, 40])
+def test_marke_kommt_nie_durch_den_strom(weite):
+    text = "[[mitgefuehl 0.7]] Das tut mir leid. [Klammern] bleiben, auch [1]."
+    f = Filter()
+    aus = "".join(f.gib(text[i:i + weite]) for i in range(0, len(text), weite)) + f.neu()
+    assert aus == "Das tut mir leid. [Klammern] bleiben, auch [1]." and f.gefuehl.gefuehl == "mitgefuehl"
+
+
+def test_abgebrochene_marke_bleibt_unsichtbar():
+    f = Filter()
+    assert f.gib("[[freu") == "" and f.neu() == ""
+
+
+# ---- Im ganzen Ablauf, mit nachgestellter KI
+def gefuehle(w): return [(n["gefuehl"], n["wann"]) for n in w.gesendet if n["type"] == "gefuehl"]
+
+
+def test_marke_geht_nur_ans_gesicht_und_kostet_keine_eigene_anfrage(db, monkeypatch):
+    w = Welt(db, [claude(text("[[mitgefuehl 0.8]] Das tut mir leid. Magst du erzählen, was los war?"))], monkeypatch)
+    w.a.e = db.speichere_einstellungen({"stimme": "elevenlabs"})
+    a = asyncio.run(w.sag("Der Chef war heute wieder unmöglich zu mir"))
+    assert a["text"].startswith("Das tut mir leid.") and len(w.anfragen) == 1 and gefuehle(w) == [("mitgefuehl", "sprechen")]
+    assert "[[" not in json.dumps([n for n in w.gesendet if n["type"] != "gefuehl"], ensure_ascii=False)
+    assert "[[" not in json.dumps([dict(x) for x in w.d.gehirn.gespraeche.alle()], ensure_ascii=False, default=str)
+    art = [n["type"] for n in w.gesendet]
+    assert art.index("gefuehl") < art.index("sprich")
+
+
+def test_strom_der_ki_wird_unterwegs_gereinigt(db, monkeypatch):
+    w, da = Welt(db, [], monkeypatch), []
+    melde = w.d.gehirn._ohne_marke(lambda art, t: da.append((art, t)))
+    for x in ("[", "[freu", "de 0.7]", "] Glück", "wunsch!"):
+        melde("text", x)
+    melde("runde", "")
+    assert "".join(t for a, t in da if a == "text") == "Glückwunsch!" and da[-1][0] == "runde" and w.d.gehirn.gefuehl.gefuehl == "freude"
+
+
+def test_sofortige_reaktion_und_nicken_nach_erfolg(db, monkeypatch):
+    w = Welt(db, [], monkeypatch)
+    asyncio.run(w.sag("Notiz: Milch kaufen"))
+    assert gefuehle(w) == [("bestaetigung", "sprechen")]
+    w.gesendet.clear()
+    asyncio.run(w.sag("Wie spät ist es?"))
+    assert gefuehle(w) == []
+
+
+def test_ki_lacht_nicht_ueber_kummer(db, monkeypatch):
+    w = Welt(db, [claude(text("[[freude 0.9]] Kopf hoch!"))], monkeypatch)
+    asyncio.run(w.sag("Ich habe meine Prüfung nicht bestanden."))
+    assert gefuehle(w) == [("mitgefuehl", "jetzt")]
+
+
+def test_nicken_auch_wenn_die_ki_den_auftrag_erledigt(db, monkeypatch):
+    w = Welt(db, [claude(werkzeug("computer", befehl="Öffne Discord"), grund="tool_use"), claude(text("[[ruhe 0.5]] Discord ist offen."))], monkeypatch)
+    a = asyncio.run(w.sag("Mir ist nach Quatschen mit den Jungs"))
+    assert a["text"] == "Discord ist offen." and gefuehle(w) == [("bestaetigung", "sprechen")]
+
+
+def test_mimik_aus_heisst_keine_marke_in_der_anweisung(db, monkeypatch):
+    w = Welt(db, [claude(text("Vanille.")), claude(text("Vanille."))], monkeypatch)
+
+    async def ablauf():
+        await w.sag("Welches Eis magst du am liebsten?")
+        await w.a.nachricht({"type": "kontext", "kontext": {"mimik": False}})
+        await w.sag("Und welches noch?")
+    asyncio.run(ablauf())
+    assert "[[ruhe" in json.dumps(w.anfragen[0]) and "[[ruhe" not in json.dumps(w.anfragen[1])

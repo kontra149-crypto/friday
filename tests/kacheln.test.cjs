@@ -33,7 +33,7 @@ test('Kein Bild ändert eine Variable an der ganzen Bühne, sonst rechnet der Br
  const h=lies('app/index.html'),i=h.indexOf('function skyFx('),f=h.slice(i,h.indexOf('\nfunction ',i+20));eq.ok(i>0&&/galaxie\.style\.transform=/.test(f));eq.ok(!/setProperty|\bv\('/.test(f))
 })
 test('Seiten: Reihenfolge bleibt, keine Kachel fehlt, nichts läuft über',()=>{
- const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('let kSeite=0'))+')');const j=x=>JSON.parse(JSON.stringify(x))
+ const f=vm.runInNewContext('('+q.slice(q.indexOf('function kachelSeiten'),q.indexOf('/** Wohin mit einer neuen'))+')');const j=x=>JSON.parse(JSON.stringify(x))
  eq.deepEqual(j(f([[0,100],[1,100],[2,100]],320,10)),[[0,1,2]]);eq.deepEqual(j(f([[0,100],[1,100],[2,100]],319,10)),[[0,1],[2]]);eq.deepEqual(j(f([[5,900],[6,50]],300,10)),[[5],[6]]);eq.deepEqual(j(f([],300,10)),[])
  for(let n=1;n<17;n++){const l=Array.from({length:n},(_,i)=>[i,60+i*37%170]),s=f(l,480,12);eq.deepEqual(j(s.flat()),l.map(x=>x[0]));for(const t of s)eq.ok(t.reduce((a,i)=>a+l[i][1]+12,-12)<=480&&t.length)}
 })
@@ -54,4 +54,17 @@ test('Mitlesen: Datum und Abkürzungen teilen keinen Satz, nichts geht verloren,
  eq.deepEqual(j(f(t)),['Für Musterstadt zeigen die Vorhersagen mildes Wetter, mit Regen am Freitag, dem 25. Dezember. ','Für Samstag stimmen sie überein. ','Ob das zutrifft?'])
  eq.equal(f('Frag z. B. Dr. Meier. Er weiß es.').length,2);eq.equal(f('Es kostet 3.50 Euro. Gut.').length,2);eq.equal(f('Im Jahr 2026. Danach mehr.').length,2)
  for(const x of [t,'- Eins\n- Zwei am 3. Mai\n\nDrei!','…','Ohne Punkt'])eq.equal(f(x).join(''),x);eq.ok(!/#answer \.jetzt\{[^}]*font-weight/.test(b))
+})
+test('Neue Kachel: kommt dorthin, wo wirklich Platz ist, zuerst auf Seite 1, nicht immer nach rechts',()=>{
+ const f=vm.runInNewContext(q.slice(q.indexOf('function kachelSeiten'),q.indexOf('let kSeite=0'))+';freieStelle'),s=(l,r,p=600)=>[{c:'l',platz:p,hoehen:l},{c:'r',platz:p,hoehen:r}],o=x=>x.c+x.seite+':'+x.nach
+ eq.equal(o(f(s([[0,200]],[[3,200],[4,200]]),150,10)),'l0:0');eq.equal(o(f(s([[0,200],[1,200]],[[3,200]]),150,10)),'r0:3')
+ eq.equal(o(f(s([[0,200],[1,250]],[[3,200],[4,200],[5,180]]),130,10)),'l0:1','links ist noch Platz, rechts nicht')
+ eq.equal(o(f(s([[0,300],[1,250]],[[3,250],[4,300],[5,100]]),200,10)),'l1:1','Seite 1 voll: weiter auf Seite 2, wo mehr frei ist')
+ eq.equal(o(f(s([[0,200],[1,500]],[[3,300],[4,280]]),200,10)),'l0:0','Lücke auf Seite 1 vor einer großen Kachel');eq.equal(o(f(s([],[]),100,10)),'l0:null')
+})
+test('Bearbeiten: Kacheln landen nie übereinander und nie unter der Kopfzeile',()=>{
+ const u=q.indexOf('const ueberlappt='),a=q.indexOf('function freierPlatz'),f=vm.runInNewContext(q.slice(u,q.indexOf('\n',u))+'\nconst kreis={TAU:Math.PI*2};'+q.slice(a,q.indexOf('/** Kachel losgelassen',a))+';[freierPlatz,ueberlappt]'),[frei,ueber]=f
+ const da=[{x:1087,y:93,w:344,h:203},{x:1087,y:336,w:344,h:214},{x:1087,y:613,w:344,h:135}],p=frei({x:1071,y:27,w:345,h:220},da,1451,888,75);eq.ok(p&&p.y>=75&&!da.some(x=>ueber({...p,w:345,h:220},x)))
+ eq.equal(frei({x:0,y:0,w:900,h:800},[{x:500,y:100,w:400,h:700}],1000,850,0),null);eq.doesNotMatch(q,/gewollt/)
+ eq.match(q,/if\(edit\)\{if\(!kSeiten\.length\)kSeiten=\[kachelListe\(\)\];kSeiten\.push\(\[\]\)\}/)
 })

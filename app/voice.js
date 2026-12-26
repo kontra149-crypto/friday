@@ -78,17 +78,22 @@ const satzpause=t=>/[?!]["“]?\s*$/.test(t)?.3:/[.:;…]["“]?\s*$/.test(t)?.2
 // ------------------------------------------------------------ Gesicht
 // Eine Stelle mischt alles: Stimmung aus dem Dashboard, Sprache, Lidschlag, Atem. Danach schreibt niemand mehr Lippen, Lider oder Kopf.
 window.addEventListener('load',()=>{
- const alt=faceUpdate,G=window.gesichtBild=mimik.gesicht();let ernst=0
+ const alt=faceUpdate,G=window.gesichtBild=mimik.gesicht()
+ cfg.mimik=gefuehl.pruefe(cfg.mimik)
+ const G6=window.gefuehle=gefuehl.steuerung(()=>cfg.mimik),uhr=()=>performance.now()/1000,sanft=matchMedia('(prefers-reduced-motion: reduce)')
+ G6.uhr=uhr
  const g=x=>x>0?Math.min(1,x):0 // auch NaN wird 0: Das Gesicht kann nie über seine Grenzen gezogen werden
- const stimmung=()=>({laecheln:.56*g(smile),brauen:g(.34*listeningFace-.1*thinkingFace),ernst:g(.5*alertness+.16*thinkingFace),zuhoeren:g(listeningFace),schlaf:g(eyelid)})
+ // Die Grundhaltung ist entspannt. Lächeln, Brauen und Nicken kommen nur aus einem Gefühl oder der Betonung beim Sprechen
+ const stimmung=()=>({laecheln:.03,brauen:0,ernst:g(.5*alertness),zuhoeren:g(listeningFace),schlaf:g(eyelid)})
+ const ausdruck=(dt,l)=>{const p=G6.bild(uhr(),dt,{...l,stimmung:mood});if(sanft.matches)for(const k of ['drehen','nicken','neigen','sinken','nacken'])p[k]*=.35;return p}
  G.bild(0,null,{laecheln:0,brauen:0,ernst:0,zuhoeren:0,schlaf:0})
  faceUpdate=function(dt,t){
-  alt(dt,t);G.bild(dt,sprachTon.lage(),stimmung())
+  alt(dt,t);G.bild(dt,sprachTon.lage(),stimmung(),{ausdruck,regler:cfg.mimik})
   // Klassisches Gesicht: dieselben Laute, nur mit dem alten Mund gezeichnet
   const m=G.mund;jaw=m.spalt/27;mundform.breit=.8*m.breit;mundform.rund=m.rund;mundform.zu=m.druck;mundform.zunge=Math.max(0,m.spitze)
  }
  const vorschau=previewState;previewState=k=>{vorschau(k);if(k==='talk')sprachTon.stumm('Alle Systeme sind online. Ich bin Friday. Was kann ich für dich tun?')}
- const still=silence;silence=function(){still();sprachTon.stummEnde()}
+ const still=silence;silence=function(){const sprach=voicePlayer||voicePending;still();sprachTon.stummEnde();if(sprach)G6.stopp(uhr())}
  if(desk?.voice)desk.voice('status').then(s=>{if(!s.error)voiceInfo=s}).catch(()=>{})
  desk?.voicePaket?.(p=>{if(voiceInfo)voiceInfo.paket=p;zeigePaket()})
 })

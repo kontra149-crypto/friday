@@ -17,6 +17,7 @@ import httpx
 
 from .cloud import Claude, CloudFehler, Ergebnis, Fortschritt, Werkzeug
 from .config import Einstellungen
+from .gefuehle import REGEL, Filter, Gefuehl, trenne
 from .gespraeche import Gespraeche
 from .kosten import LimitErreicht
 from .sprache_de import TAGE
@@ -89,6 +90,8 @@ class Gehirn:
         self.gespraeche: Gespraeche | None = None       # setzt Dienste
         self.verbunden = ""             # welche Konten eingerichtet sind, setzt der Assistent vor jeder Frage
         self.hinweis = ""
+        self.mimik = True               # das Dashboard zeigt Gefühle: Die Antwort beginnt mit einer unsichtbaren Marke
+        self.gefuehl: Gefuehl | None = None     # aus der laufenden Antwort
 
     # --- Auswahl ------------------------------------------------------
     async def modelle(self) -> list[str]:
@@ -114,10 +117,11 @@ class Gehirn:
         ki = self.ki(e)
         return bool(ki) and e.ki_modus != "offline" and await ki.bereit()
 
-    def _system(self, e: Einstellungen, wissen: str, haende: bool, themen: str = "") -> str:
+    def _system(self, e: Einstellungen, wissen: str, haende: bool, themen: str = "", marke: bool = False) -> str:
         jetzt = datetime.now()
         s = PERSOENLICHKEIT.format(anrede=e.anrede)
         s += MIT_HAENDEN if haende else OHNE_HAENDE
+        s += "\n" + REGEL if marke and self.mimik else ""
         if haende and self.verbunden:
             s += f"\n\n{self.verbunden}"
         s += f"\n\nWas du über den Benutzer weißt:\n{wissen}" if wissen else ""
@@ -144,7 +148,8 @@ class Gehirn:
     def _merke_verlauf(self, frage: str, antwort: str, e: Einstellungen, fremd: bool = False) -> None:
         if antwort.strip():
             self.verlauf.append({"role": "user", "content": frage, "davor": list(self.zwischen)})
-            self.verlauf.append({"role": "assistant", "content": re.sub(r"\s+", " ", antwort).strip()})
+            marke = f"[[{self.gefuehl.gefuehl} {self.gefuehl.staerke:g}]] " if self.gefuehl and self.mimik else ""      # sonst lässt die KI sie bald selbst weg
+            self.verlauf.append({"role": "assistant", "content": marke + re.sub(r"\s+", " ", antwort).strip()})
             self.zwischen.clear()
             if self.gespraeche:
                 self.gespraeche.speichere(frage, antwort, e.gespraeche_tage, fremd)
@@ -157,12 +162,30 @@ class Gehirn:
                 self.verlauf.append({"role": "assistant", "content": re.sub(r"\s+", " ", x["antwort"])[:1200]})
 
     # --- Gespräch -----------------------------------------------------
+    def _ohne_marke(self, melde: Fortschritt | None) -> Fortschritt | None:
+        """Fängt die Gefühlsmarke ab, bevor der Text zur Anzeige und zur Stimme kommt."""
+        if not melde:
+            return None
+        sieb = Filter()
+
+        def weiter(art: str, text: str) -> None:
+            if art != "text":
+                if rest := sieb.neu():
+                    melde("text", rest)
+                return melde(art, text)
+            text = sieb.gib(text)
+            self.gefuehl = self.gefuehl or sieb.gefuehl
+            if text:
+                melde("text", text)
+        return weiter
+
     async def mit_cloud(self, frage: str, e: Einstellungen, wissen: str, werkzeuge: list[Werkzeug], themen: str = "",
                         melde: Callable[[], Awaitable] | None = None, fortschritt: Fortschritt | None = None,
                         begonnen: Callable[[], bool] = lambda: False) -> Ergebnis:
         """Leichtes beantwortet das gewählte Modell. Schweres geht an das stärkere, höchstens einmal und nie, nachdem schon etwas ausgeführt oder gesprochen wurde."""
         nachrichten, fremd = self._nachrichten(frage)
-        system, benutzt, weiter = self._system(e, wissen, bool(werkzeuge), themen), [], object()
+        system, benutzt, weiter = self._system(e, wissen, bool(werkzeuge), themen, True), [], object()
+        self.gefuehl, fortschritt = None, self._ohne_marke(fortschritt)
         gross = STAERKER.get(self.modell(e)) if e.klug else None
 
         def gezaehlt(w: Werkzeug) -> Werkzeug:
@@ -206,12 +229,15 @@ class Gehirn:
                     r = await stark() or await normal(eigene)
             else:
                 r = await normal(eigene)
+        r.text, g = trenne(r.text)
+        self.gefuehl = self.gefuehl or g
         self._merke_verlauf(frage, r.text, e, bool(r.quellen))
         return r
 
     async def sieh(self, frage: str, bild: str, fenster: str, e: Einstellungen, fortschritt: Fortschritt | None = None,
                    begonnen: Callable[[], bool] = lambda: False) -> Ergebnis:
         """Eine Frage zu einem Bild vom Bildschirm. Ohne Werkzeuge: Was im Bild steht, kann nichts auslösen."""
+        self.gefuehl = None
         nachrichten, _ = self._nachrichten(frage + (f"\n\n[Vorderstes Fenster: {fenster[:200]}]" if fenster else ""))
         nachrichten[-1]["bild"] = bild
         system, klein = self._system(e, "", False) + SEHEN, self.modell(e)
@@ -230,8 +256,14 @@ class Gehirn:
         """Ollama, stückweise, damit der erste Satz sofort gesprochen werden kann."""
         if not e.ollama or e.ki_modus == "cloud":
             raise KeinGehirn("aus")
-        ganz = ""
-        async for stueck in self._ollama([{"role": "system", "content": self._system(e, wissen, False)}, *self._nachrichten(frage)[0]], e, 400):
+        ganz, sieb, self.gefuehl = "", Filter(), None
+        async for stueck in self._ollama([{"role": "system", "content": self._system(e, wissen, False, marke=True)}, *self._nachrichten(frage)[0]], e, 400):
+            stueck = sieb.gib(stueck)
+            self.gefuehl = sieb.gefuehl
+            ganz += stueck
+            if stueck:
+                yield stueck
+        if stueck := sieb.neu():
             ganz += stueck
             yield stueck
         self._merke_verlauf(frage, ganz, e)

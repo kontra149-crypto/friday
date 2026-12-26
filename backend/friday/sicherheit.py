@@ -37,6 +37,7 @@ class Freigaben:
     def __init__(self, db: Datenbank, gueltig: float = GUELTIG):
         self.db, self.gueltig, self._nr = db, gueltig, 0
         self._offen: Rueckfrage | None = None
+        self.erfolge = 0                # wie viele Aktionen wirklich geklappt haben, daran hängt das Nicken
 
     @staticmethod
     def stufe(aktion: str) -> int:
@@ -65,4 +66,5 @@ class Freigaben:
         return False
 
     def protokoll(self, aktion: str, detail: str, erfolg: bool) -> None:
+        self.erfolge += erfolg
         self.db.protokolliere(f"{aktion}: {detail}", self.stufe(aktion), "erfolgreich" if erfolg else "fehlgeschlagen")

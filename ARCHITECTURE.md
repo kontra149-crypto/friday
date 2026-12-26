@@ -143,3 +143,11 @@ Das Fenster verschiebt `main.cjs` selbst (`ziehen`), weil durchsichtige, rahmenl
 ## Designwechsel
 
 `theme()` startet `starteWechsel()`, `wechselSchritt(dt)` läuft in der Bildschleife. Alle sieben Bilder liegen vorab auf der Grafikkarte, der Shader blendet zwei davon ineinander und richtet die Augen aufeinander aus. Bei einem Aussetzer dauert der Wechsel länger, statt zu springen. „Bewegung aus“ schaltet sofort um.
+
+## Gefühle (ab 0.9.0)
+
+- `backend/friday/gefuehle.py` entscheidet: `Lage.nutzer()` deutet den Satz sofort und lokal, `Lage.antwort()` prüft die Marke der KI gegen den Verlauf, `Lage.ergebnis()` nickt nur nach einer gelungenen Aktion (`Freigaben.erfolge`).
+- Die KI beginnt ihre Antwort mit einer Marke wie `[[mitgefuehl 0.7]]`. `Gehirn._ohne_marke()` nimmt sie aus dem Strom, bevor Anzeige oder Stimme etwas davon sehen.
+- Nachricht ans Dashboard: `{type:"gefuehl", gefuehl, staerke, sicher, ernst, wechsel, wann:"jetzt"|"sprechen", lauf}`. „sprechen“ wartet auf den ersten hörbaren Ton genau dieser Antwort.
+- `app/gefuehl.js` enthält die Kurven der Vorlage V6 (`dialogueMotion`, Zahlen unverändert) und die Steuerung. `mimik.gesicht()` bleibt die einzige Stelle, die mischt: Lippen vor Gefühl, danach Lidschlag, Blick, Kopf, Atem. Der Shader bekommt die Gewichte in `a0` bis `a2`.
+- Regler liegen in `cfg.mimik`, 1 ist immer die Vorlage. `gefuehl.pruefe()` fängt fehlende und kaputte Werte ab.

@@ -34,14 +34,17 @@ const PROGRAMME=['Discord','Spotify','WhatsApp','Steam','Google Chrome','Google'
 const MUSTER=[new RegExp('^(?:Guten Morgen|Guten Tag|Guten Abend|Gute Nacht|Ich bin bereit|Hallo)'+ANREDE+'[.!]$'),
  new RegExp('^(?:'+PROGRAMME.join('|')+') (?:ist|wurde) (?:geöffnet|geschlossen)\\.$','i'),/^Lautstärke [a-zäöüß0-9]{1,24} (?:%|Prozent)\.$/,/^Timer läuft: [a-zäöüß0-9]{1,24} Minuten?\.$/,/^Heute steh(?:t ein Termin|en [a-zäöüß0-9]{1,12} Termine) an\.$/]
 const FESTE=new Set(FEST.map(x=>x.toLowerCase()))
+// Die Begrüßung als eine Aufnahme: Zwei einzeln erzeugte Kurzsätze klingen bei ElevenLabs hörbar verschieden, fast wie zwei Stimmen
+const BEGRUESSUNG=new RegExp('^Guten (?:Morgen|Tag|Abend)'+ANREDE+'\\.(?: Na, gut geschlafen\\?)?(?: Heute steh(?:t ein Termin|en [a-zäöüß0-9]{1,12} Termine) an\\.)? Wie kann ich dir helfen\\?$')
 const sauber=t=>t.replace(/\s+/g,' ').trim()
-const unpersoenlich=t=>FESTE.has(sauber(t).toLowerCase())||MUSTER.some(m=>m.test(sauber(t)))
+const unpersoenlich=t=>FESTE.has(sauber(t).toLowerCase())||MUSTER.some(m=>m.test(sauber(t)))||BEGRUESSUNG.test(sauber(t))
 const PAKET=['Guten Morgen, Boss.','Guten Tag, Boss.','Guten Abend, Boss.','Gute Nacht, Boss.','Ich bin bereit, Boss.',...FEST.filter(x=>!['Einen Moment, bitte.','So klinge ich.','Na, wie findest du mich?'].includes(x)),...['dreißig','vierzig','fünfzig','sechzig','siebzig'].map(n=>'Lautstärke '+n+' Prozent.'),...['zehn','fünfzehn','zwanzig','dreißig'].map(n=>'Timer läuft: '+n+' Minuten.'),
  ...['Discord','Spotify','WhatsApp','Steam','Google Chrome','YouTube','Outlook','Word','Excel'].map(p=>p+' ist geöffnet.'),...['Discord','Spotify','WhatsApp','Steam'].map(p=>p+' ist geschlossen.')]
 
 /** Feste Sätze bleiben einzeln (Cache), der Rest wird zusammengefasst: eine Anfrage klingt gleichmäßiger als viele.
     Der erste Satz geht allein los, sonst wartet man auf den Ton der ganzen Antwort. weiter: Sie spricht schon. */
 function teile(saetze,cache=true,weiter=false){
+ const ganz=sauber(saetze.join(' '));if(BEGRUESSUNG.test(ganz))return [ganz]
  const aus=[];let puffer='',erst=!weiter
  for(const s of saetze.map(x=>sauber(String(x))).filter(Boolean)){
   const fest=cache&&unpersoenlich(s)
