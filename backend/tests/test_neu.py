@@ -352,3 +352,13 @@ def test_insel_nachbar_und_ansicht(db, monkeypatch):
     asyncio.run(w.a.nachricht({"type": "insel"}))
     n = [x for x in w.gesendet if x["type"] == "insel"][-1]
     assert n["rect"] == {"x": 887, "y": 0, "width": 146, "height": 30} and n["voll"] is True
+
+
+def test_vollbild_nur_bei_echtem_vollbild():
+    from friday.system import ist_vollbild
+    zwei = [(0, 0, 2560, 1440), (2560, 0, 4480, 1080)]
+    assert not ist_vollbild("Progman", False, (0, 0, 4480, 1440), zwei)      # bewegter Hintergrund, Schreibtisch vorn
+    assert not ist_vollbild("WorkerW", False, (0, 0, 2560, 1440), zwei)
+    assert not ist_vollbild("Chrome_WidgetWin_1", True, (-8, -8, 2568, 1448), zwei)      # nur maximiert
+    assert not ist_vollbild("Notepad", False, (100, 100, 900, 700), zwei)
+    assert ist_vollbild("UnrealWindow", False, (0, 0, 2560, 1440), zwei) and ist_vollbild("Spiel", False, (2560, 0, 4480, 1080), zwei)

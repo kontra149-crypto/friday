@@ -7,7 +7,7 @@ const inselForm={
 const inselZustand=({dialog,maus,tippt,mood})=>dialog?'ruhe':maus||tippt?'offen':mood==='talk'||mood==='listen'||mood==='think'?'rede':'ruhe'
 if(typeof module!=='undefined')module.exports={inselForm,inselZustand}
 if(typeof document!=='undefined'){
- const insel=window.insel={an:false,maus:false,tippt:false,anker:'m',form:'',zu:null}
+ const DIALOGBREITE=480,insel=window.insel={an:false,n:0,ruht:false,wechsel:false,danach:null,maus:false,tippt:false,anker:'m',form:'',zu:null}
  document.head.insertAdjacentHTML('beforeend',`<style>
 body.insel{overflow:clip!important}body.insel #stage{position:absolute!important;top:0;left:var(--ix,0px);width:var(--iw);height:var(--ih)!important;min-height:0!important;padding:0!important;border-radius:0 0 var(--ir) var(--ir)!important;overflow:clip!important;perspective:none;
  background:radial-gradient(120% 150% at 12% 0,color-mix(in srgb,var(--a) 20%,#14203a),#0e182c 62%)!important;border:1px solid #ffffff24;border-top:0;box-sizing:border-box;transition:width .3s cubic-bezier(.2,.9,.25,1.04),height .3s cubic-bezier(.2,.9,.25,1.04),left .3s cubic-bezier(.2,.9,.25,1.04),border-radius .3s!important}
@@ -25,14 +25,17 @@ body[data-insel=offen] #insel .kurz{opacity:0;pointer-events:none}body[data-inse
 #insel p{margin:0;flex:1;min-height:0;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;color:#d5e0f2;scrollbar-width:thin;scrollbar-color:#ffffff50 transparent;user-select:text;cursor:auto}
 #insel form{display:flex;gap:5px;margin:0}#insel input{flex:1;min-width:0;height:27px;box-sizing:border-box;padding:0 10px;border-radius:14px;border:1px solid #ffffff2b;background:#ffffff12;color:#fff;font:inherit}#insel input:focus{outline:1.5px solid var(--a)}
 #insel button{width:27px;height:27px;flex:none;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff2b;background:#ffffff14;color:#eef4ff}#insel button:hover{background:#ffffff2e}#insel button svg{width:14px;height:14px}#insel button.an{background:var(--a);color:#10203a}#insel .kopf button{width:22px;height:22px;border:0;background:none}
+body.wechsel{background:transparent!important}body.wechsel #stage,body.wechsel #avatar,body.insel.wechsel #stage,body.insel.wechsel #stage #avatar{transition:none!important}
+nav button span{white-space:nowrap}@media(max-width:1700px){nav button{padding:.55em .62em!important;gap:.4em!important}}
 body.insel #panel{max-height:calc(100dvh - 60px);width:calc(100vw - 20px);box-sizing:border-box;margin-top:46px}
 </style>`)
- $('nav').insertAdjacentHTML('beforeend','<button id=inselKnopf title="Dynamic Island: Friday klein am oberen Rand" aria-label="Insel" onclick="inselModus()">'+I('minus')+'<span>Insel</span></button>')
+ icons.insel='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 12h.01M12 12h5"/></svg>'
+ $('nav').insertAdjacentHTML('beforeend','<button id=inselKnopf title="Friday klein am oberen Bildschirmrand" aria-label="Dynamic Island" onclick="inselModus()">'+I('insel')+'<span>Dynamic Island</span></button>')
  st.insertAdjacentHTML('beforeend','<div id=insel><div class=kurz><b>Friday</b><div class=wellen aria-hidden=true>'+'<i></i>'.repeat(4)+'</div></div><div class=voll><div class=kopf>Friday<span></span><button type=button data-w=stopp title="Stopp" aria-label="Stopp">'+I('square')+'</button><button type=button data-w=gross title="Großes Fenster" aria-label="Großes Fenster">'+I('maximize')+'</button></div><p data-fest></p><form><input placeholder="Frag Friday …" aria-label="Frag Friday" maxlength=500 autocomplete=off><button type=button data-w=mikro title="Sprechen" aria-label="Sprechen">'+I('mic')+'</button></form></div></div>')
  // Ein Gesicht mit 30 Punkten Höhe flimmert, wenn der Browser es nur grob verkleinert: Hier wird jedes Bild sauber gemittelt
  const klein=document.createElement('canvas'),pinsel=klein.getContext('2d');klein.id='inselBild';$('#avatar').append(klein)
  insel.male=()=>{
-  if(!insel.an)return;const q=$('#photo canvas');if(!q?.width)return
+  insel.n++;  if(!insel.an)return;const q=$('#photo canvas');if(!q?.width)return
   const h=Math.round(inselForm[document.body.dataset.insel||'ruhe'].ah*devicePixelRatio),w=Math.round(h*2/3);if(klein.height!==h||klein.width!==w){klein.width=w;klein.height=h}
   pinsel.imageSmoothingQuality='high';pinsel.clearRect(0,0,w,h);pinsel.drawImage(q,0,0,w,h)
  }
@@ -54,16 +57,43 @@ body.insel #panel{max-height:calc(100dvh - 60px);width:calc(100vw - 20px);box-si
  }
  const nachbar=()=>{if(insel.an&&window.fridayLive?.verbunden)fridayLive.sende({type:'insel'})}
  const pulsInsel=pulse;pulse=function(i){if(!insel.an)pulsInsel(i)} // eine Antwort holt sie nicht aus der Insel
+ // ---- Übergang: Erst gleitet das Bild weg, dann ändert sich das Fenster unsichtbar, dann kommt das neue Bild. So sieht niemand, wie es umbaut.
+ const schnell=()=>cfg.still||document.hidden,warte=ms=>new Promise(f=>setTimeout(f,ms))
+ const bis=async(ok,ms=600)=>{const e=performance.now()+ms;while(!ok()&&performance.now()<e)await warte(12)}
+ const bilderAb=async n=>{const z=insel.n+n;await bis(()=>insel.n>=z,700)}
+ const klein_='translateY(-12px) scale(.9)'
+ async function blende(von,nach,ms,kurve){
+  insel.ruht=true;const a=st.animate([von,nach],{duration:schnell()?1:ms,easing:kurve,fill:'both'});await Promise.race([a.finished.catch(()=>{}),warte(ms+400)]);a.finish();insel.ruht=false;return a
+ }
+ const weg=form=>blende({opacity:1,transform:'none'},{opacity:0,transform:form},200,'cubic-bezier(.4,0,1,1)')
+ async function komm(form,alt){st.style.opacity='';const a=blende({opacity:0,transform:form},{opacity:1,transform:'none'},300,'cubic-bezier(.16,1,.3,1)');alt?.cancel();(await a).cancel()}
  const modusInsel=mode;mode=function(i,c=true){
-  if(insel.an&&!insel.wechsel){insel.an=false;insel.form='';clearInterval(insel.uhr);clearInterval(insel.sucht);document.body.classList.remove('insel');delete document.body.dataset.insel;cfg.insel=false;desk.mini(false);mini=false}
+  if(insel.wechsel){insel.danach=i;cfg.mode=i;return}
+  if(insel.an){cfg.mode=i;verlasse(i);return}
   modusInsel(i,c)
  }
- window.inselModus=()=>{
-  if(!desk?.insel)return notify('Die Insel gibt es im Desktop-Programm.');if(insel.an)return
-  insel.an=insel.wechsel=true;insel.maus=insel.tippt=false;if($('#panel').open)$('#panel').close();if(edit)toggleEdit()
-  desk.mini('insel').then(()=>{document.body.classList.add('insel');cfg.insel=true;mode(3);st.scrollTop=0;insel.wechsel=false;insel.uhr=setInterval(bild,66);nachbar();insel.sucht=setInterval(nachbar,2500);bild()})
+ async function verlasse(i){
+  insel.wechsel=true;insel.danach=null;clearInterval(insel.uhr);clearInterval(insel.sucht);let alt
+  try{
+   alt=await weg('translateY(-100%)');st.style.opacity=0;document.body.classList.add('wechsel')
+   insel.an=false;insel.form='';cfg.insel=false;await desk.mini(false);mini=false
+   document.body.classList.remove('insel');delete document.body.dataset.insel
+   const z=insel.danach??i;insel.danach=null;modusInsel(z,z===3);await bis(()=>innerWidth>(z===3?300:404));delete $('#photo canvas')?.dataset.da;dirty=true;await bilderAb(3)
+  }finally{await komm(klein_,alt);document.body.classList.remove('wechsel');insel.wechsel=false;const z=insel.danach;insel.danach=null;if(z!==null)modusInsel(z)}
  }
- if(cfg.insel&&desk?.insel)setTimeout(()=>inselModus(),1500) // so weiter, wie du sie verlassen hast
+ window.inselModus=async(gleich=false)=>{
+  if(!desk?.insel)return notify('Die Dynamic Island gibt es im Desktop-Programm.');if(insel.an||insel.wechsel)return
+  insel.wechsel=insel.an=true;insel.danach=null;insel.maus=insel.tippt=false;let alt;nachbar()
+  try{
+   if($('#panel').open)$('#panel').close();if(edit)toggleEdit()
+   document.body.classList.add('wechsel');if(!gleich)alt=await weg(klein_);st.style.opacity=0
+   await desk.mini('insel');document.body.classList.add('insel');cfg.insel=true;modusInsel(3);st.scrollTop=0
+   await bis(()=>innerWidth<=DIALOGBREITE);bild();await bilderAb(2)
+   insel.uhr=setInterval(bild,66);insel.sucht=setInterval(nachbar,2500);nachbar()
+  }finally{await komm('translateY(-100%)',alt);document.body.classList.remove('wechsel');insel.wechsel=false;const z=insel.danach;if(z!==null)mode(z)}
+ }
+ // so weiter, wie du sie verlassen hast. Bis dahin bleibt das große Fenster unsichtbar
+ if(cfg.insel&&desk?.insel){st.style.opacity=0;document.body.classList.add('wechsel');setTimeout(()=>inselModus(true),400)}
  desk?.inselNeu?.(x=>{
   if(x.anker){insel.anker=x.anker;insel.form='';forme()}
   if('maus' in x){clearTimeout(insel.zu);if(x.maus){insel.maus=true;forme()}else insel.zu=setTimeout(()=>{insel.maus=false;forme()},380)}

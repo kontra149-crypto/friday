@@ -799,7 +799,7 @@ window.addEventListener('resize',()=>{dirty=true;layout()})
 st.addEventListener('pointermove',e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5})
 const bildtakt=new takt.Takt()
 function render(now){
- requestAnimationFrame(render);if(document.hidden)return
+ requestAnimationFrame(render);if(document.hidden||window.insel?.ruht)return
  standbyFPS=cfg.eco&&now-lastAction>45000&&mood==='idle'&&!listening;let limit=cfg.still?12:standbyFPS&&!wandel.aktiv?Math.min(24,cfg.fps):wandel.aktiv?Math.max(60,cfg.fps):cfg.fps;if(!bildtakt.schlag(now,limit))return;const arbeit=performance.now()
  let dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;if(!cfg.still)phase+=dt*cfg.speed/100;count++
  if(now-epoch>1600){let hz=Math.round(count*1000/(now-epoch));if($('#actual'))$('#actual').textContent=hz+' FPS';quality=[1,.62,.45,.45][bildtakt.stufe];count=0;epoch=now}

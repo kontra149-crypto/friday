@@ -184,6 +184,13 @@ def aus_lhm(d: dict) -> list[tuple[str, float]]:
     return aus
 
 
+def ist_vollbild(klasse: str, maximiert: bool, r: tuple[int, int, int, int], schirme: list[tuple[int, int, int, int]]) -> bool:
+    """Füllt das vorderste Fenster einen ganzen Bildschirm? Schreibtisch, Taskleiste und maximierte Fenster zählen nicht."""
+    if maximiert or klasse in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "XamlExplorerHostIslandWindow"):
+        return False
+    return any(r[0] <= m[0] and r[1] <= m[1] and r[2] >= m[2] and r[3] >= m[3] for m in schirme)
+
+
 class WindowsSystem(System):
     name = "Windows"
     OHNE_FENSTER = 0x08000000  # CREATE_NO_WINDOW
@@ -209,6 +216,7 @@ class WindowsSystem(System):
             ("ShowWindow", [w.HWND, ctypes.c_int], w.BOOL),
             ("SetForegroundWindow", [w.HWND], w.BOOL),
             ("GetForegroundWindow", [], w.HWND),
+            ("GetClassNameW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
             ("PostMessageW", [w.HWND, w.UINT, w.WPARAM, w.LPARAM], w.BOOL),
             ("GetWindowRect", [w.HWND, ctypes.POINTER(w.RECT)], w.BOOL),
             ("SetWindowPos", [w.HWND, w.HWND] + [ctypes.c_int] * 4 + [w.UINT], w.BOOL),
@@ -563,7 +571,25 @@ class WindowsSystem(System):
         zustand = self.ct.c_int()
         if self.ct.WinDLL("shell32").SHQueryUserNotificationState(self.ct.byref(zustand)):
             return False
-        return zustand.value in (2, 3, 4)      # Vollbild, Vollbildspiel, Präsentation
+        if zustand.value in (3, 4):      # Vollbildspiel, Präsentation
+            return True
+        return zustand.value == 2 and self._vollbild_vorn()      # 2 meldet Windows auch bei bewegten Hintergründen
+
+    def _vollbild_vorn(self) -> bool:
+        hwnd = self.u.GetForegroundWindow()
+        r, name, pid = self.w.RECT(), self.ct.create_unicode_buffer(128), self.w.DWORD()
+        if not hwnd or not self.u.GetWindowRect(hwnd, self.ct.byref(r)):
+            return False
+        self.u.GetClassNameW(hwnd, name, 128)
+        self.u.GetWindowThreadProcessId(hwnd, self.ct.byref(pid))
+        schirme: list[tuple[int, int, int, int]] = []
+
+        def eins(_h, _dc, m, _p):
+            schirme.append((m.contents.left, m.contents.top, m.contents.right, m.contents.bottom))
+            return True
+
+        self.u.EnumDisplayMonitors(None, None, self.MONENUM(eins), 0)
+        return pid.value not in (os.getpid(), os.getppid()) and ist_vollbild(name.value, bool(self.u.IsZoomed(hwnd)), (r.left, r.top, r.right, r.bottom), schirme)
 
     def untaetig(self) -> float:
         ct, w = self.ct, self.w

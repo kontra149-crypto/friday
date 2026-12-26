@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.15 – 26.12.2026
+
+- Dynamic Island bleibt nach dem Einschalten sichtbar: Ein bewegter Hintergrund oder der leere Schreibtisch gilt nicht mehr als Vollbild. Versteckt wird sie nur noch, wenn das vorderste Fenster wirklich einen ganzen Bildschirm füllt
+- Übergang neu gebaut: Das große Bild gleitet weg, das Fenster ändert seine Größe unsichtbar, dann fährt die Island von oben herein. Zurück genauso
+- Der Reiter heißt jetzt „Dynamic Island“ und hat ein eigenes Symbol
+- Beim Start in der Dynamic Island blitzt das große Fenster nicht mehr auf
+
 ## 0.9.14 – 26.12.2026
 
 - Augen folgen der Maus überall: auch über der Kopfleiste, über anderen Programmen, auf dem zweiten Bildschirm und ohne Fokus. Erst nach 7 Sekunden ohne Mausbewegung schaut Friday wieder geradeaus, vorher nach knapp 3

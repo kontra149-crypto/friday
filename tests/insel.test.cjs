@@ -29,12 +29,16 @@ test('Zeiger: folgt auch außerhalb des Fensters, schweigt bei Stillstand und mi
 test('Klicks neben der Insel gehen durch, darauf nicht. Vollbild versteckt sie, Ende stellt alles zurück',t=>{
  const {w,c,i,ruf,tick}=welt(t);i.start();i.an();ruf('masse',{x:129,y:0,width:146,height:30});tick(16);eq.equal(w.durch,true)
  c.x=w.b.x+200;c.y=10;tick(16);eq.equal(w.durch,false);c.y=60;tick(16);eq.equal(w.durch,true)
- ruf('nachbar',{rect:null,voll:true});eq.equal(w.sicht,false);ruf('nachbar',{rect:null,voll:false});eq.equal(w.sicht,true)
- ruf('nachbar',{rect:null,voll:true});i.aus();eq.equal(w.sicht,true);eq.equal(w.durch,false);eq.equal(i.aktiv,false)
+ ruf('nachbar',{rect:null,voll:true});eq.equal(w.sicht,true);ruf('nachbar',{rect:null,voll:true});eq.equal(w.sicht,false);ruf('nachbar',{rect:null,voll:false});eq.equal(w.sicht,true)
+ ruf('nachbar',{rect:null,voll:true});ruf('nachbar',{rect:null,voll:true});eq.equal(i.aus(),true);eq.equal(w.sicht,false);eq.equal(i.aus(),false);w.show();ruf('nachbar',{rect:null,voll:true});eq.equal(w.sicht,true);eq.equal(w.durch,false);eq.equal(i.aktiv,false)
 })
 test('Ziehen merkt sich die Stelle und bleibt oben',t=>{
  const {w,c,i,datei}=welt(t);i.an();c.x=w.b.x+202;c.y=10;i.zieh('start');c.x+=300;c.y=500;i.zieh('weiter');i.zieh('ende');eq.equal(w.b.y,0);eq.equal(w.b.x+w.b.width/2,1260);eq.equal(JSON.parse(fs.readFileSync(datei)).mitteX,1260);i.aus();i.an();eq.equal(w.b.x+w.b.width/2,1260)
 })
 test('Eingebaut: Paket, Brücke, Reihenfolge, Blick wird nicht mehr gelöscht',()=>{
  eq.match(lies('installer/electron-builder.yml'),/- insel\.cjs/);eq.match(lies('preload.cjs'),/'insel'/);const h=lies('app/index.html');eq.ok(h.indexOf('src="insel.js"')>h.indexOf('src="bewegung.js"'));eq.equal((h.match(/if\(!window\.zeigerWelt\)\{cursorTarget=null/g)||[]).length,2);eq.doesNotMatch(lies('app/insel.js'),/overflow:hidden!important/)
+})
+test('Übergang: Fenster ändert sich nur, während nichts zu sehen ist',()=>{
+ const q=lies('app/insel.js').replace(/\r/g,'');for(const [a,b] of [["alt=await weg('translateY(-100%)');st.style.opacity=0","await desk.mini(false)"],["st.style.opacity=0\n   await desk.mini('insel')","await komm('translateY(-100%)',alt)"]]){eq.ok(q.includes(a),a);eq.ok(q.indexOf(b)>q.indexOf(a),b)}
+ eq.match(q,/<span>Dynamic Island<\/span>/);eq.match(lies('app/index.html'),/document\.hidden\|\|window\.insel\?\.ruht/);eq.match(lies('main.cjs'),/if\(versteckt\)\{win\.show\(\);win\.focus\(\)\}/)
 })

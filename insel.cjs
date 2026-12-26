@@ -16,7 +16,7 @@ function lage(arbeit,nachbar,mitteX=null,masse=FENSTER){
 const trifft=(r,x,y,rand=0)=>!!r&&x>=r.x-rand&&x<r.x+r.width+rand&&y>=r.y-rand&&y<r.y+r.height+rand
 
 function insel({ipcMain,screen,getWindow,datei,fs}){
- let an=false,flaeche=null,drin=null,zuletzt='',nachbar=null,mitteX=null,zug=null,dialog=false,weg=false,uhr=null,anker='m',schirm=null
+ let an=false,flaeche=null,drin=null,zuletzt='',nachbar=null,mitteX=null,zug=null,dialog=false,weg=false,uhr=null,anker='m',schirm=null,vollZahl=0
  const lies=()=>{try{const x=JSON.parse(fs.readFileSync(datei(),'utf8'));return Number.isFinite(x.mitteX)?x:{}}catch{return {}}}
  const win=()=>{const w=getWindow();return w&&!w.isDestroyed()?w:null}
  const sende=(k,x)=>win()?.webContents.send(k,x)
@@ -37,18 +37,20 @@ function insel({ipcMain,screen,getWindow,datei,fs}){
   else if(op==='dialog'){dialog=x===true;drin=null;setze()}
   else if(op==='nachbar'){ // Rechteck in echten Bildpunkten, wie Windows es meldet
    const r=x?.rect&&[x.rect.x,x.rect.y,x.rect.width,x.rect.height].every(Number.isFinite)?x.rect:null,dip=r&&screen.screenToDipRect?screen.screenToDipRect(null,r):r
-   const neu=JSON.stringify(dip)!==JSON.stringify(nachbar);nachbar=dip;if(neu&&mitteX===null&&!zug)setze()
-   if(weg!==!!x?.voll){weg=!!x?.voll;drin=null;if(weg)w.hide();else w.showInactive()}
+   const neu=JSON.stringify(dip)!==JSON.stringify(nachbar);nachbar=dip;if(an&&neu&&mitteX===null&&!zug)setze()
+   const voll=!!x?.voll&&++vollZahl>1;if(!x?.voll)vollZahl=0 // erst die zweite Meldung zählt, ein kurzer Irrtum versteckt nichts
+   if(an&&weg!==voll){weg=voll;drin=null;if(weg)w.hide();else w.showInactive()}
   }
   else if(op==='mitte'){mitteX=null;try{fs.rmSync(datei(),{force:true})}catch{};setze()}
   return {an,anker}
  })
  return {
   start(){uhr=setInterval(takt,16);uhr.unref?.()},
-  an(){if(an)return;const w=win(),d=screen.getDisplayMatching(w.getBounds()),g=lies();an=true;dialog=weg=false;drin=null;flaeche=null;schirm=d.id;mitteX=null
+  an(){if(an)return;const w=win(),d=screen.getDisplayMatching(w.getBounds()),g=lies();an=true;dialog=weg=false;vollZahl=0;drin=null;flaeche=null;schirm=d.id;mitteX=null
    if(Number.isFinite(g.mitteX)){const q=screen.getDisplayNearestPoint({x:g.mitteX,y:g.y||0});schirm=q.id;mitteX=g.mitteX}
-   w.setMinimumSize(100,30);setze();w.setAlwaysOnTop(true,'screen-saver');w.setSkipTaskbar(true)},
-  aus(){if(!an)return;const w=win();an=false;zug=null;drin=null;if(weg){weg=false;w.show()}w.setIgnoreMouseEvents(false);w.setSkipTaskbar(false);w.setAlwaysOnTop(false);w.setMinimumSize(280,320)},
+   w.hide();w.setMinimumSize(100,30);setze();w.setSkipTaskbar(true);w.setAlwaysOnTop(true,'screen-saver');w.showInactive()}, // versteckt umbauen, sonst sieht man es und Windows zeichnet manchmal nicht neu
+  /** Das Fenster bleibt danach versteckt, bis der Aufrufer die Größe gesetzt hat und es zeigt */
+  aus(){if(!an)return false;const w=win();an=weg=false;zug=null;drin=null;w.hide();w.setIgnoreMouseEvents(false);w.setSkipTaskbar(false);w.setAlwaysOnTop(false);w.setMinimumSize(280,320);return true},
   get aktiv(){return an},
   /** Ziehen: bleibt oben am Rand, wechselt mit der Maus auf den anderen Bildschirm */
   zieh(was){const w=win(),c=screen.getCursorScreenPoint();if(was==='start'){const b=w.getBounds(),m=b.x+(flaeche?flaeche.x+flaeche.width/2:b.width/2);zug={dx:c.x-m};nachbar=null}
