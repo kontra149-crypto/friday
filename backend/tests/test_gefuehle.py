@@ -222,3 +222,9 @@ def test_witz_wird_nur_einmal_erzaehlt(db, monkeypatch):
         rede = " ".join(s for n in w.gesendet if n["type"] == "sprich" for s in n["saetze"])
         assert rede.count("Geister") == 1 and rede.count("hindurchsieht") == 1 and rede.startswith("Warum") and "0" not in rede, rede
         assert gefuehle(w) == [("humor", "sprechen")]
+
+
+def test_eingebauter_witz_bringt_ein_schmunzeln(db, monkeypatch):
+    w = Welt(db, [], monkeypatch)
+    asyncio.run(w.sag("Erzähl mir einen Witz"))
+    assert gefuehle(w) == [("humor", "sprechen")]

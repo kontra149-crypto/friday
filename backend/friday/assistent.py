@@ -480,7 +480,7 @@ class Assistent(Begleiter):
         if a:
             self._merke_direkt(self.d.befehle, text, a)
             if not await self._besonderes(a):
-                await self._fuehle(self.lage.ergebnis(a.stimmung, self._geschehen()))
+                await self._fuehle(self.lage.ergebnis(a.stimmung, self._geschehen(), self.d.befehle.zuletzt))
                 await self._gib(a)
         else:
             await self._gehirn(text)

@@ -16,6 +16,7 @@ GEFUEHLE = ("begruessung", "zuhoeren", "humor", "nachdenken", "rueckfrage", "erk
             "skepsis", "freude", "konzentration")
 FROH = {"begruessung", "humor", "dank", "freude", "ueberraschung"}      # nach etwas Traurigem nicht
 ERNST_FRAGEN, ERNST_SEKUNDEN = 4, 300                                  # so lange wirkt etwas Belastendes nach, höchstens
+PLAUDERN = {"witz": "humor", "motivation": "freude", "vorstellung": "begruessung"}      # eingebaute Antworten ohne KI
 PAUSE_FROH = 18                                                        # Sekunden: nicht bei jeder Antwort lächeln
 
 REGEL = """
@@ -248,7 +249,7 @@ class Lage:
             self._froh_seit = self._uhr()
         return g
 
-    def ergebnis(self, stimmung: str, geschehen: bool) -> Gefuehl | None:
+    def ergebnis(self, stimmung: str, geschehen: bool, befehl: str = "") -> Gefuehl | None:
         """Für Antworten ohne KI. geschehen: Eine Aktion wurde wirklich ausgeführt und hat geklappt."""
         if stimmung == "fehler":
             return Gefuehl("unsicherheit", 0.5, 0.9)
@@ -256,4 +257,6 @@ class Lage:
             return Gefuehl("rueckfrage", 0.6, 0.9)
         if geschehen:
             return Gefuehl("bestaetigung", 0.6, 1.0)
+        if befehl in PLAUDERN and not (self.ernst and PLAUDERN[befehl] in FROH):
+            return Gefuehl(PLAUDERN[befehl], 0.7, 1.0)
         return None
