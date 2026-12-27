@@ -5,8 +5,12 @@ permissions: {contents: read}
 jobs:
   notch:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    env: {PYTHONIOENCODING: utf-8, PYTHONUTF8: "1"}
     steps:
       - uses: actions/checkout@v4
-      - shell: powershell
-        run: .\probe-notch\o.ps1
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q -r backend/requirements.txt pytest pytest-asyncio
+      - run: cd backend; python -m pytest -q tests/test_ablage.py
+      - run: cd backend; python ../probe-notch/o.py
