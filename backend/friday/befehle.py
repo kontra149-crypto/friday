@@ -470,6 +470,9 @@ class Befehle:
                  for x in re.split(r",| und (?:auch )?| sowie ", text)]
         return [x[:1].upper() + x[1:] for x in teile if x][:6]
 
+    async def ordner_statt_programm(self, name: str) -> Antwort | None:     # siehe befehle_ablage
+        return None
+
     async def _warte_auf(self, bedingung, sekunden: float) -> bool:
         ende = time.monotonic() + sekunden
         while True:
@@ -551,6 +554,8 @@ class Befehle:
                 self.freigaben.protokoll("webseite_oeffnen", web, name in offen)
                 continue
             if not p:
+                if a := await self.ordner_statt_programm(name):
+                    return a                        # „Öffne 3D“ meint oft einen Ordner
                 fehlt.append(name)
                 continue
             schon = await asyncio.to_thread(self.programme.fenster, name)

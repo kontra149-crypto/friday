@@ -10,7 +10,8 @@ from urllib.parse import quote
 
 from . import schluessel
 from .agenten import speichere_bericht
-from .befehle import ZENTRALE, Antwort, Befehle, befehl
+from .befehle import ZENTRALE, Antwort, befehl
+from .befehle_ablage import AblageBefehle
 from .cloud import CloudFehler
 from .config import dokumente
 from .extern import Extern, lies_mails
@@ -37,7 +38,7 @@ def hauptsatz(t: str) -> str:
     return f"{m[1]} {m[3]} {m[2]}" if m and not re.search(r"[,;]| und | weil | wenn ", t) else t
 
 
-class AlleBefehle(Befehle):
+class AlleBefehle(AblageBefehle):
     def __init__(self, system, db, freigaben, wissen, gehirn: Gehirn, gedaechtnis: Gedaechtnis, routinen: Routinen, extern: Extern):
         super().__init__(system, db, freigaben, wissen)
         self.gehirn, self.gedaechtnis, self.routinen, self.extern = gehirn, gedaechtnis, routinen, extern

@@ -9,7 +9,7 @@ from .datenbank import Datenbank
 
 # Stufe 1: sofort · Stufe 2: sofort, aber protokolliert und rückgängig machbar · Stufe 3: nur nach „Ja“
 STUFEN = {
-    "programm_oeffnen": 1, "webseite_oeffnen": 1, "fenster": 1, "lautstaerke": 1, "medien": 1, "recherche": 1,
+    "programm_oeffnen": 1, "ordner_oeffnen": 1, "datei_oeffnen": 1, "datei_starten": 3, "webseite_oeffnen": 1, "fenster": 1, "lautstaerke": 1, "medien": 1, "recherche": 1,
     "sperren": 1, "timer": 2, "notiz": 2, "programm_schliessen": 2, "notiz_loeschen": 3, "programmname": 3,
     "herunterfahren": 3, "neustart": 3, "energiesparen": 3, "erinnerung": 2, "erinnerung_loeschen": 3, "routine": 1,
     "entwurf": 1, "helligkeit": 1, "audiogeraet": 1, "bildschirmfoto": 1, "sicherung": 2, "wiederherstellen": 3,

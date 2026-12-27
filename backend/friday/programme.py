@@ -16,6 +16,7 @@ SYNONYME = {
     "chatgpt": "chatgpt", "teams": "microsoft teams", "codex": "codex", "notepad": "editor",
 }
 EINGEBAUT = {
+    "papierkorb": Programm("Papierkorb", "shell:RecycleBinFolder", "uri"),
     "windows einstellungen": Programm("Windows-Einstellungen", "ms-settings:", "uri"),
     "systemeinstellungen": Programm("Windows-Einstellungen", "ms-settings:", "uri"),
 }

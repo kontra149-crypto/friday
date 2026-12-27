@@ -40,6 +40,14 @@ class Fenster:
     prozess: str
 
 
+@dataclass(frozen=True)
+class Laufwerk:
+    buchstabe: str
+    name: str           # Bezeichnung im Explorer, kann leer sein
+    art: str            # fest | wechsel | netz | cd
+    wurzel: str
+
+
 class System:
     name = "unbekannt"
 
@@ -99,6 +107,17 @@ class System:
         if not ordner.is_dir():
             raise NichtVerfuegbar("Diesen Ordner gibt es nicht.")
         self._oeffne_uri(str(ordner))
+
+    def laufwerke(self) -> list[Laufwerk]: return []
+    def bekannte_ordner(self) -> dict[str, Path]: return {}       # Name im Explorer → echter Ort, auch wenn er verlegt wurde
+
+    def oeffne_pfad(self, pfad: Path) -> None:
+        """Ein vorhandener Ordner im Explorer oder eine vorhandene Datei mit ihrem Programm. Netzwerkadressen sind ausgeschlossen."""
+        if not pfad.is_absolute() or str(pfad).startswith(("\\\\", "//")) or not pfad.exists():
+            raise NichtVerfuegbar("Diesen Ort gibt es nicht.")
+        self._oeffne_uri(str(pfad))
+
+    def zeige_im_ordner(self, pfad: Path) -> None: self._fehlt()
 
     def oeffne_anruf(self, nummer: str) -> None:
         """Übergibt die Nummer an die Telefon-App. Gewählt wird erst dort, vom Benutzer selbst."""
@@ -356,6 +375,48 @@ class WindowsSystem(System):
             return False
         subprocess.Popen([pfad, url], close_fds=True)  # noqa: S603 – fester Browser, geprüfte Adresse, keine Shell
         return True
+
+    def laufwerke(self) -> list[Laufwerk]:
+        k = self.ct.WinDLL("kernel32", use_last_error=True)
+        k.SetThreadErrorMode(1, None)                       # leere Kartenleser melden sich sonst mit einem Fenster
+        maske, aus = k.GetLogicalDrives(), []
+        for i in range(26):
+            if not maske >> i & 1:
+                continue
+            wurzel = f"{chr(65 + i)}:\\"
+            art = {2: "wechsel", 3: "fest", 4: "netz", 5: "cd"}.get(k.GetDriveTypeW(wurzel))
+            name = self.ct.create_unicode_buffer(261)
+            if art and (k.GetVolumeInformationW(wurzel, name, 261, None, None, None, None, 0) or art == "netz"):
+                aus.append(Laufwerk(chr(65 + i), name.value, art, wurzel))
+        return aus
+
+    def bekannte_ordner(self) -> dict[str, Path]:
+        import winreg
+
+        aus: dict[str, Path] = {}
+        schluessel = {"Desktop": ("Desktop", "Schreibtisch"), "Personal": ("Dokumente", "Eigene Dokumente", "Documents"), "My Pictures": ("Bilder", "Eigene Bilder", "Fotos", "Pictures"),
+                      "My Video": ("Videos", "Eigene Videos"), "My Music": ("Musik", "Eigene Musik", "Music"), "{374DE290-123F-4565-9164-39C4925E467B}": ("Downloads", "Download")}
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as k:
+                for wert, namen in schluessel.items():
+                    try:
+                        p = Path(os.path.expandvars(winreg.QueryValueEx(k, wert)[0]))
+                    except OSError:
+                        continue
+                    if p.is_dir():
+                        aus.update(dict.fromkeys(namen, p))
+        except OSError:
+            pass
+        aus.update(dict.fromkeys(("Benutzerordner", "Persönlicher Ordner", Path.home().name), Path.home()))
+        for namen, umgebung in ((("Programme", "Program Files"), "ProgramFiles"), (("Programme x86", "Program Files x86"), "ProgramFiles(x86)"), (("AppData", "Roaming"), "APPDATA"), (("Windows",), "SystemRoot"), (("OneDrive",), "OneDrive")):
+            if (p := os.environ.get(umgebung)) and Path(p).is_dir():
+                aus.update(dict.fromkeys(namen, Path(p)))
+        return aus
+
+    def zeige_im_ordner(self, pfad: Path) -> None:
+        if not pfad.is_absolute() or not pfad.exists():
+            raise NichtVerfuegbar("Diese Datei gibt es nicht.")
+        subprocess.Popen(f'explorer.exe /select,"{pfad}"')  # noqa: S603 – vorhandener Pfad, Anführungszeichen sind in Windows-Namen nicht möglich, keine Shell
 
     def starte(self, p: Programm) -> None:
         if p.art == "app":
