@@ -1,8 +1,8 @@
-# Projektstand 27.12.2026, Version 0.9.24
+# Projektstand 27.12.2026, Version 0.9.25
 
 ## Nachweislich funktionsfähig
 
-- **838 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
+- **888 automatische Tests** mit simulierten Antworten, dazu ein Lauf gegen zwei offizielle MCP-Server.
 - **Fenster verschieben** mit echter Mausbewegung: Kopfleiste, Hintergrund, Figur, Mini-Modus, aus der vollen Größe, Position nach Neustart.
 - **In der echten Electron-App** (Linux, simuliertes Mikrofon, simulierter ElevenLabs-Server mit echtem Ton): Schlüssel speichern, kostenloser Verbindungstest,
   Sprechen, Abbruch, Cache, Fehlermeldungen ohne Ersatzstimme, Musikkarte mit Cover, Sprachgespräch, Agenten-Team, Einstellungen.
@@ -20,6 +20,7 @@
 - Bildrate mit Grafikkarte: hier gibt es keine, messen geht mit „Messung“ unter Design. Echtes Mikrofon
 - Virenscan (0.9.18): als normaler Benutzer ohne Administratorrechte noch nicht geprüft
 - Notch in EdgeGlass (seit 0.9.21): Verbindung, Bild, Befehle und Start ohne Fenster auf einem echten Windows geprüft. Seit 0.9.22 blendet das X mit EdgeGlass nur aus, dort ebenfalls geprüft. Seit 0.9.23 endet ein zweiter Start sofort. Offen: Bildrate mit Grafikkarte, zwei Bildschirme mit verschiedener Skalierung
+- Laufwerke, Ordner und Dateien (0.9.25): Suche, Öffnen und Fenster nach vorn auf einem echten Windows geprüft. Offen: sehr große oder langsame Festplatten, Netzlaufwerke werden nur auf Nennung des Buchstabens durchsucht
 - Doppelte Antworten (0.9.13): Ursachen nachgestellt und mit Tests belegt, am echten Mikrofon und mit echtem GPT noch offen
 - Ob echte KI-Modelle die Gefühlsmarke immer passend setzen. Fehlt sie, bleibt das Gesicht ruhig
 - Wie die Begrüßung als eine Aufnahme mit der echten Stimme klingt

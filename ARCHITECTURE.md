@@ -142,6 +142,8 @@ Ein anderer Charakter ist nicht gewünscht. Alle Verbesserungen setzen auf den v
 
 | Datei | Aufgabe |
 |---|---|
+| `dateien.py` | Versteht Sätze über Laufwerke, Ordner und Dateien und durchsucht alle Laufwerke Ebene für Ebene. Liest nur Namen |
+| `befehle_ablage.py` | Öffnet das Gefundene und holt das Fenster nach vorn. Programme und Skripte nur nach Ja, keine Netzwerkadressen |
 | `befehle_neu.py` | Befehle für Termine, Warnungen, Downloads, Temperaturen, Anrufe, Smartphone, MCP |
 | `begleiter.py` | Hintergrundaufgaben und Einrichtung, Teil von `Assistent` |
 | `kalenderziel.py` | Google über ein Apps-Skript im Konto des Benutzers, Outlook über Microsoft Graph |

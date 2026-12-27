@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.9.25 – 27.12.2026
+
+- Friday öffnet jedes Laufwerk, jeden Ordner und jede Datei und holt das Fenster nach vorn: „Öffne Laufwerk D und suche den Ordner 3D“, „Öffne den Ordner Modelle im Ordner 3D“, „Suche die Datei Rechnung“, „Öffne den USB-Stick“
+- Gesucht wird auf allen Festplatten und USB-Laufwerken, von oben nach unten. Passt mehreres, öffnet sie das Naheliegende. „Öffne den nächsten“ nimmt den anderen Treffer
+- „Suche die Datei …“ zeigt die Datei markiert in ihrem Ordner, „Öffne die Datei …“ öffnet sie. Programme und Skripte startet sie nur nach einem Ja
+- Dauert die Suche länger, läuft sie im Hintergrund weiter und Friday meldet sich
+- „Öffne den Papierkorb“
+
 ## 0.9.24 – 27.12.2026
 
 - „Versteck dich“ blendet das Fenster aus. Friday läuft weiter und hört weiter zu, mit und ohne EdgeGlass. „Zeig dich“ holt sie vor alle anderen Fenster

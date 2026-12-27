@@ -401,6 +401,7 @@ class Assistent(Begleiter):
             self.vad.leere()
         self.d.freigaben.verwerfen("gestoppt")
         self.d.befehle.diktat = False
+        self.d.befehle.suche_stopp()
         await self.sende({"type": "stopp", "leer": not lief})      # leer: Es lief nichts, dann ist die Musik gemeint
         if war:
             await self._mikrofon_melden()
