@@ -62,6 +62,7 @@ class Treffer:
     wert: float
     tiefe: int
     datei: bool = False
+    system: bool = False        # liegt in Windows, AppData und Ähnlichem
 
 
 def _rein(x: str, name: bool = False) -> str:
@@ -181,23 +182,23 @@ class Suche:
 
     def _laufwerk(self, wurzel: Path) -> None:
         try:
-            erst, dann = deque([(str(wurzel), 1)]), deque()
+            erst, dann, system = deque([(str(wurzel), 1)]), deque(), False
             while (erst or dann) and not self.stopp.is_set():
                 if not erst:
                     if self.treffer:                        # es passt schon etwas: Systemordner bleiben zu
                         return
-                    erst, dann = dann, deque()
+                    erst, dann, system = dann, deque(), True
                 ordner, tiefe = erst.popleft()
                 if self._genau_tiefe is not None and tiefe > self._genau_tiefe + 2:
                     return                                  # tiefer liegende Namensvettern verlängern nur das Warten
-                self._ordner(ordner, tiefe, erst, dann)
+                self._ordner(ordner, tiefe, erst, dann, system)
         finally:
             with self._sperre:
                 self._offen -= 1
                 if not self._offen:
                     self.fertig.set()
 
-    def _ordner(self, ordner: str, tiefe: int, erst: deque, dann: deque) -> None:
+    def _ordner(self, ordner: str, tiefe: int, erst: deque, dann: deque, system: bool = False) -> None:
         try:
             with os.scandir(ordner) as liste:
                 for e in liste:
@@ -216,13 +217,13 @@ class Suche:
                     if ist_ordner != self.datei or self.beide:
                         wert = bewerte(self.gesucht, e.name, not ist_ordner)
                         if wert >= .8:
-                            self._merke(Treffer(Path(e.path), wert, tiefe, not ist_ordner))
+                            self._merke(Treffer(Path(e.path), wert, tiefe, not ist_ordner, system))
         except OSError:
             pass                                            # gesperrt oder gerade verschwunden
 
     def _merke(self, t: Treffer) -> None:
         with self._sperre:
-            if t.wert == 1:
+            if t.wert == 1 and not t.system:
                 self._genau_tiefe = min(t.tiefe, self._genau_tiefe if self._genau_tiefe is not None else 99)
             if len(self.treffer) < GENUG or t.wert == 1:
                 self.treffer.append(t)
@@ -233,7 +234,7 @@ class Suche:
     def beste(self) -> list[Treffer]:
         """Nur die besten: genaue Namen, sonst die ähnlichsten. Was weiter oben liegt, zuerst."""
         with self._sperre:
-            t = list(self.treffer)
+            t = [x for x in self.treffer if not x.system] or list(self.treffer)
         if not t:
             return []
         oben = max(x.wert for x in t)

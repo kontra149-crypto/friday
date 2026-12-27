@@ -33,12 +33,16 @@ function verbinde{$script:rt=$null;$script:p=$null;for($i=0;$i -lt 20 -and !$scr
 
 $k=Add-Type -PassThru -Name T -Namespace X -MemberDefinition '[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(System.IntPtr h,System.Text.StringBuilder s,int n);'
 function vorn{$b=New-Object Text.StringBuilder 300;[void]$k::GetWindowText([W]::GetForegroundWindow(),$b,300);$b.ToString()}
-function liesText($sek){$e=(Get-Date).AddSeconds($sek);$z='';$t0=Get-Date;$ant='';while((Get-Date) -lt $e){if(!$script:rt){$script:rt=$script:p.ReadAsync($buf,0,65536)};if($script:rt.Wait(50)){$z+=[Text.Encoding]::UTF8.GetString($buf,0,$script:rt.Result);$script:rt=$null;$m=[regex]::Matches($z,'"laune":"(success|talk|warn|idle)","text":"([^"]*)"');if($m.Count){$x=$m[$m.Count-1].Groups[2].Value;if($x -match 'offen|finde|markiert|suche weiter|starten|Fenster|gibt|schief|kenne|kann'){$ant=$x;break}}}};leer 2;"$([math]::Round(((Get-Date)-$t0).TotalSeconds-2,1)) s | $ant"}
+$z='';$script:rt=$null
+function pumpe{if(!$script:rt){$script:rt=$script:p.ReadAsync($buf,0,65536)};if($script:rt.Wait(60)){$script:z+=[Text.Encoding]::UTF8.GetString($buf,0,$script:rt.Result);$script:rt=$null}}
+function letzter{$l=@($script:z -split "`n"|?{$_ -like '*"stand"*'});if($l.Count){try{($l[-1]|ConvertFrom-Json).text}catch{'?'}}}
 mkdir 'D:\Ablage\3D\Modelle','D:\Ablage\Tief\a\b\c\Zielordner','C:\Projekte\Mein Test' -Force|Out-Null;'x'|Set-Content 'D:\Ablage\3D\Notizzettel.txt'
 Get-PSDrive -PSProvider FileSystem|%{"LAUFWERK $($_.Name) $($_.Root)"}
 los;Start-Process notepad;Start-Sleep 3
-function frag($t,$titel){sage ($t.Replace('\','\\'));$a=liesText 40;$v=vorn;pruefe "$t  =>  $a  | vorn: $v" ($v -like "*$titel*")
- [void](New-Object -ComObject WScript.Shell).AppActivate((Get-Process notepad)[0].Id);leer 2}
+function frag($t,$titel,$sek=20){$script:z='';sage ($t.Replace('\','\\'));$t0=Get-Date;$wann=$null
+ while(((Get-Date)-$t0).TotalSeconds -lt $sek){pumpe;if(!$wann -and $titel -and (vorn) -like "*$titel*"){$wann=((Get-Date)-$t0).TotalSeconds};if((letzter) -match 'offen|finde|markiert|suche weiter|Fenster|gibt es|schief|kenne' -and ($wann -or !$titel -or ((Get-Date)-$t0).TotalSeconds -gt 12)){break}}
+ pruefe "$t  =>  vorn nach $([math]::Round($wann,1)) s, Antwort nach $([math]::Round(((Get-Date)-$t0).TotalSeconds,1)) s: $(letzter) | vorn: $(vorn)" ((vorn) -like "*$titel*")
+ [void](New-Object -ComObject WScript.Shell).AppActivate((Get-Process notepad)[0].Id);for($i=0;$i -lt 20;$i++){pumpe}}
 frag 'Oeffne Laufwerk D und suche den Ordner 3d' '3D'
 frag 'Oeffne Laufwerk D' '(D:)'
 frag 'Oeffne Laufwerk C' '(C:)'
@@ -49,7 +53,7 @@ frag 'Oeffne den Ordner Dokumente' 'Documents'
 frag 'Oeffne die Datei Notizzettel' 'Notizzettel'
 frag 'Suche die Datei Notizzettel' '3D'
 frag 'Oeffne den Ordner 3D' '3D'
-frag 'Oeffne den Ordner Quatschkram' ''
+frag 'Oeffne den Ordner Quatschkram' '' 90;for($i=0;$i -lt 900;$i++){pumpe;if((letzter) -like '*gibt es keinen*'){break}};"SPAETER $(letzter)"
 frag 'Oeffne Laufwerk X' ''
 Get-Process FRIDAY,notepad -EA 0|Stop-Process -Force
 "CODE $fehler";exit 0
